@@ -4,9 +4,9 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{readBool,readCallback}from"@proto.ui/compiler/support/values";
 import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,
-{useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,
-useLayoutEffect,useRef,useState}=runtime;function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===
-" "}return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch(
+{useCleanupState,useInputPublication,useViewCleanup}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,
+forwardRef,useLayoutEffect,useRef,useState}=runtime;function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&
+event.key===" "}return forwardRef((props,ref)=>{previewLayout(()=>{props.previewCommit?.()});const[$bindView]=useState(()=>bindReattachableViewEpoch(
 (_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.
 read();return!(disabledRef.current||$inputs.disabled)},$triggerRoute),_root.ownerDocument.defaultView?.addEventListener("keydown",sample=>{
 const snap=disabledRef.current,snap_2=focusedRef.current,facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&
@@ -18,12 +18,12 @@ ve",()=>{observeNativeAction(pointerLeave())},{signal:$signal}),_root.addEventLi
 !0,{commit:[()=>{observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!disabledRef.
 current),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||
 ($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(
-activate())))},$triggerRoute)},()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(
-null),[$bindView]);const disabled_2=Object.hasOwn(props,"disabled")?readBool(props.disabled,"BaseButton.disabled"):!1,puiTriggerParent=props.
-puiTriggerParent,$owner=useRetainedInputs({disabled:disabled_2,puiTriggerParent,$signal_click:readCallback(props.onClick,"BaseButton\
-.onClick")}),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(
-focusVisible),[disabled,set_disabled]=useState(()=>disabled_2),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(
-hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
+activate())))},$triggerRoute)},()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))));useViewCleanup($bindView);const disabled_2=Object.
+hasOwn(props,"disabled")?readBool(props.disabled,"BaseButton.disabled"):!1,puiTriggerParent=props.puiTriggerParent,$owner=useRetainedInputs(
+{disabled:disabled_2,puiTriggerParent,$signal_click:readCallback(props.onClick,"BaseButton.onClick")}),[focused,set_focused]=useCleanupState(
+()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useCleanupState(()=>!1),focusVisibleRef=useRef(focusVisible),[disabled,
+set_disabled]=useCleanupState(()=>disabled_2),disabledRef=useRef(disabled),[hovered,set_hovered]=useCleanupState(()=>!1),hoveredRef=useRef(
+hovered),[pressed,set_pressed]=useCleanupState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
 ()=>createFocusTarget());useInputPublication({disabled:disabled_2},($before,$after)=>observeCallback(dispatchAction($owner,()=>{$before.
 disabled!==$after.disabled&&observeCallback(syncDisabled())})),[disabled_2]);function clearTransientInteraction($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.

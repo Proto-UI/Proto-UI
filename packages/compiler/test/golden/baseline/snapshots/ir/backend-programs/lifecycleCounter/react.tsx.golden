@@ -1,9 +1,10 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useCleanupState, useViewCleanup } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
 import { readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 export interface LifecycleCounterProps {
     readonly className?: string;
     readonly onEnded?: (value: string) => void;
@@ -17,11 +18,11 @@ export interface LifecycleCounterHandle extends LifecycleCounterProjection {
 }
 const LifecycleCounter = forwardRef<LifecycleCounterHandle, LifecycleCounterProps>((props, ref) => {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(unmounted(dispatchViewCleanup))));
-    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    useViewCleanup($bindView);
     const $owner = useRetainedInputs({
         $signal_ended: readCallback(props.onEnded, "LifecycleCounter.onEnded")
     });
-    const [count, set_count] = useState<string>(() => "initial");
+    const [count, set_count] = useCleanupState<string>(() => "initial");
     const countRef = useRef(count);
     function created(): ActionDispatch<void> {
         return dispatchAction($owner, () => {

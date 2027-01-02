@@ -120,3 +120,124 @@ test('a relation survives a move and gives way to a script that keeps changing i
   });
   assert.deepEqual(seen, { before: true, after: true, gaveWay: true });
 });
+
+test('a generated ID cannot publish a stale keyed relation after synchronous duplicate or rekey', async (t) => {
+  const { outputFiles } = await build({
+    absWorkingDir: repoRoot,
+    tsconfig: path.join(repoRoot, 'tsconfig.json'),
+    stdin: {
+      contents:
+        "export { PartDomain, createAccessiblePartRelations } from '@proto.ui/compiler/support/anatomy';",
+      resolveDir: import.meta.dirname,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'relations',
+  });
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addScriptTag({ content: outputFiles[0].text });
+  const actual = await page.evaluate(async () => {
+    const { PartDomain, createAccessiblePartRelations } = window.relations;
+    const run = async (mode) => {
+      const domain = new PartDomain();
+      const root = document.body.appendChild(document.createElement('main'));
+      const life = new AbortController();
+      const headerLife = new AbortController();
+      const duplicateLife = new AbortController();
+      const own = { family: 'table', role: 'headerCell' };
+      const makeOwner = (element, key, controllerLife) => {
+        const controller = createAccessiblePartRelations();
+        controller.sync(key, []);
+        controller.join('table', domain);
+        controller.attach(own, element, controllerLife.signal);
+        return controller;
+      };
+      let originalController, duplicateController, duplicate, source;
+      let handled = false;
+      const tag = 'test-header-reentry-' + mode;
+      class ReentrantHeader extends HTMLElement {
+        static observedAttributes = ['id'];
+        attributeChangedCallback(_name, _old, value) {
+          if (!value?.startsWith('pui-a11y-part-') || handled) return;
+          handled = true;
+          if (mode === 'duplicate') {
+            duplicate = root.appendChild(document.createElement('div'));
+            duplicateController = makeOwner(duplicate, 'header', duplicateLife);
+          } else if (mode === 'rekey') {
+            originalController.sync('other', []);
+          } else if (mode === 'connect-duplicate') {
+            root.append(duplicate);
+          } else {
+            this.remove();
+          }
+        }
+      }
+      customElements.define(tag, ReentrantHeader);
+      const header = root.appendChild(document.createElement(tag));
+      originalController = makeOwner(header, 'header', headerLife);
+      if (mode === 'connect-duplicate') {
+        duplicate = document.createElement('div');
+        duplicateController = makeOwner(duplicate, 'header', duplicateLife);
+      }
+      source = root.appendChild(document.createElement('div'));
+      const follower = createAccessiblePartRelations();
+      follower.sync(undefined, [
+        {
+          kind: 'part',
+          family: 'table',
+          role: 'headerCell',
+          attribute: 'aria-labelledby',
+          targetKey: 'header',
+          mode: 'replace',
+        },
+      ]);
+      follower.join('table', domain);
+      follower.attach(undefined, source, life.signal);
+      // Capture before MutationObserver or the next view commit can repair it.
+      const immediate = source.getAttribute('aria-labelledby');
+      await Promise.resolve();
+      const afterMicrotask = source.getAttribute('aria-labelledby');
+      if (duplicateController) duplicateController.sync('other', []);
+      else {
+        if (!header.isConnected) root.append(header);
+        originalController.sync('other', []);
+        originalController.sync('header', []);
+      }
+      const restored = source.getAttribute('aria-labelledby');
+      const restoredMatches = restored !== null && document.getElementById(restored) === header;
+      life.abort();
+      headerLife.abort();
+      duplicateLife.abort();
+      const afterRetire = source.getAttribute('aria-labelledby');
+      root.remove();
+      return { mode, handled, immediate, afterMicrotask, restoredMatches, afterRetire };
+    };
+    return [
+      await run('duplicate'),
+      await run('rekey'),
+      await run('connect-duplicate'),
+      await run('disconnect'),
+    ];
+  });
+  assert.deepEqual(errors, []);
+  for (const result of actual) {
+    assert.deepEqual(
+      result,
+      {
+        mode: result.mode,
+        handled: true,
+        immediate: null,
+        afterMicrotask: null,
+        restoredMatches: true,
+        afterRetire: null,
+      },
+      result.mode
+    );
+  }
+});

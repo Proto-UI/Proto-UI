@@ -136,10 +136,7 @@ test('native React Tabs teardown releases owner and tasks when unmount cleanup f
   // the view epoch. React runs each cleanup in its own try/catch, so a failing view
   // cleanup cannot skip the owner's own release or useTaskLifetime that follow it.
   assert.match(panelGenerated, /ref: \$bindView\.view,/);
-  assert.match(
-    panelGenerated,
-    /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);\n/
-  );
+  assert.match(panelGenerated, /useViewCleanup\(\$bindView\);\n/);
   // A succeeding cleanup that counts its runs.
   const counting = replaceInPanel(
     /return \{ status: "failed", reason: "cleanup-failed"[^\n]*\n/,

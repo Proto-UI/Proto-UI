@@ -8,6 +8,7 @@ let nextWebPartId = 1;
 const nearestRoleAncestor = new WeakMap<object, (role: PropertyKey) => object | undefined>();
 type Entry<T> = {
   readonly node: Element | null;
+  readonly ordinal: number;
   readonly below: (ancestor: object) => boolean;
   readonly read: Lease<T>;
   readonly surface?: () => Element | null;
@@ -87,9 +88,13 @@ export class PartDomain<Roles> {
 
   #ordered<K extends keyof Roles>(role: K) {
     const members = this.#members.get(role);
-    if (!members?.size) return [];
-    if (members.size === 1) {
-      const only = members.values().next().value!;
+    return members ? this.#orderedEntries(members, members.size) : [];
+  }
+
+  #orderedEntries(members: Iterable<Entry<Roles[keyof Roles]>>, size: number) {
+    if (!size) return [];
+    if (size === 1) {
+      const only = members[Symbol.iterator]().next().value!;
       return only.node === null || only.node.isConnected ? [only] : [];
     }
     const parts: Entry<Roles[keyof Roles]>[] = [];
@@ -124,6 +129,22 @@ export class PartDomain<Roles> {
 
   partsOf<K extends keyof Roles>(role: K): readonly Lease<Roles[K]>[] {
     return this.#ordered(role).map((e) => e.read as Lease<Roles[K]>);
+  }
+  partsOfRoles<K extends keyof Roles, L extends keyof Roles>(
+    role: K,
+    additional: L
+  ): readonly Lease<Roles[K | L]>[] {
+    if ((role as keyof Roles) === additional)
+      throw new TypeError('Expected distinct anatomy roles.');
+    // Reconstitute the domain's registration order before applying physical
+    // DOM order. Concatenating each role's sorted projection loses interleaving.
+    const members = [
+      ...(this.#members.get(role) ?? []),
+      ...(this.#members.get(additional) ?? []),
+    ].sort((a, b) => a.ordinal - b.ordinal);
+    return this.#orderedEntries(members, members.length).map(
+      (entry) => entry.read as Lease<Roles[K | L]>
+    );
   }
   // Lease identity is per attachment. Recheck connectivity synchronously so
   // detach/reattach works even before a MutationObserver has delivered.
@@ -204,7 +225,7 @@ export class PartDomain<Roles> {
   ) {
     let group = this.#members.get(role);
     if (!group) this.#members.set(role, (group = new Set()));
-    const entry: Entry<Roles[K]> = { node, read, surface, below };
+    const entry: Entry<Roles[K]> = { node, read, surface, below, ordinal: this.#time };
     group.add(entry);
     this.#entries.set(read, entry);
     this.#moved(role);
@@ -323,6 +344,10 @@ export class PartParticipant<Roles, K extends keyof Roles> {
   partsOf<R extends keyof Roles>(role: R) {
     if (!this.#domain) throw new Error(`Missing anatomy root for ${String(this.#role)}.`);
     return this.#domain.partsOf(role);
+  }
+  partsOfRoles<R extends keyof Roles, S extends keyof Roles>(role: R, additional: S) {
+    if (!this.#domain) throw new Error(`Missing anatomy root for ${String(this.#role)}.`);
+    return this.#domain.partsOfRoles(role, additional);
   }
   indexOfSelf() {
     const parts = this.partsOf(this.#role);

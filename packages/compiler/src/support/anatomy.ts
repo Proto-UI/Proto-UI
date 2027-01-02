@@ -103,8 +103,18 @@ export function computeTableCell<Row, Cell>(
   readRowId: (cell: Cell) => string,
   readRowSpan: ((cell: Cell) => number) | undefined,
   readColumnSpan: ((cell: Cell) => number) | undefined,
-  cellIndex: number
+  cellIndex: number,
+  primaryCells?: readonly Lease<Cell>[]
 ): TableCoordinates {
+  let selectedIndex = cellIndex;
+  if (primaryCells !== undefined) {
+    const selected = primaryCells[cellIndex];
+    if (!Number.isInteger(cellIndex) || cellIndex < 0 || selected === undefined)
+      throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+    selectedIndex = cells.indexOf(selected);
+    if (selectedIndex < 0)
+      throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+  }
   const rowInputs = rows.map((row) => ({ id: readPartId(row) }));
   const cellInputs = cells.map((cell) => {
     const surface = cell();
@@ -114,7 +124,7 @@ export function computeTableCell<Row, Cell>(
       columnSpan: readColumnSpan ? readColumnSpan(surface) : 1,
     };
   });
-  return computeTableCellCoordinates(rowInputs, cellInputs, cellIndex);
+  return computeTableCellCoordinates(rowInputs, cellInputs, selectedIndex);
 }
 
 type PartRelationDomainLike = {
@@ -130,6 +140,7 @@ class RelationSlot {
   readonly #index: RelationIndex;
   readonly #name: string;
   readonly role: string;
+  #refreshRevision = 0;
   /** The id of the one connected owner. Several owners, or none, resolve to nothing. */
   id: string | undefined;
 
@@ -159,20 +170,32 @@ class RelationSlot {
   }
   /** Tells the followers, only when the id they hold is no longer right. */
   refresh(): void {
+    const revision = ++this.#refreshRevision;
     if (!this.#followers.size) return;
     const id = this.#resolve();
-    if (id === this.id) return;
+    // Writing a host ID may synchronously re-key or register another owner.
+    // A nested refresh has already resolved that newer registration.
+    if (revision !== this.#refreshRevision || id === this.id) return;
     this.id = id;
     for (const follower of [...this.#followers]) follower();
   }
-  #resolve(): string | undefined {
+  #connectedOwner(): RelationTarget | undefined {
     let target: RelationTarget | undefined;
     for (const owner of this.#owners) {
       if (!owner.element.isConnected) continue;
       if (target) return undefined;
       target = owner;
     }
-    if (target && !target.element.id) target.element.id = target.generatedId;
+    return target;
+  }
+  #resolve(): string | undefined {
+    const target = this.#connectedOwner();
+    if (target && !target.element.id) {
+      target.element.id = target.generatedId;
+      // Direct host connectivity changes need not have published a domain
+      // refresh yet. Never select a no-longer-unique or disconnected target.
+      if (target !== this.#connectedOwner()) return undefined;
+    }
     const id = target?.element.id;
     // White space separates the ids of a relation, so such an id names no element.
     return id && !/\s/.test(id) ? id : undefined;

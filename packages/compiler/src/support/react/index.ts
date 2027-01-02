@@ -21,6 +21,53 @@ export { MissingProviderError };
 
 type Sub = (fn: () => void) => () => void;
 
+// React insertion effects run before the owner's lease is released. Author
+// teardown must finish there, but React cannot schedule renders in that phase.
+let cleanupDepth = 0;
+export function withDeferredReactRender<T>(cleanup: () => T): T {
+  ++cleanupDepth;
+  try {
+    return cleanup();
+  } finally {
+    --cleanupDepth;
+  }
+}
+
+export function useViewCleanup(bind: (root: null) => void) {
+  useIns(
+    () => () => {
+      withDeferredReactRender(() => bind(null));
+    },
+    [bind]
+  );
+}
+
+/** Only the render notification is deferred. The generated storage's live ref
+ * is written before this function is invoked. A newer publication, or terminal
+ * retirement of this owner, invalidates a deferred React render. */
+export function useCleanupState<T>(initialize: () => T): readonly [T, (next: T) => void] {
+  const [value, write] = useState(initialize);
+  const generation = useRef({ revision: 0, active: true }).current;
+  useIns(() => {
+    generation.active = true;
+    return () => {
+      generation.active = false;
+      ++generation.revision;
+    };
+  }, [generation]);
+  return [
+    value,
+    (next) => {
+      const revision = ++generation.revision;
+      if (!cleanupDepth) write(next);
+      else
+        queueMicrotask(() => {
+          if (generation.active && generation.revision === revision) write(next);
+        });
+    },
+  ];
+}
+
 export function usePublishedInputs<I>(inputs: I, make = () => new PublishedInputs<I>()) {
   const [owner] = useState(make);
   useIns(() => owner.publish(inputs), [owner, inputs]);
@@ -90,7 +137,12 @@ export function useInputState<I, T>(
       set current(next: T) {
         if (Object.is(value, next)) return;
         value = next;
-        notify?.();
+        const current = notify;
+        if (current && cleanupDepth)
+          queueMicrotask(() => {
+            if (notify === current) current();
+          });
+        else current?.();
       },
       subscribe(run: () => void) {
         notify = run;

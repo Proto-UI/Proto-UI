@@ -21,7 +21,7 @@ test('the public aliases select one source binding per object across disjoint sh
   const plan = planEntries(families);
   assert.deepEqual(Object.fromEntries(families.map((f) => [f.family, f.prototypeCount])), {
     base: 275,
-    brutalist: 277,
+    brutalist: 278,
     duostrap: 274,
     'liquid-glass': 274,
     lucide: 1696,
@@ -38,6 +38,17 @@ test('the public aliases select one source binding per object across disjoint sh
     for (const alias of aliases)
       assert.equal(require(path.resolve(root, alias.entry))[alias.exportName], value, id);
   }
+  const explicitSelect = plan.entries.filter(
+    (e) =>
+      e.family === 'brutalist' &&
+      e.subpath === './select' &&
+      e.exportName === 'webRetainedSelectContent'
+  );
+  assert.equal(explicitSelect.length, 1);
+  const select = require(path.resolve(root, explicitSelect[0].entry));
+  assert.notEqual(select.webRetainedSelectContent, select.selectContent);
+  assert.equal(select.webRetainedSelectContent.name, 'brutalist-select-content-web-retained');
+  assert.equal(select.selectContent.name, 'brutalist-select-content');
   const toggle = require(path.resolve(root, 'packages/prototypes/brutalist/src/index.ts')).toggle;
   const matches = plan.entries.filter(
     (e) => e.family === 'brutalist' && require(path.resolve(root, e.entry))[e.exportName] === toggle

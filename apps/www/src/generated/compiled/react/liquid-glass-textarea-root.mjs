@@ -6,8 +6,8 @@ import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";impor
 import{PreferenceObserver}from"@proto.ui/compiler/support/preferences";import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";
 import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,
 readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){
-const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,
-useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;
+const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useCleanupState,useFallbackInputs,useInputPublication,useViewCleanup}=hooks,
+{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useLayoutEffect,useRef,useState}=runtime;
 function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){
 return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.
 freeze({kind:"some",value:readText(ownMember(o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.
@@ -25,60 +25,61 @@ current||disabledRef.current)),$preferences.attach(_root,$signal,$preferenceValu
 $owner.read().preferenceSource),$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(
 void 0,_root,$signal),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.
 current||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||
-observeNativeAction(onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(
-null),[$bindView]);const $published=useFallbackInputs($prev=>({rows:readFallbackFinite(Object.hasOwn(props,"rows"),props.rows,prevProp(
-$prev,"rows"),2),wrap:readFallbackEnum(Object.hasOwn(props,"wrap"),props.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),value:props.
-value===void 0?omittedInput:presentInput(readText(props.value,"LiquidGlassTextareaRoot.value")),defaultValue:readFallbackText(Object.
-hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,"defaultValue"),""),placeholder:readFallbackText(Object.hasOwn(props,
-"placeholder"),props.placeholder,prevProp($prev,"placeholder"),""),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp(
-$prev,"name"),""),autoComplete:readFallbackText(Object.hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),
-""),ariaLabel:readFallbackText(Object.hasOwn(props,"ariaLabel"),props.ariaLabel,prevProp($prev,"ariaLabel"),""),disabled:readFallbackBool(
-Object.hasOwn(props,"disabled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(Object.hasOwn(props,"readOnl\
-y"),props.readOnly,prevProp($prev,"readOnly"),!1),required:readFallbackBool(Object.hasOwn(props,"required"),props.required,prevProp(
-$prev,"required"),!1),minLength:readFallbackFinite(Object.hasOwn(props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),
-maxLength:readFallbackFinite(Object.hasOwn(props,"maxLength"),props.maxLength,prevProp($prev,"maxLength"),-1),labelledBy:readFallbackText(
-Object.hasOwn(props,"labelledBy"),props.labelledBy,prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(Object.hasOwn(props,
-"describedBy"),props.describedBy,prevProp($prev,"describedBy"),""),preferenceSource:props.preferenceSource,$signal_valueChange:readCallback(
-props.onValueChange,"LiquidGlassTextareaRoot.onValueChange"),$signal_change:readCallback(props.onChange,"LiquidGlassTextareaRoot.onC\
-hange"),$signal_compositionStart:readCallback(props.onCompositionStart,"LiquidGlassTextareaRoot.onCompositionStart"),$signal_compositionUpdate:readCallback(
-props.onCompositionUpdate,"LiquidGlassTextareaRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(props.onCompositionEnd,
-"LiquidGlassTextareaRoot.onCompositionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),focusedRef=useRef(
-focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[preference_contrast,set_preference_contrast]=useState(
+observeNativeAction(onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))));useViewCleanup($bindView);
+const $published=useFallbackInputs($prev=>({rows:readFallbackFinite(Object.hasOwn(props,"rows"),props.rows,prevProp($prev,"rows"),2),
+wrap:readFallbackEnum(Object.hasOwn(props,"wrap"),props.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),value:props.value===void 0?
+omittedInput:presentInput(readText(props.value,"LiquidGlassTextareaRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"\
+defaultValue"),props.defaultValue,prevProp($prev,"defaultValue"),""),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),
+props.placeholder,prevProp($prev,"placeholder"),""),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"nam\
+e"),""),autoComplete:readFallbackText(Object.hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),""),ariaLabel:readFallbackText(
+Object.hasOwn(props,"ariaLabel"),props.ariaLabel,prevProp($prev,"ariaLabel"),""),disabled:readFallbackBool(Object.hasOwn(props,"disa\
+bled"),props.disabled,prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(Object.hasOwn(props,"readOnly"),props.readOnly,prevProp(
+$prev,"readOnly"),!1),required:readFallbackBool(Object.hasOwn(props,"required"),props.required,prevProp($prev,"required"),!1),minLength:readFallbackFinite(
+Object.hasOwn(props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(Object.hasOwn(props,"m\
+axLength"),props.maxLength,prevProp($prev,"maxLength"),-1),labelledBy:readFallbackText(Object.hasOwn(props,"labelledBy"),props.labelledBy,
+prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(Object.hasOwn(props,"describedBy"),props.describedBy,prevProp($prev,"d\
+escribedBy"),""),preferenceSource:props.preferenceSource,$signal_valueChange:readCallback(props.onValueChange,"LiquidGlassTextareaRo\
+ot.onValueChange"),$signal_change:readCallback(props.onChange,"LiquidGlassTextareaRoot.onChange"),$signal_compositionStart:readCallback(
+props.onCompositionStart,"LiquidGlassTextareaRoot.onCompositionStart"),$signal_compositionUpdate:readCallback(props.onCompositionUpdate,
+"LiquidGlassTextareaRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(props.onCompositionEnd,"LiquidGlassTextareaRoot.o\
+nCompositionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useCleanupState(()=>!1),focusedRef=useRef(focused),[
+focusVisible,set_focusVisible]=useCleanupState(()=>!1),focusVisibleRef=useRef(focusVisible),[preference_contrast,set_preference_contrast]=useCleanupState(
 ()=>"unknown"),preference_contrastRef=useRef(preference_contrast),[__authoring_controlledMode]=useState(()=>init___authoring_controlledMode(
-$published.value)),[value,set_value]=useState(()=>init_value($published.value,$published.defaultValue)),valueRef=useRef(value),[__authoring_initialValue,
-set___authoring_initialValue]=useState(()=>valueRef.current),__authoring_initialValueRef=useRef(__authoring_initialValue),[edits]=useState(
-()=>0),[editKind]=useState(()=>""),[disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[readOnly,
-set_readOnly]=useState(()=>$published.readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useState(()=>!1),composingRef=useRef(
-composing),[abandoned,set_abandoned]=useState(()=>!1),abandonedRef=useRef(abandoned),[$focusTarget]=useState(()=>createFocusTarget()),
-[$preferences]=useState(()=>new PreferenceObserver(["preference.contrast"]));useLayoutEffect(()=>$preferences.update(props.preferenceSource),
-[props.preferenceSource]),useInputPublication({value:$published.value,disabled:$published.disabled,readOnly:$published.readOnly},($before,$after)=>observeCallback(
-dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,
-$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(
-syncProps())})),[$published.value.kind==="present"?$published.value.value:void 0,$published.disabled,$published.readOnly]);const[$nativeControl]=useState(
-()=>createTextControl(!0));useLayoutEffect(()=>{$nativeControl.update({value:$published.value,defaultValue:$published.defaultValue,disabled,
-readOnly,placeholder:$published.placeholder,required:$published.required,name:$published.name,autoComplete:$published.autoComplete,minLength:$published.
-minLength,maxLength:$published.maxLength,rows:$published.rows,wrap:$published.wrap})},[$published.value,$published.defaultValue,$published.
-placeholder,$published.required,$published.name,$published.autoComplete,$published.minLength,$published.maxLength,$published.rows,$published.
-wrap]);function $updateNativeControl(){const $inputs=$owner.read();$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,
-disabled:disabledRef.current,readOnly:readOnlyRef.current,placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.name,
-autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,maxLength:$inputs.maxLength,rows:$inputs.rows,wrap:$inputs.wrap})}function onEdit(facts){
-return $owner.active()?(facts=readData9(facts,"LiquidGlassTextareaRoot.onEdit.facts"),dispatchAction($owner,()=>{let abandoned_2=abandonedRef.
-current,composing_2=composingRef.current,value_3=valueRef.current,__authoring_initialValue_2=__authoring_initialValueRef.current,pendingEffect,
-pendingEffect_2,pendingEffect_3,pendingEffect_4,pendingEffect_5,pendingEffect_6;facts.type==="compositionStart"&&(abandoned_2=!1);const left=abandoned_2;
-if(facts.composing||(abandoned_2=!1),left){set_abandoned(abandonedRef.current=abandoned_2);return}return composing_2=facts.composing,
-facts.type==="reset"?(value_3=facts.value,__authoring_controlledMode?pendingEffect=[Object.freeze({value:__authoring_initialValue_2,
-composing:!1,data:Object.freeze({kind:"none"}),inputType:Object.freeze({kind:"none"})})]:__authoring_initialValue_2=facts.value,set_abandoned(
-abandonedRef.current=abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),set___authoring_initialValue(
-__authoring_initialValueRef.current=__authoring_initialValue_2),sendSignals($owner,pendingEffect===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(
-pendingEffect[0])})):(!__authoring_controlledMode&&!disabledRef.current&&!readOnlyRef.current&&(value_3=facts.value),facts.type==="i\
-nput"&&(pendingEffect_2=[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.
-type==="change"&&(pendingEffect_3=[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_4=[Object.freeze(
-{value:facts.value,data:facts.data})]),facts.type==="compositionUpdate"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.
-data})]),facts.type==="compositionEnd"&&(pendingEffect_6=[Object.freeze({value:facts.value,data:facts.data})]),set_abandoned(abandonedRef.
-current=abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),sendSignals($owner,pendingEffect_2===
-void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect_2[0])},pendingEffect_3===void 0?void 0:$inputs=>{$inputs.$signal_change?.(
-pendingEffect_3[0])},pendingEffect_4===void 0?void 0:$inputs=>{$inputs.$signal_compositionStart?.(pendingEffect_4[0])},pendingEffect_5===
-void 0?void 0:$inputs=>{$inputs.$signal_compositionUpdate?.(pendingEffect_5[0])},pendingEffect_6===void 0?void 0:$inputs=>{$inputs.$signal_compositionEnd?.(
+$published.value)),[value,set_value]=useCleanupState(()=>init_value($published.value,$published.defaultValue)),valueRef=useRef(value),
+[__authoring_initialValue,set___authoring_initialValue]=useCleanupState(()=>valueRef.current),__authoring_initialValueRef=useRef(__authoring_initialValue),
+[edits]=useState(()=>0),[editKind]=useState(()=>""),[disabled,set_disabled]=useCleanupState(()=>$published.disabled),disabledRef=useRef(
+disabled),[readOnly,set_readOnly]=useCleanupState(()=>$published.readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useCleanupState(
+()=>!1),composingRef=useRef(composing),[abandoned,set_abandoned]=useCleanupState(()=>!1),abandonedRef=useRef(abandoned),[$focusTarget]=useState(
+()=>createFocusTarget()),[$preferences]=useState(()=>new PreferenceObserver(["preference.contrast"]));useLayoutEffect(()=>$preferences.
+update(props.preferenceSource),[props.preferenceSource]),useInputPublication({value:$published.value,disabled:$published.disabled,readOnly:$published.
+readOnly},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.
+readOnly,changed=!sameData0(previous,$after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||
+changed_2||changed_3)&&observeCallback(syncProps())})),[$published.value.kind==="present"?$published.value.value:void 0,$published.disabled,
+$published.readOnly]);const[$nativeControl]=useState(()=>createTextControl(!0));useLayoutEffect(()=>{$nativeControl.update({value:$published.
+value,defaultValue:$published.defaultValue,disabled,readOnly,placeholder:$published.placeholder,required:$published.required,name:$published.
+name,autoComplete:$published.autoComplete,minLength:$published.minLength,maxLength:$published.maxLength,rows:$published.rows,wrap:$published.
+wrap})},[$published.value,$published.defaultValue,$published.placeholder,$published.required,$published.name,$published.autoComplete,
+$published.minLength,$published.maxLength,$published.rows,$published.wrap]);function $updateNativeControl(){const $inputs=$owner.read();
+$nativeControl.update({value:$inputs.value,defaultValue:$inputs.defaultValue,disabled:disabledRef.current,readOnly:readOnlyRef.current,
+placeholder:$inputs.placeholder,required:$inputs.required,name:$inputs.name,autoComplete:$inputs.autoComplete,minLength:$inputs.minLength,
+maxLength:$inputs.maxLength,rows:$inputs.rows,wrap:$inputs.wrap})}function onEdit(facts){return $owner.active()?(facts=readData9(facts,
+"LiquidGlassTextareaRoot.onEdit.facts"),dispatchAction($owner,()=>{let abandoned_2=abandonedRef.current,composing_2=composingRef.current,
+value_3=valueRef.current,__authoring_initialValue_2=__authoring_initialValueRef.current,pendingEffect,pendingEffect_2,pendingEffect_3,
+pendingEffect_4,pendingEffect_5,pendingEffect_6;facts.type==="compositionStart"&&(abandoned_2=!1);const left=abandoned_2;if(facts.composing||
+(abandoned_2=!1),left){set_abandoned(abandonedRef.current=abandoned_2);return}return composing_2=facts.composing,facts.type==="reset"?
+(value_3=facts.value,__authoring_controlledMode?pendingEffect=[Object.freeze({value:__authoring_initialValue_2,composing:!1,data:Object.
+freeze({kind:"none"}),inputType:Object.freeze({kind:"none"})})]:__authoring_initialValue_2=facts.value,set_abandoned(abandonedRef.current=
+abandoned_2),set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),set___authoring_initialValue(__authoring_initialValueRef.
+current=__authoring_initialValue_2),sendSignals($owner,pendingEffect===void 0?void 0:$inputs=>{$inputs.$signal_valueChange?.(pendingEffect[0])})):
+(!__authoring_controlledMode&&!disabledRef.current&&!readOnlyRef.current&&(value_3=facts.value),facts.type==="input"&&(pendingEffect_2=
+[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_3=
+[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.
+data})]),facts.type==="compositionUpdate"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="comp\
+ositionEnd"&&(pendingEffect_6=[Object.freeze({value:facts.value,data:facts.data})]),set_abandoned(abandonedRef.current=abandoned_2),
+set_composing(composingRef.current=composing_2),set_value(valueRef.current=value_3),sendSignals($owner,pendingEffect_2===void 0?void 0:
+$inputs=>{$inputs.$signal_valueChange?.(pendingEffect_2[0])},pendingEffect_3===void 0?void 0:$inputs=>{$inputs.$signal_change?.(pendingEffect_3[0])},
+pendingEffect_4===void 0?void 0:$inputs=>{$inputs.$signal_compositionStart?.(pendingEffect_4[0])},pendingEffect_5===void 0?void 0:$inputs=>{
+$inputs.$signal_compositionUpdate?.(pendingEffect_5[0])},pendingEffect_6===void 0?void 0:$inputs=>{$inputs.$signal_compositionEnd?.(
 pendingEffect_6[0])}))})):disposed}function syncProps(){return dispatchAction($owner,$inputs=>{let value_3=valueRef.current,disabled_3=disabledRef.
 current,readOnly_3=readOnlyRef.current;if(__authoring_controlledMode){const controlled=$inputs.value;controlled.kind==="present"&&(value_3=
 controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.readOnly,set_value(valueRef.current=value_3),set_disabled(disabledRef.

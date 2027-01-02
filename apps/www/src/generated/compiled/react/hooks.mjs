@@ -9,64 +9,68 @@ if(from&&typeof from=="object"||typeof from=="function")for(let key of __getOwnP
 __defProp(to,key,{get:()=>from[key],enumerable:!(desc=__getOwnPropDesc(from,key))||desc.enumerable});return to},__reExport=(target,mod,secondTarget)=>(__copyProps(
 target,mod,"default"),secondTarget&&__copyProps(secondTarget,mod,"default")),react_exports={};__export(react_exports,{InputRejectionContext:()=>InputRejectionContext,
 MissingProviderError:()=>MissingProviderError,checkTaskResult:()=>checkTaskResult,createNativeContext:()=>createNativeContext,createTextContext:()=>createTextContext,
-observeNativeTask:()=>observeNativeTask,useContextSnapshot:()=>useContextSnapshot,useFallbackInputs:()=>useFallbackInputs,useFixedInputs:()=>useFixedInputs,
-useInputPublication:()=>useInputPublication,useInputState:()=>useInputState,useOptionalContext:()=>useOptionalContext,useProvidedContext:()=>useProvidedContext,
-usePublishedInputs:()=>usePublishedInputs,useRequiredContext:()=>useRequiredContext}),__reExport(react_exports,values_star),__reExport(
-react_exports,actions_star);const{createContext,useContext,useInsertionEffect:useIns,useLayoutEffect:useLay,useRef,useState,useSyncExternalStore:useStore}=runtime;
-var ActionFailure=class extends Error{reason;source;constructor(reason,source){super(`${source.file}:${source.start}-${source.end}: ${reason}`),
-this.name="ActionFailure",this.reason=reason,this.source=source}},committed=Object.freeze({status:"committed"}),disposed=Object.freeze(
-{status:"disposed"}),rethrowAsync=e=>{queueMicrotask(()=>{throw e})};function checkTaskResult(r,check){if(typeof r=="object"&&r!==null||
-typeof r=="function"){const then=r.then;if(typeof then=="function")return Promise.resolve({then:(ok,err)=>Reflect.apply(then,r,[ok,err])}).
-then(check)}return check(r)}function observeNativeTask(task){task.completion.then(o=>{o.status==="failed"&&rethrowAsync(new ActionFailure(
-o.reason,o.source)),o.status==="effect-failed"&&rethrowAsync(new AggregateError(o.errors,"Post-commit task delivery failed."))},rethrowAsync)}
-var issue=Symbol("issue committed task exit"),ctrl=Object.freeze({complete:v=>({[issue]:s=>s.complete(v)}),await:(c,r)=>({[issue]:s=>s.
-wait(c,r)})}),cancelled=Object.freeze({status:"cancelled"}),superseded=Object.freeze({status:"superseded"}),ownerEnded=Object.freeze(
-{status:"owner-ended"});function usePublishedInputs(inputs,make=()=>new PublishedInputs){const[owner]=useState(make);return useIns(()=>owner.
-publish(inputs),[owner,inputs]),useIns(()=>()=>owner.release(),[owner]),owner}var InputRejectionContext=createContext(err=>console.error(
-err));function useFallbackInputs(read){const committed2=useRef(void 0),next=read(committed2.current);return useIns(()=>{committed2.current=
-next},[next]),next}function useFixedInputs(props,read,check){const state=useRef({}).current,report=useContext(InputRejectionContext);
-let next,err;try{next=read(props,state.prev),"prev"in state&&check&&check(state.prev,next)}catch(e){if(!check||!(e instanceof HostValueError)||
-!("prev"in state))throw e;err=e,next=state.prev}return useIns(()=>{state.prev=next},[next]),useLay(()=>{const key=err&&`${err.origin}\
-\0${err.message}`;key!==state.key&&(state.key=key,err&&report(err))},[err,report]),next}function useInputState(inputs,initialize,select){
-const[cell]=useState(()=>{let value=initialize(),notify;return{inputs,get current(){return value},set current(next){Object.is(value,
-next)||(value=next,notify?.())},subscribe(run){return notify=run,()=>{notify=void 0}},publish(next,accepted){this.inputs=next,value=
-accepted}}}),read=()=>select(cell.inputs,inputs,cell.current),rendered=useStore(cell.subscribe,read,read);return useIns(()=>cell.publish(
-inputs,rendered),[cell,inputs,rendered]),[cell,rendered,cell.current]}function useInputPublication(inputs,onChange,deps){const state=useRef(
-{prev:inputs}).current;useIns(()=>{const prev=state.prev;if((state.prev=inputs)===prev)return;const prior=state.flush,flush=()=>{state.
-flush===flush&&(state.flush=void 0);let firstError;try{prior?.()}catch(error){firstError={value:error}}try{onChange(prev,inputs)}catch(error){
-if(!firstError)throw error;queueMicrotask(()=>{throw error})}if(firstError)throw firstError.value};state.flush=flush,queueMicrotask(
-()=>{state.flush===flush&&flush()})},deps),useLay(()=>{state.flush?.()},deps)}var CH=Symbol(),SN=Symbol();function createTextContext(id,name){
-return createNativeContext(id,name,v=>readText(v,`Context ${JSON.stringify(name)}`),(a,b)=>a===b)}function createNativeContext(id,debugName,check,same){
-return Object.assign(createContext(null),{displayName:debugName,[CH]:id,debugName,same,createProvider(init){let cur=check(init);const ls=new Set,
-snap=()=>cur;return{[CH]:id,[SN]:snap,getSnapshot:snap,subscribe:fn=>{const entry=()=>fn();return ls.add(entry),()=>void ls.delete(entry)},
-publish(cand){const next=check(cand);if(same(cur,next))return;cur=next;const errs=[];for(const entry of[...ls])if(ls.has(entry))try{
-entry()}catch(e){errs.push(e)}if(errs.length)throw errs.length===1?errs[0]:new AggregateError(errs,"Context subscribers failed.")}}}})}
-var OPTION_NONE=Object.freeze({kind:"none"});function useRequiredContext(key,origin){const src=useContext(key);if(src?.[CH]!==key[CH])
-throw new MissingProviderError(key,origin);return src}function useOptionalContext(key){const src=useContext(key),matched=src?.[CH]===
-key[CH]?src:void 0,held=useRef(null);if(!held.current||held.current.src!==matched){let snap;const wrap=value=>Object.freeze({kind:"s\
-ome",value}),none=()=>OPTION_NONE;held.current={src:matched,wrapper:matched?{[SN]:()=>{const value=matched[SN]();return snap&&key.same(
-snap.value,value)?snap:snap=wrap(value)},getSnapshot:()=>wrap(matched.getSnapshot()),subscribe:matched.subscribe}:{[SN]:none,getSnapshot:none}}}
-return held.current.wrapper}function useContextSnapshot(src){const[bridge]=useState(()=>{let sub,cb,off;return{swap:next=>{off?.(),sub=
-next,off=cb&&next?.(cb)},subscribe:fn=>(cb=fn,off=sub?.(fn),()=>{off?.(),off=cb=void 0})}});return useIns(()=>(bridge.swap(src.subscribe),
-()=>bridge.swap()),[bridge,src]),useStore(bridge.subscribe,src[SN],src[SN])}function useProvidedContext(key,val,read,lease=usePublishedInputs(
-read)){const held=useRef(null),prev=held.current,cur=prev?.[CH]===key[CH]&&key.same(prev[SN](),val)?prev:{[CH]:key[CH],[SN]:()=>val,
-getSnapshot:()=>!lease.active()&&held.current?held.current[SN]():lease.read()()};return useIns(()=>{held.current=cur},[cur]),cur}const{
-Fragment,createElement:h,useEffect:useEffect2,useLayoutEffect,useMemo,useSyncExternalStore:useStore2,version}=runtime,{createPortal,
-version:domVersion}=dom,{useEffect,useImperativeHandle,useInsertionEffect,useRef:useRef2}=runtime;var useRetainedHandle=(_lease,ref,create,deps,view,_keep)=>(useImperativeHandle(
-ref,create,deps),view),useTaskLifetime=end=>useInsertionEffect(()=>end,[end]);function useCreatedActions(lease,run){const ran=useRef2(
-!1);useEffect(()=>{!ran.current&&lease.active()&&(ran.current=!0,run())},[lease,run])}var oldReact=/^(?:18\.|19\.[01]\.)/.test(version),
-oldDom=/^(?:18\.3|19\.[01])\./.test(domVersion),ownedDecorationInert=domVersion.startsWith("18.")?"":!0,detached=new WeakMap,yes=()=>!0,
-no=()=>!1,noop=()=>()=>{},detachedHost=()=>detached.get(document)??detached.set(document,document.createDocumentFragment()).get(document);
-function useEarlierInputs(inputs,make){const owner=usePublishedInputs(inputs,make);return useEffect2(()=>()=>owner.release(),[owner]),
-useLayoutEffect(()=>{owner.active()||owner.publish(inputs)},[owner,inputs]),owner}var EarlierInputs=class extends PublishedInputs2{marker;#sync(){
-this.marker?.parentNode===null&&(this.marker=void 0,super.release())}active(){return this.#sync(),super.active()}read(){return this.#sync(),
-super.read()}release(){super.release(),this.#sync()}};function useMarker(lease,watch,view){if(!(lease instanceof EarlierInputs))throw new TypeError(
-"Retained React handle requires a retained input lease from useRetainedInputs.");const ok=useStore2(noop,yes,no),attach=ok&&(watch||
-lease.marker!==void 0),portal=useMemo(()=>attach?createPortal(h("span",{ref:el=>{el&&(lease.marker=el)}}),detachedHost()):null,[attach,
-lease]);return[ok,portal?h(Fragment,null,view,portal):view]}var usePublishedInputs2=oldReact||oldDom?useEarlierInputs:usePublishedInputs,
-useProvidedContext2=oldReact?(k,v,r)=>useProvidedContext(k,v,r,usePublishedInputs2(r)):useProvidedContext,useRetainedInputs=oldDom?i=>useEarlierInputs(
-i,()=>new EarlierInputs):usePublishedInputs2,useRetainedHandle2=oldDom?(lease,ref,create,deps,view,keep=!1)=>{const[ok,marked]=useMarker(
-lease,keep||ref!=null,view);return useRetainedHandle(lease,ok?ref:null,create,deps,marked)}:useRetainedHandle;return cache.set(runtime,
-{createNativeContext,createTextContext,ownedDecorationInert,useContextSnapshot,useCreatedActions,useFallbackInputs,useInputPublication,
-useOptionalContext,useProvidedContext:useProvidedContext2,usePublishedInputs:usePublishedInputs2,useRequiredContext,useRetainedHandle:useRetainedHandle2,
-useRetainedInputs,useTaskLifetime}),cache.get(runtime)}export{bind as default};
+observeNativeTask:()=>observeNativeTask,useCleanupState:()=>useCleanupState,useContextSnapshot:()=>useContextSnapshot,useFallbackInputs:()=>useFallbackInputs,
+useFixedInputs:()=>useFixedInputs,useInputPublication:()=>useInputPublication,useInputState:()=>useInputState,useOptionalContext:()=>useOptionalContext,
+useProvidedContext:()=>useProvidedContext,usePublishedInputs:()=>usePublishedInputs,useRequiredContext:()=>useRequiredContext,useViewCleanup:()=>useViewCleanup,
+withDeferredReactRender:()=>withDeferredReactRender}),__reExport(react_exports,values_star),__reExport(react_exports,actions_star);const{
+createContext,useContext,useInsertionEffect:useIns,useLayoutEffect:useLay,useRef,useState,useSyncExternalStore:useStore}=runtime;var ActionFailure=class extends Error{reason;source;constructor(reason,source){
+super(`${source.file}:${source.start}-${source.end}: ${reason}`),this.name="ActionFailure",this.reason=reason,this.source=source}},committed=Object.
+freeze({status:"committed"}),disposed=Object.freeze({status:"disposed"}),rethrowAsync=e=>{queueMicrotask(()=>{throw e})};function checkTaskResult(r,check){
+if(typeof r=="object"&&r!==null||typeof r=="function"){const then=r.then;if(typeof then=="function")return Promise.resolve({then:(ok,err)=>Reflect.
+apply(then,r,[ok,err])}).then(check)}return check(r)}function observeNativeTask(task){task.completion.then(o=>{o.status==="failed"&&
+rethrowAsync(new ActionFailure(o.reason,o.source)),o.status==="effect-failed"&&rethrowAsync(new AggregateError(o.errors,"Post-commit\
+ task delivery failed."))},rethrowAsync)}var issue=Symbol("issue committed task exit"),ctrl=Object.freeze({complete:v=>({[issue]:s=>s.
+complete(v)}),await:(c,r)=>({[issue]:s=>s.wait(c,r)})}),cancelled=Object.freeze({status:"cancelled"}),superseded=Object.freeze({status:"\
+superseded"}),ownerEnded=Object.freeze({status:"owner-ended"}),cleanupDepth=0;function withDeferredReactRender(cleanup){++cleanupDepth;
+try{return cleanup()}finally{--cleanupDepth}}function useViewCleanup(bind2){useIns(()=>()=>{withDeferredReactRender(()=>bind2(null))},
+[bind2])}function useCleanupState(initialize){const[value,write]=useState(initialize),generation=useRef({revision:0,active:!0}).current;
+return useIns(()=>(generation.active=!0,()=>{generation.active=!1,++generation.revision}),[generation]),[value,next=>{const revision=++generation.
+revision;cleanupDepth?queueMicrotask(()=>{generation.active&&generation.revision===revision&&write(next)}):write(next)}]}function usePublishedInputs(inputs,make=()=>new PublishedInputs){
+const[owner]=useState(make);return useIns(()=>owner.publish(inputs),[owner,inputs]),useIns(()=>()=>owner.release(),[owner]),owner}var InputRejectionContext=createContext(
+err=>console.error(err));function useFallbackInputs(read){const committed2=useRef(void 0),next=read(committed2.current);return useIns(
+()=>{committed2.current=next},[next]),next}function useFixedInputs(props,read,check){const state=useRef({}).current,report=useContext(
+InputRejectionContext);let next,err;try{next=read(props,state.prev),"prev"in state&&check&&check(state.prev,next)}catch(e){if(!check||
+!(e instanceof HostValueError)||!("prev"in state))throw e;err=e,next=state.prev}return useIns(()=>{state.prev=next},[next]),useLay(()=>{
+const key=err&&`${err.origin}\0${err.message}`;key!==state.key&&(state.key=key,err&&report(err))},[err,report]),next}function useInputState(inputs,initialize,select){
+const[cell]=useState(()=>{let value=initialize(),notify;return{inputs,get current(){return value},set current(next){if(Object.is(value,
+next))return;value=next;const current=notify;current&&cleanupDepth?queueMicrotask(()=>{notify===current&&current()}):current?.()},subscribe(run){
+return notify=run,()=>{notify=void 0}},publish(next,accepted){this.inputs=next,value=accepted}}}),read=()=>select(cell.inputs,inputs,
+cell.current),rendered=useStore(cell.subscribe,read,read);return useIns(()=>cell.publish(inputs,rendered),[cell,inputs,rendered]),[cell,
+rendered,cell.current]}function useInputPublication(inputs,onChange,deps){const state=useRef({prev:inputs}).current;useIns(()=>{const prev=state.
+prev;if((state.prev=inputs)===prev)return;const prior=state.flush,flush=()=>{state.flush===flush&&(state.flush=void 0);let firstError;
+try{prior?.()}catch(error){firstError={value:error}}try{onChange(prev,inputs)}catch(error){if(!firstError)throw error;queueMicrotask(
+()=>{throw error})}if(firstError)throw firstError.value};state.flush=flush,queueMicrotask(()=>{state.flush===flush&&flush()})},deps),
+useLay(()=>{state.flush?.()},deps)}var CH=Symbol(),SN=Symbol();function createTextContext(id,name){return createNativeContext(id,name,
+v=>readText(v,`Context ${JSON.stringify(name)}`),(a,b)=>a===b)}function createNativeContext(id,debugName,check,same){return Object.assign(
+createContext(null),{displayName:debugName,[CH]:id,debugName,same,createProvider(init){let cur=check(init);const ls=new Set,snap=()=>cur;
+return{[CH]:id,[SN]:snap,getSnapshot:snap,subscribe:fn=>{const entry=()=>fn();return ls.add(entry),()=>void ls.delete(entry)},publish(cand){
+const next=check(cand);if(same(cur,next))return;cur=next;const errs=[];for(const entry of[...ls])if(ls.has(entry))try{entry()}catch(e){
+errs.push(e)}if(errs.length)throw errs.length===1?errs[0]:new AggregateError(errs,"Context subscribers failed.")}}}})}var OPTION_NONE=Object.
+freeze({kind:"none"});function useRequiredContext(key,origin){const src=useContext(key);if(src?.[CH]!==key[CH])throw new MissingProviderError(
+key,origin);return src}function useOptionalContext(key){const src=useContext(key),matched=src?.[CH]===key[CH]?src:void 0,held=useRef(
+null);if(!held.current||held.current.src!==matched){let snap;const wrap=value=>Object.freeze({kind:"some",value}),none=()=>OPTION_NONE;
+held.current={src:matched,wrapper:matched?{[SN]:()=>{const value=matched[SN]();return snap&&key.same(snap.value,value)?snap:snap=wrap(
+value)},getSnapshot:()=>wrap(matched.getSnapshot()),subscribe:matched.subscribe}:{[SN]:none,getSnapshot:none}}}return held.current.wrapper}
+function useContextSnapshot(src){const[bridge]=useState(()=>{let sub,cb,off;return{swap:next=>{off?.(),sub=next,off=cb&&next?.(cb)},
+subscribe:fn=>(cb=fn,off=sub?.(fn),()=>{off?.(),off=cb=void 0})}});return useIns(()=>(bridge.swap(src.subscribe),()=>bridge.swap()),
+[bridge,src]),useStore(bridge.subscribe,src[SN],src[SN])}function useProvidedContext(key,val,read,lease=usePublishedInputs(read)){const held=useRef(
+null),prev=held.current,cur=prev?.[CH]===key[CH]&&key.same(prev[SN](),val)?prev:{[CH]:key[CH],[SN]:()=>val,getSnapshot:()=>!lease.active()&&
+held.current?held.current[SN]():lease.read()()};return useIns(()=>{held.current=cur},[cur]),cur}const{Fragment,createElement:h,useEffect:useEffect2,
+useLayoutEffect,useMemo,useSyncExternalStore:useStore2,version}=runtime,{createPortal,version:domVersion}=dom,{useEffect,useImperativeHandle,
+useInsertionEffect,useRef:useRef2}=runtime;var useRetainedHandle=(_lease,ref,create,deps,view,_keep)=>(useImperativeHandle(ref,create,
+deps),view),useTaskLifetime=end=>useInsertionEffect(()=>end,[end]);function useCreatedActions(lease,run){const ran=useRef2(!1);useEffect(
+()=>{!ran.current&&lease.active()&&(ran.current=!0,run())},[lease,run])}var oldReact=/^(?:18\.|19\.[01]\.)/.test(version),oldDom=/^(?:18\.3|19\.[01])\./.
+test(domVersion),ownedDecorationInert=domVersion.startsWith("18.")?"":!0,detached=new WeakMap,yes=()=>!0,no=()=>!1,noop=()=>()=>{},detachedHost=()=>detached.
+get(document)??detached.set(document,document.createDocumentFragment()).get(document);function useEarlierInputs(inputs,make){const owner=usePublishedInputs(
+inputs,make);return useEffect2(()=>()=>owner.release(),[owner]),useLayoutEffect(()=>{owner.active()||owner.publish(inputs)},[owner,inputs]),
+owner}var EarlierInputs=class extends PublishedInputs2{marker;#sync(){this.marker?.parentNode===null&&(this.marker=void 0,super.release())}active(){
+return this.#sync(),super.active()}read(){return this.#sync(),super.read()}release(){super.release(),this.#sync()}};function useMarker(lease,watch,view){
+if(!(lease instanceof EarlierInputs))throw new TypeError("Retained React handle requires a retained input lease from useRetainedInpu\
+ts.");const ok=useStore2(noop,yes,no),attach=ok&&(watch||lease.marker!==void 0),portal=useMemo(()=>attach?createPortal(h("span",{ref:el=>{
+el&&(lease.marker=el)}}),detachedHost()):null,[attach,lease]);return[ok,portal?h(Fragment,null,view,portal):view]}var usePublishedInputs2=oldReact||
+oldDom?useEarlierInputs:usePublishedInputs,useProvidedContext2=oldReact?(k,v,r)=>useProvidedContext(k,v,r,usePublishedInputs2(r)):useProvidedContext,
+useRetainedInputs=oldDom?i=>useEarlierInputs(i,()=>new EarlierInputs):usePublishedInputs2,useRetainedHandle2=oldDom?(lease,ref,create,deps,view,keep=!1)=>{
+const[ok,marked]=useMarker(lease,keep||ref!=null,view);return useRetainedHandle(lease,ok?ref:null,create,deps,marked)}:useRetainedHandle;
+return cache.set(runtime,{createNativeContext,createTextContext,ownedDecorationInert,useCleanupState,useContextSnapshot,useCreatedActions,
+useFallbackInputs,useInputPublication,useOptionalContext,useProvidedContext:useProvidedContext2,usePublishedInputs:usePublishedInputs2,
+useRequiredContext,useRetainedHandle:useRetainedHandle2,useRetainedInputs,useTaskLifetime,useViewCleanup}),cache.get(runtime)}export{bind as default};

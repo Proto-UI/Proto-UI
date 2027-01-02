@@ -1,4 +1,5 @@
 import { adapterTrigger } from '../preview-trigger';
+import { selectAdapterIds } from '../select-composition';
 import type { DemoChild, DemoPublicInstance } from '../demo-types';
 import type { RuntimeId } from '../runtimes/ids';
 import type { DemoInstance } from './shared';
@@ -114,7 +115,14 @@ export async function planCompiledHosts(
       }
     }
   }
-  const isCompiled = (id: string) => !needsAdapter(id) && !grouped.has(id) && registry.has(id);
+  const selectAdapter = selectAdapterIds(
+    root,
+    ids,
+    (id) => registry.has(id) && !grouped.has(id) && !needsAdapter(id),
+    (id) => (registry.get(id)?.trigger ?? adapterTrigger(id)) === true
+  );
+  const isCompiled = (id: string) =>
+    !needsAdapter(id) && !grouped.has(id) && !selectAdapter.has(id) && registry.has(id);
   // Reuse the imports started for this plan. A new render gets a fresh plan
   // so a rejected request cannot poison a later switch or a different host.
   const modules = new Map<HostEntry, ReturnType<HostEntry['load']>>();
