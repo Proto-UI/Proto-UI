@@ -164,6 +164,11 @@
       "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
     },
     {
+      "file": "packages/compiler/test/brutalist-select-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Select must resolve its native family and explicit Web retained entry."
+    },
+    {
       "file": "packages/compiler/test/brutalist-slider-package.node-test.mjs",
       "required": true,
       "reason": "The packed Brutalist Slider must resolve its proto entry and produce checked IR for all thirteen parts."
