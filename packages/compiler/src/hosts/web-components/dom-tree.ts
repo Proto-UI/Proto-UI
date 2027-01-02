@@ -112,6 +112,7 @@ export function lowerDomView(
     ownerChildren: ts.Statement[] = [];
   let slotMarkers: readonly [string, string] | undefined;
   let slotFragment: string | undefined;
+  let callerStyles: string | undefined;
 
   const make = (tag: string, svg: boolean) =>
     svg
@@ -261,8 +262,10 @@ export function lowerDomView(
     node: ts.Identifier,
     tag: string,
     svg: boolean,
-    attributes: Attributes
+    attributes: Attributes,
+    writeCaller?: ts.Statement
   ) => {
+    if (writeCaller && !attributes.some(([key]) => key === 'style')) patch.push(writeCaller);
     for (const [key, value] of attributes)
       if (key === 'ref') continue;
       else if (key.startsWith('--')) patch.push(setVariable(node, key, value));
@@ -344,6 +347,7 @@ export function lowerDomView(
                 ])
               )
             ),
+            ...(writeCaller ? [writeCaller] : []),
             variable(nextStyle, value),
             assign(
               id(keys),
@@ -360,6 +364,7 @@ export function lowerDomView(
         } else
           patch.push(
             stmt(call(member(node, 'removeAttribute'), [f.createStringLiteral('style')])),
+            ...(writeCaller ? [writeCaller] : []),
             stmt(call(member(id('Object'), 'assign'), [member(node, 'style'), value]))
           );
       } else if (key !== 'ref') refuseWc(`the ${key} attribute`);
@@ -385,7 +390,19 @@ export function lowerDomView(
       : undefined;
     const origin = getOrigin(handle);
     build.push(withOrigin(variable(name, make(tag, svg), nodeType), origin?.source, origin?.name));
-    emitElementAttributes(node, tag, svg, attributes);
+    let writeCaller: ts.Statement | undefined;
+    if (handle === view && state.callerSurfaceStyle) {
+      callerStyles = names.take('$surfaceStyles');
+      build.push(
+        variable(
+          callerStyles,
+          f.createNewExpression(elementsSupport(state, 'CallerSurfaceStyles'), undefined, [node])
+        )
+      );
+      writeCaller = stmt(call(member(id(callerStyles), 'write'), [state.callerSurfaceStyle]));
+      if (hasOwner) retireExtras.push(stmt(call(member(id(callerStyles), 'clear'))));
+    }
+    emitElementAttributes(node, tag, svg, attributes, writeCaller);
 
     const visitChild = (
       child: ts.Expression,
@@ -715,9 +732,10 @@ export function lowerDomView(
     else patch.unshift(classes);
   }
   const rootType = typeRef(elements.get(view)?.svg ? 'SVGElement' : 'HTMLElement');
-  patch.unshift(...renderSetup, ...geometryBeforePaint);
+  const clearCaller = callerStyles ? [stmt(call(member(id(callerStyles), 'clear')))] : [];
+  patch.unshift(...clearCaller, ...renderSetup, ...geometryBeforePaint);
   if (syncAfterInputs || syncOnRender)
-    patch.splice(renderSetup.length, 0, stmt(callIfSet(synchronizer)));
+    patch.splice(clearCaller.length + renderSetup.length, 0, stmt(callIfSet(synchronizer)));
   patch.push(...geometryAfterLayout);
   if (schedules) state.invalidates = true;
   const draws = state.invalidates || patch.length > 0;

@@ -535,6 +535,12 @@ export function applyCompiledPreviewWcProps(
   // An element that draws its root as a child takes the classes of that root as an input.
   const surfaceClass = 'surfaceClass' in element;
   if (surfaceClass && className) nextProps.surfaceClass = className;
+  const callerStyles = surfaceProps.surfaceStyle
+    ? normalizeVueSurfaceStyle(surfaceProps.surfaceStyle as DemoSurfaceStyle, element.ownerDocument)
+    : {};
+  // An explicit native split-root style input, like surfaceClass, belongs to that actual child.
+  const splitSurfaceStyle = surfaceClass && 'surfaceStyle' in element;
+  if (splitSurfaceStyle) nextProps.surfaceStyle = callerStyles;
   // The stage gave the element its glass. New props of the demo do not take it away.
   if (target.materialProvider) nextProps.materialProvider = target.materialProvider;
   if (typeof target.setProps === 'function') {
@@ -547,6 +553,7 @@ export function applyCompiledPreviewWcProps(
       target.instanceAssociations = instanceAssociations;
     }
     if (surfaceClass) target.surfaceClass = nextProps.surfaceClass;
+    if (splitSurfaceStyle) target.surfaceStyle = nextProps.surfaceStyle;
   }
 
   const prevClasses = appliedSurfaceClasses.get(element) ?? [];
@@ -564,9 +571,7 @@ export function applyCompiledPreviewWcProps(
     return DISPLAY_CLASS_RE.test(base);
   });
 
-  const nextStyleEntries: Record<string, string> = surfaceProps.surfaceStyle
-    ? normalizeVueSurfaceStyle(surfaceProps.surfaceStyle as DemoSurfaceStyle, element.ownerDocument)
-    : {};
+  const nextStyleEntries: Record<string, string> = splitSurfaceStyle ? {} : callerStyles;
   if (
     entry.defaultDisplay &&
     !hasExplicitDisplayClass &&
