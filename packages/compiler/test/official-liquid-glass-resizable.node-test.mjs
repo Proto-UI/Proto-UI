@@ -8,9 +8,12 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { planMultiPartSharing } from '../src/multi-part.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
-import { renderProtoStyleSheets } from '../../cli/src/services/proto-style-css.ts';
+import { loadSources } from './fixtures/web-hosts.mjs';
 import { createResizableHandleDemo } from '../../../apps/www/src/content/docs/zh-cn/resizable-demo.shared.ts';
 
+const { renderProtoStyleSheets } = await loadSources(
+  `export { renderProtoStyleSheets } from './packages/cli/src/services/proto-style-css.ts';`
+);
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright-core');
 const compiler = fileURLToPath(new URL('../', import.meta.url));
