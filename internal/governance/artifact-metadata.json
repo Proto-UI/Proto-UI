@@ -925,6 +925,7 @@
         "packages/compiler/test/fixtures/style-rule-source.mjs",
         "packages/compiler/test/fixtures/switch-programs.mjs",
         "packages/compiler/test/fixtures/tabs-replay.json",
+        "packages/compiler/test/fixtures/table-validity.mjs",
         "packages/compiler/test/fixtures/typecheck-native.mjs",
         "packages/compiler/test/fixtures/vue-backend-programs.ts",
         "packages/compiler/test/fixtures/web-hosts.mjs"

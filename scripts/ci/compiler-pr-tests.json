@@ -392,6 +392,11 @@
       "file": "packages/compiler/test/compile-cache-cli.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for the compile CLI cache: warm hits without TypeScript, invalidation across sources/config/bindings, output protection, diagnostics replay and --cache-dir handling."
+    },
+    {
+      "file": "packages/compiler/test/table-validity-admission.node-test.mjs",
+      "required": true,
+      "reason": "Root-only Table validity: strict four Web SDK typechecks, static role/state admission and explicit unsupported native diagnostics."
     }
   ],
   "prGates": [
@@ -1323,6 +1328,10 @@
     {
       "file": "packages/compiler/test/stage5-native-and-deep-fuzz.node-test.mjs",
       "reason": "Deep 12-seed Stage 5 fuzzing plus real Rust/GPUI (rustfmt) and Flutter/Dart (dart format) verification deferred to full test:compiler-analysis and compiler-04-consumers where native toolchains are installed."
+    },
+    {
+      "file": "packages/compiler/test/table-validity-browser.node-test.mjs",
+      "reason": "Real Chromium full-domain role and relation withdrawal, recovery, upstream reorder and physical orphan regression in four Web targets plus the actual Adapter. Strict SDK and malformed-input guards are PR-required in table-validity-admission."
     }
   ]
 }

@@ -340,6 +340,26 @@ export interface OrderedParts<R extends PartRole> {
 }
 
 export interface AnatomyOrder {
+  /** Validate the entire current Table domain from its actual logical row ownership. */
+  tableValidity<
+    R extends PartRoles & {
+      caption: PartRole;
+      row: PartRole;
+      headerCell: PartRole;
+      cell: PartRole;
+    },
+  >(
+    family: AnatomyFamily<R>,
+    options: {
+      headerKeyState: RoleStateKeysOf<R['headerCell'], 'string'>;
+      headerKindState: RoleStateKeysOf<R['headerCell'], 'string'>;
+      headersState: RoleStateKeysOf<R['headerCell'], 'data'> & RoleStateKeysOf<R['cell'], 'data'>;
+      rowSpanState: RoleStateKeysOf<R['headerCell'], 'number'> &
+        RoleStateKeysOf<R['cell'], 'number'>;
+      columnSpanState: RoleStateKeysOf<R['headerCell'], 'number'> &
+        RoleStateKeysOf<R['cell'], 'number'>;
+    }
+  ): boolean;
   partsOf<R extends PartRoles, K extends keyof R & string>(
     family: AnatomyFamily<R>,
     role: K

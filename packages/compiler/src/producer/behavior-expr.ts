@@ -359,7 +359,8 @@ function lowerAnatomyOrderCall(
     method !== 'descendantsOf' &&
     method !== 'indexOfSelf' &&
     method !== 'idOfSelf' &&
-    method !== 'tableCell'
+    method !== 'tableCell' &&
+    method !== 'tableValidity'
   ) {
     rejectAnatomy(
       DIAGNOSTIC_CODES.anatomyMethod,
@@ -369,7 +370,11 @@ function lowerAnatomyOrderCall(
   }
   checkArguments(
     expr,
-    method === 'tableCell' || method === 'descendantsOf' ? 3 : method === 'partsOf' ? 2 : 1
+    method === 'tableCell' || method === 'descendantsOf'
+      ? 3
+      : method === 'partsOf' || method === 'tableValidity'
+        ? 2
+        : 1
   );
   const fam = host.familyOf(host.valueAt(comp, expr.arguments[0]!, bound), expr.arguments[0]!);
   if (
@@ -422,6 +427,106 @@ function lowerAnatomyOrderCall(
       [env.text(fam.id)],
       method === 'idOfSelf' ? 'text' : 'number'
     );
+  if (method === 'tableValidity') {
+    if (
+      !comp.capabilities.some(
+        (c) => c.kind === 'anatomy' && c.meta?.family === fam.id && c.meta.role === 'root'
+      )
+    )
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyScope,
+        expr,
+        'tableValidity requires the claimed root.'
+      );
+    const roleNames = ['root', 'caption', 'row', 'headerCell', 'cell'];
+    if (
+      fam.roles.length !== roleNames.length ||
+      roleNames.some((role) => !fam.roles.some((r) => r.name === role))
+    )
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyRole,
+        expr,
+        'tableValidity requires the five Table roles.'
+      );
+    const optNode = unwrap(expr.arguments[1]!);
+    const fields = [
+      'headerKeyState',
+      'headerKindState',
+      'headersState',
+      'rowSpanState',
+      'columnSpanState',
+    ] as const;
+    const types = ['text', 'text', 'data', 'number', 'number'] as const;
+    const opts: Record<string, unknown> = {};
+    if (ts.isObjectLiteralExpression(optNode)) {
+      for (const prop of optNode.properties) {
+        if (!ts.isPropertyAssignment(prop))
+          rejectAnatomy(
+            DIAGNOSTIC_CODES.anatomyTable,
+            prop,
+            'tableValidity requires static key-value state names.'
+          );
+        const key = staticPropertyName(prop.name);
+        if (!key || Object.hasOwn(opts, key))
+          rejectAnatomy(
+            DIAGNOSTIC_CODES.anatomyTable,
+            prop,
+            'tableValidity requires five distinct static state names.'
+          );
+        opts[key] = env.staticName(
+          prop.initializer,
+          'producer/anatomy',
+          prop.initializer,
+          'tableValidity.' + key + ' must be static.'
+        );
+      }
+    } else {
+      const val = host.valueAt(comp, optNode, bound);
+      if (!val || typeof val !== 'object' || Array.isArray(val))
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyTable,
+          optNode,
+          'tableValidity requires five static state names.'
+        );
+      Object.assign(opts, val);
+    }
+    if (
+      Object.keys(opts).length !== fields.length ||
+      Object.keys(opts).some((name) => !fields.includes(name as (typeof fields)[number]))
+    )
+      rejectAnatomy(
+        DIAGNOSTIC_CODES.anatomyTable,
+        optNode,
+        'tableValidity requires five static state names.'
+      );
+    const args = [env.text(fam.id)];
+    for (const [index, field] of fields.entries()) {
+      const name = (opts as Record<string, unknown>)[field];
+      if (typeof name !== 'string' || !name)
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyTable,
+          optNode,
+          'tableValidity requires a static ' + field
+        );
+      const type = types[index];
+      for (const role of index < 2 ? ['headerCell'] : ['headerCell', 'cell']) {
+        const state = fam.roles.find((r) => r.name === role)?.states.find((s) => s.name === name);
+        if (
+          !state ||
+          (type === 'data'
+            ? lookupDataType(host.types, state.type)?.kind !== 'plain'
+            : state.type !== type)
+        )
+          rejectAnatomy(
+            DIAGNOSTIC_CODES.anatomyState,
+            optNode,
+            'tableValidity ' + field + ' must be a declared ' + type + ' state on ' + role + '.'
+          );
+      }
+      args.push(env.text(name));
+    }
+    return capExpr(env, expr, 'anatomy', 'tableValidity', args, 'bool');
+  }
   return lowerTableCellCall(env, expr, fam);
 }
 
