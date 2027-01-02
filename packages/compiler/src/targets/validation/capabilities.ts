@@ -225,6 +225,15 @@ export function validateBodyCapabilities(
         shapeFail('A window requires a scroll axis that stays.');
       if (cap.meta?.follow && (cap.meta.follow !== 'end' || !cap.mode || cap.mode === 'both'))
         shapeFail('A surface that follows its end requires one axis that stays.');
+      if (cap.meta?.followFacts === 'detailed') {
+        if (cap.meta.follow !== 'end' || (cap.mode !== 'horizontal' && cap.mode !== 'vertical'))
+          shapeFail('Detailed follow facts require a single fixed following axis.');
+        if (
+          cap.meta.publish === undefined &&
+          !body.domains?.some((domain) => domain.kind === 'scroll')
+        )
+          shapeFail('Detailed follow facts require the complete scroll domain or publisher.');
+      }
       if (cap.meta?.publish !== undefined) {
         const pub = actionRef(cap.meta.publish, cap.source);
         const facts = scrollFacts(cap);

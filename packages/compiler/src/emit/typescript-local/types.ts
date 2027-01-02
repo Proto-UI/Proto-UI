@@ -287,6 +287,8 @@ export interface LocalHost {
     whenTrue: readonly ts.Expression[],
     whenFalse: readonly ts.Expression[]
   ): ts.Expression;
+  /** Native HTML boolean attribute value for a compiler-owned inert decoration. */
+  decorationInert?(): ts.Expression;
   /** React resets an unmanaged textarea's defaultValue on every commit; pass the current input. */
   textareaDefaultValue?: boolean;
   flattenSlots?: boolean;

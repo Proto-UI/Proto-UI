@@ -705,6 +705,16 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base NumberFieldControl. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
         },
+        './toast/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ToastRoot. The family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './toast/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ToastViewport. The family is documented at ./toast (P-BASE-TOAST).',
+        },
         './field/description/proto': {
           kind: 'non-component',
           reason:
@@ -865,6 +875,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base VirtualListContent and asVirtualListContent used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
         },
+        './virtual-list/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base VirtualListViewport and asVirtualListViewport used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
+        },
         './dialog/authoring': {
           kind: 'non-component',
           reason:
@@ -1018,7 +1033,11 @@ export const publicDocPolicy = {
       packageName: '@proto.ui/prototypes-brutalist',
       detailPrefix: 'ui-libraries/brutalist/components',
       catalogPrefix: 'P-BRUTALIST-',
-      familyAliases: { ...styledPartFamilies, dropdown: 'dropdown-menu' },
+      familyAliases: {
+        ...styledPartFamilies,
+        dropdown: 'dropdown-menu',
+        'resizable/proto': 'resizable',
+      },
       familyRoutes: {
         accordion: 'ui-libraries/brutalist/accordion',
         field: 'ui-libraries/brutalist/field',

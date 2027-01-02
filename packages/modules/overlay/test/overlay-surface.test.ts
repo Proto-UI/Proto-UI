@@ -110,7 +110,11 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     document.body.innerHTML = '';
   });
 
-  function setupPositionedOverlay(options: Partial<OverlayLayerInputs> = {}) {
+  function setupPositionedOverlay(
+    options: Partial<OverlayLayerInputs> = {},
+    root: HTMLElement = document.createElement('div'),
+    beforeCommit?: (surface: OverlaySurface, controller: AbortController) => void
+  ) {
     const win = document.defaultView!;
     const docEl = document.documentElement;
     const origWidth = Object.getOwnPropertyDescriptor(docEl, 'clientWidth');
@@ -143,7 +147,6 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
     const scrollContainer = document.createElement('div');
     const anchor = document.createElement('button');
     const owner = document.createElement('div');
-    const root = document.createElement('div');
     scrollContainer.append(anchor);
     owner.append(root);
     document.body.append(scrollContainer, owner);
@@ -192,6 +195,7 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
       (sample) => reports.push(sample)
     );
 
+    beforeCommit?.(surface, controller);
     geometry.publish(1);
     geometry.commit(1);
 
@@ -214,6 +218,59 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
       },
     };
   }
+
+  it.each(['close', 'reopen', 'abort'] as const)(
+    'retires unfinished resources when a real style reaction requests %s',
+    (action) => {
+      class ClosingOverlay extends HTMLElement {
+        static observedAttributes = ['style'];
+        changed?: () => void;
+        attributeChangedCallback() {
+          this.changed?.();
+        }
+      }
+      const tag = `overlay-retire-during-layer-style-${action}`;
+      if (!customElements.get(tag)) customElements.define(tag, ClosingOverlay);
+      const root = document.createElement(tag) as ClosingOverlay;
+      const overflow = document.body.style.overflow;
+      let changed = false;
+      const layerWrites: string[] = [];
+      const fixture = setupPositionedOverlay(
+        { layerRole: 'panel', modal: true, availableSpace: true },
+        root,
+        (surface, controller) => {
+          root.changed = () => {
+            const z = root.style.zIndex;
+            if (layerWrites.at(-1) !== z) layerWrites.push(z);
+            if (changed || !z) return;
+            changed = true;
+            if (action === 'abort') controller.abort();
+            else {
+              surface.closeOverlay();
+              if (action === 'reopen') surface.openOverlay();
+            }
+          };
+        }
+      );
+      expect(changed).toBe(true);
+      if (action === 'reopen') {
+        expect(fixture.surface.isOpen()).toBe(true);
+        expect(root.style.zIndex).not.toBe('');
+        expect(document.body.style.overflow).toBe('hidden');
+        expect(document.querySelectorAll('[data-pui-available-space-probe]')).toHaveLength(1);
+        fixture.surface.closeOverlay();
+      }
+      expect(fixture.surface.isOpen()).toBe(false);
+      expect(root.style.zIndex).toBe('');
+      expect(document.body.style.overflow).toBe(overflow);
+      expect(document.querySelectorAll('[data-pui-available-space-probe]')).toHaveLength(0);
+      // A close/reopen must actually retire the old style lease before its successor,
+      // even when both leases assign the same z-index.
+      expect(layerWrites.filter((value, i) => i || value)).toEqual(
+        action === 'reopen' ? ['10000', '', '10000', ''] : ['10000', '']
+      );
+    }
+  );
 
   it('shares the modal lock and available region until the last layer retires', () => {
     const overflow = document.body.style.overflow;

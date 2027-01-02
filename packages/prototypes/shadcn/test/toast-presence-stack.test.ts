@@ -198,6 +198,31 @@ describe('Shadcn Toast retained leaving presentation', () => {
     expect(richWrapper?.getAttribute('data-pui-style')).not.toContain('text-destructive');
   });
 
+  it('withdraws the old anchor when an open stack moves between all six placements', async () => {
+    const viewport = new Viewport();
+    const root = new Root();
+    setElementProps(root, { defaultOpen: true, duration: 0 });
+    viewport.append(root);
+    document.body.append(viewport);
+    owned.push(viewport);
+    const anchors = ['top-6', 'bottom-6', 'left-6', 'right-6', 'left-1/2', '-translate-x-1/2'];
+    const placements = [
+      ['top-left', ['top-6', 'left-6']],
+      ['top-center', ['top-6', 'left-1/2', '-translate-x-1/2']],
+      ['top-right', ['top-6', 'right-6']],
+      ['bottom-left', ['bottom-6', 'left-6']],
+      ['bottom-center', ['bottom-6', 'left-1/2', '-translate-x-1/2']],
+      ['bottom-right', ['bottom-6', 'right-6']],
+    ] as const;
+    for (const [position, expected] of placements) {
+      setElementProps(viewport, { position, duration: 0 });
+      await flush();
+      const applied = new Set((viewport.getAttribute('data-pui-style') ?? '').split(/\s+/));
+      expect(anchors.filter((token) => applied.has(token)).sort()).toEqual([...expected].sort());
+      expect(root.getExposes().open.get()).toBe(true);
+    }
+  });
+
   it('uses unified transform-based stacking, soft-fade overflow, and live swipe rules across collapsed and expanded states', async () => {
     const viewport = new Viewport();
     setElementProps(viewport, { position: 'bottom-right', visibleToasts: 3, duration: 0 });
@@ -242,13 +267,12 @@ describe('Shadcn Toast retained leaving presentation', () => {
       ])
     );
     // Overflow stays in DOM with soft-fade + invisible (excluded from Tab order & paint).
-    expect(styleTokens(overflow)).toEqual(
-      expect.arrayContaining([
-        'data-[limited]:data-[open]:opacity-0',
-        'data-[limited]:data-[open]:invisible',
-        'data-[limited]:data-[open]:pointer-events-none',
-      ])
-    );
+    // 0.4 adds the applicable tokens to this instance rather than publishing 0.3 selectors.
+    // Check both sides of the state change so an unconditional hiding rule cannot pass.
+    for (const token of ['opacity-0', 'invisible', 'pointer-events-none']) {
+      expect(styleTokens(overflow)).toContain(token);
+      expect(styleTokens(front)).not.toContain(token);
+    }
     expect(getComputedStyle(overflow).opacity).toBe('0');
     expect(getComputedStyle(overflow).visibility).toBe('hidden');
     expect(getComputedStyle(overflow).pointerEvents).toBe('none');

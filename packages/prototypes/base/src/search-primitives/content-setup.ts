@@ -54,7 +54,7 @@ export function setupSearchContent(def: Definition, env: SearchFamilyEnv) {
       onDismiss: def.action<[DismissReason], void>('dismiss', (run) => {
         if (!run.get(target)) return;
         const roots = run.anatomy.order.partsOf(family, 'root');
-        if (roots.length) roots.at(0).call('close');
+        if (roots.length > 0) roots.at(0).call('close');
       }),
     });
   }
@@ -86,7 +86,7 @@ export function setupSearchContent(def: Definition, env: SearchFamilyEnv) {
         if (!mounted || epoch !== generation) return false;
         const ctx = run.context.tryRead(context);
         return (
-          ctx &&
+          ctx !== null &&
           ctx.open &&
           !ctx.disabled &&
           !ctx.readOnly &&

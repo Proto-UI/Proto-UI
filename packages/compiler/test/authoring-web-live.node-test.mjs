@@ -4,30 +4,12 @@ import test from 'node:test';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { emitGpui } from '../src/targets/gpui.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
+import { decorationSource, withLeaves } from './fixtures/owned-decoration-source.mjs';
 import { createParts, loadCompiled, mount, openDom, webEmitters } from './fixtures/web-hosts.mjs';
 
 const { window } = openDom();
 test.after(() => window.happyDOM.close());
 
-const withLeaves = (render) => `
-  import { definePrototype, tw } from '@proto.ui/core/authoring';
-  export default definePrototype({
-    name: 'live-owned-decoration',
-    setup(def) {
-      const props = def.props.define({ active: { type: 'boolean', default: false } });
-      const first = def.declareDecoration();
-      const second = def.declareDecoration();
-      def.rule({ when: () => true, style: tw('bg-white') });
-      def.rule({ target: first, when: () => true, style: tw('bg-red-500 opacity-50') });
-      def.rule({ target: second, when: () => true, style: tw('bg-green-500') });
-      def.rule({ target: first, when: read => read.get(props.active), style: tw('bg-blue-500 opacity-100') });
-      ${render}
-    }
-  });
-`;
-const decorationSource = withLeaves(
-  `return r => r.el('div', {}, [r.slot(), r.decoration(first), r.decoration(second)]);`
-);
 const component = createParts(['base/button/focus-retained-visibility'], {
   'base/live-alias': withLeaves(`return r => {
     const leaf = first;

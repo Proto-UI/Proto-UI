@@ -329,7 +329,14 @@
       "import": "./dist/resizable/index.js",
       "default": "./dist/resizable/index.js"
     },
+    "./resizable/proto": {
+      "proto": "./src/resizable/resizable.proto.ts",
+      "types": "./dist/resizable/resizable.proto.d.ts",
+      "import": "./dist/resizable/resizable.proto.js",
+      "default": "./dist/resizable/resizable.proto.js"
+    },
     "./carousel": {
+      "proto": "./src/carousel/index.ts",
       "types": "./dist/carousel/index.d.ts",
       "import": "./dist/carousel/index.js",
       "default": "./dist/carousel/index.js"
@@ -387,9 +394,15 @@
     "dist/",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
+    "src/carousel/carousel.proto.ts",
+    "src/carousel/index.ts",
+    "src/carousel/navigation-04.ts",
+    "src/carousel/next.proto.ts",
+    "src/carousel/previous.proto.ts",
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
+    "src/resizable/resizable.proto.ts",
     "src/style.ts",
     "src/tabs/content.proto.ts",
     "src/tabs/list.proto.ts",

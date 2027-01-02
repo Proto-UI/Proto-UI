@@ -912,6 +912,7 @@
         "packages/compiler/test/fixtures/open-vue-consumer.mjs",
         "packages/compiler/test/fixtures/operation-sequences.mjs",
         "packages/compiler/test/fixtures/ordered-ledger-host.mjs",
+        "packages/compiler/test/fixtures/owned-decoration-source.mjs",
         "packages/compiler/test/fixtures/preference-source.mjs",
         "packages/compiler/test/fixtures/public-action-values.mjs",
         "packages/compiler/test/fixtures/reference-authoring.mjs",

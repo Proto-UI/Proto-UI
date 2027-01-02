@@ -1,17 +1,37 @@
 export type DataRecord = Readonly<Record<string, string | number | boolean | null>> &
   Readonly<{ id: string }>;
 export type SortDirection = 'none' | 'ascending' | 'descending';
+type DataViewOptions = {
+  sortKey?: string;
+  sortDirection?: SortDirection;
+  filter?: string;
+  columnFilters?: Readonly<Record<string, string>>;
+  page?: number;
+  pageSize?: number;
+};
+type DataViewResult = {
+  rows: DataRecord[];
+  filteredCount: number;
+  pageCount: number;
+  page: number;
+};
 export function dataView(
   rows: readonly DataRecord[],
-  options: {
-    sortKey?: string;
-    sortDirection?: SortDirection;
-    filter?: string;
-    columnFilters?: Readonly<Record<string, string>>;
-    page?: number;
-    pageSize?: number;
-  } = {}
-): { rows: DataRecord[]; filteredCount: number; pageCount: number; page: number } {
+  options: DataViewOptions = {}
+): DataViewResult {
+  return buildDataView(rows, options);
+}
+/** Internal Root projection: retain only the existing source ordinals of visible page records. */
+export function dataViewWithPageIndex(rows: readonly DataRecord[], options: DataViewOptions = {}) {
+  const pageIndex = new Map<string, number>();
+  const view = buildDataView(rows, options, (key, index) => pageIndex.set(key, index));
+  return { view, pageIndex };
+}
+function buildDataView(
+  rows: readonly DataRecord[],
+  options: DataViewOptions,
+  onPageRow?: (key: string, sourceIndex: number) => void
+): DataViewResult {
   if (
     rows.some((row) => typeof row.id !== 'string' || !row.id) ||
     new Set(rows.map((row) => row.id)).size !== rows.length
@@ -71,7 +91,10 @@ export function dataView(
       Math.min(pageCount - 1, Math.trunc(Number.isFinite(options.page) ? options.page! : 0))
     );
   return {
-    rows: result.slice(page * size, (page + 1) * size).map(({ row }) => row),
+    rows: result.slice(page * size, (page + 1) * size).map(({ row, index }) => {
+      onPageRow?.(row.id, index);
+      return row;
+    }),
     filteredCount,
     pageCount,
     page,

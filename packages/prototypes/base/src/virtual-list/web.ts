@@ -242,17 +242,23 @@ export function attachWebVirtualList(options: {
     refresh,
     ensureVisible(key, align = 'nearest') {
       if (disposed || !lease.isCurrent()) return false;
+      const currentEpoch = epoch;
       const { keys, offsets } = geometry(),
         index = keys.indexOf(key);
       if (index < 0) return false;
       const start = offsets[index]!,
         end = offsets[index + 1]!,
         height = viewport.clientHeight;
-      if (align === 'start') viewport.scrollTop = start;
-      else if (align === 'end') viewport.scrollTop = end - height;
-      else if (align === 'center') viewport.scrollTop = (start + end - height) / 2;
-      else if (start < viewport.scrollTop) viewport.scrollTop = start;
-      else if (end > viewport.scrollTop + height) viewport.scrollTop = end - height;
+      let target: number | undefined;
+      if (align === 'start') target = start;
+      else if (align === 'end') target = end - height;
+      else if (align === 'center') target = (start + end - height) / 2;
+      else if (start < viewport.scrollTop) target = start;
+      else if (end > viewport.scrollTop + height) target = end - height;
+      // Owner snapshots and host measurements can synchronously replace the
+      // collection generation or revoke this physical materializer.
+      if (disposed || epoch !== currentEpoch || !lease.isCurrent()) return false;
+      if (target !== undefined) viewport.scrollTop = target;
       refresh();
       if (disposed || !lease.isCurrent()) return false;
       return collection.snapshot().materializedKeys.includes(key);

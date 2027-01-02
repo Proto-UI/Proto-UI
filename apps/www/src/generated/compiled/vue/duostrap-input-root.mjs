@@ -5,16 +5,16 @@ import{createAccessiblePartRelations}from"@proto.ui/compiler/support/anatomy";im
 import{bindViewEpoch}from"@proto.ui/compiler/support/elements";import{createTextControl}from"@proto.ui/compiler/support/native-controls";
 import{createFocusTarget,mergeTwTokensV0}from"@proto.ui/compiler/support/traits";import{hasVueProp,omittedInput,ownMember,presentInput,
 prevProp,readBool,readCallback,readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,readFallbackText,readNumber,readObject,
-readText,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,getCurrentInstance,h,
-onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function sameData0(a,b){return a.kind===
-"omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,
-"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(
-ownMember(o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(ownMember(
-o,"direction",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),$o+".sta\
-rt")}))(readObject($v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"non\
-e":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".val\
-ue")})}})(readObject($v,$o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+".\
-composing"),data:readData3(ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(
+readText,retainInputs,reusePublicationCell}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,
+getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function sameData0(a,b){
+return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(
+ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"so\
+me",value:readText(ownMember(o,"value",$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(
+ownMember(o,"direction",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),
+$o+".start")}))(readObject($v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"\
+none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".\
+value")})}})(readObject($v,$o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+
+".composing"),data:readData3(ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(
 ownMember(o,"selection",$o),$o+".selection"),type:readText(ownMember(o,"type",$o),$o+".type"),value:readText(ownMember(o,"value",$o),
 $o+".value")}))(readObject($v,$o))}function init___authoring_controlledMode(value_3){return value_3.kind==="present"}function init_value(value_3,defaultValue_2){
 const controlled=value_3;return controlled.kind==="present"?controlled.value:defaultValue_2}return defineComponent({name:"DuostrapIn\
@@ -61,54 +61,56 @@ t.onEdit.facts"),dispatchAction($owner,()=>{let abandoned_2=abandoned.value,comp
 value["st_value:3"],__authoring_initialValue_2=__authoring_initialValue.value,pendingEffect,pendingEffect_2,pendingEffect_3,pendingEffect_4,
 pendingEffect_5;facts.type==="compositionStart"&&(abandoned_2=!1);const left=abandoned_2;if(facts.composing||(abandoned_2=!1),left){
 abandoned.value=abandoned_2;return}if(composing_2=facts.composing,facts.type==="reset"){value_3=facts.value,__authoring_controlledMode||
-(__authoring_initialValue_2=facts.value),abandoned.value=abandoned_2,stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disab\
-led:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),__authoring_initialValue.
-value=__authoring_initialValue_2;return}return!__authoring_controlledMode&&!stateCell_2.value["st_disabled:12"]&&!stateCell_2.value["\
-st_readOnly:14"]&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=[Object.freeze({value:facts.value,composing:facts.composing,
-data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=[Object.freeze({value:facts.value})]),facts.type===
-"compositionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=
-[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="compositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,
-data:facts.data})]),abandoned.value=abandoned_2,stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["\
-st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),sendSignals($owner,pendingEffect===
-void 0?void 0:()=>{$emit("valueChange",pendingEffect[0])},pendingEffect_2===void 0?void 0:()=>{$emit("change",pendingEffect_2[0])},pendingEffect_3===
-void 0?void 0:()=>{$emit("compositionStart",pendingEffect_3[0])},pendingEffect_4===void 0?void 0:()=>{$emit("compositionUpdate",pendingEffect_4[0])},
-pendingEffect_5===void 0?void 0:()=>{$emit("compositionEnd",pendingEffect_5[0])})})):disposed}function syncProps(){return dispatchAction(
-$owner,$inputs=>{let value_3=stateCell_2.value["st_value:3"],disabled_3=stateCell_2.value["st_disabled:12"],readOnly_3=stateCell_2.value["\
-st_readOnly:14"];if(__authoring_controlledMode){const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.value)}
-disabled_3=$inputs.disabled,readOnly_3=$inputs.readOnly,stateCell_2.value=Object.freeze({"st_value:3":value_3,"st_disabled:12":disabled_3,
-"st_readOnly:14":readOnly_3,"st_composing:16":stateCell_2.value["st_composing:16"]}),$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){
+(__authoring_initialValue_2=facts.value),abandoned.value=abandoned_2,stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.
+freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],
+"st_composing:16":composing_2})),__authoring_initialValue.value=__authoring_initialValue_2;return}return!__authoring_controlledMode&&
+!stateCell_2.value["st_disabled:12"]&&!stateCell_2.value["st_readOnly:14"]&&(value_3=facts.value),facts.type==="input"&&(pendingEffect=
+[Object.freeze({value:facts.value,composing:facts.composing,data:facts.data,inputType:facts.inputType})]),facts.type==="change"&&(pendingEffect_2=
+[Object.freeze({value:facts.value})]),facts.type==="compositionStart"&&(pendingEffect_3=[Object.freeze({value:facts.value,data:facts.
+data})]),facts.type==="compositionUpdate"&&(pendingEffect_4=[Object.freeze({value:facts.value,data:facts.data})]),facts.type==="comp\
+ositionEnd"&&(pendingEffect_5=[Object.freeze({value:facts.value,data:facts.data})]),abandoned.value=abandoned_2,stateCell_2.value=reusePublicationCell(
+stateCell_2.value,Object.freeze({"st_value:3":value_3,"st_disabled:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.
+value["st_readOnly:14"],"st_composing:16":composing_2})),sendSignals($owner,pendingEffect===void 0?void 0:()=>{$emit("valueChange",pendingEffect[0])},
+pendingEffect_2===void 0?void 0:()=>{$emit("change",pendingEffect_2[0])},pendingEffect_3===void 0?void 0:()=>{$emit("compositionStar\
+t",pendingEffect_3[0])},pendingEffect_4===void 0?void 0:()=>{$emit("compositionUpdate",pendingEffect_4[0])},pendingEffect_5===void 0?
+void 0:()=>{$emit("compositionEnd",pendingEffect_5[0])})})):disposed}function syncProps(){return dispatchAction($owner,$inputs=>{let value_3=stateCell_2.
+value["st_value:3"],disabled_3=stateCell_2.value["st_disabled:12"],readOnly_3=stateCell_2.value["st_readOnly:14"];if(__authoring_controlledMode){
+const controlled=$inputs.value;controlled.kind==="present"&&(value_3=controlled.value)}disabled_3=$inputs.disabled,readOnly_3=$inputs.
+readOnly,stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_value:3":value_3,"st_disabled:12":disabled_3,"s\
+t_readOnly:14":readOnly_3,"st_composing:16":stateCell_2.value["st_composing:16"]})),$updateNativeControl()})}function retireComposition($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let composing_2=stateCell_2.value["st_composing:16"],abandoned_2=abandoned.value;composing_2=!1,abandoned_2=
-!1,stateCell_2.value=Object.freeze({"st_value:3":stateCell_2.value["st_value:3"],"st_disabled:12":stateCell_2.value["st_disabled:12"],
-"st_readOnly:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2}),abandoned.value=abandoned_2})}function onLabelActivate(){
-return dispatchAction($owner,()=>{})}function publishFocus(value0,value1){return $owner.active()?(readBool(value0,"DuostrapInputRoot\
-.publishFocus.value0"),readBool(value1,"DuostrapInputRoot.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.value["\
-st_focused:18"],focusVisible_2=stateCell.value["st_focusVisible:19"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.freeze(
-{"st_focused:18":focused_2,"st_focusVisible:19":focusVisible_2})})):disposed}const $partRelations=createAccessiblePartRelations();watch(
-()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.
-read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-describedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0});
-const $labelParticipant=createLabelParticipant();watch(()=>[props.instanceAssociations,props.instanceAssociations?.controlLabel],()=>$labelParticipant.
-update(props.instanceAssociations),{immediate:!0});const $viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,
-(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>!(stateCell_2.value["st_disabled:12"]||stateCell_2.value["\
-st_disabled:12"])),$nativeControl.attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,
-$signal),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["s\
-t_disabled:12"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.
-value["st_disabled:12"]||observeNativeAction(onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))),$bindView=shallowRef(
-null);return onMounted(()=>{$viewEpoch($bindView.value),observeNativeAction(syncProps())}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.
-vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.
-value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{try{$viewEpoch(null)}finally{$owner.release()}}),$expose({get value(){
-return $owner.read(),stateCell_2.value["st_value:3"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:12"]},get readOnly(){
-return $owner.read(),stateCell_2.value["st_readOnly:14"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:16"]},
-get focused(){return $owner.read(),stateCell.value["st_focused:18"]},get focusVisible(){return $owner.read(),stateCell.value["st_foc\
-usVisible:19"]},resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(
-options)},blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("input",{ref:$bindView,"data-pui-sty\
-le":mergeTwTokensV0(["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg-w\
-hite","px-[6px]","py-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foregroun\
-d","align-middle","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-200","ease-li\
-near","h-[30px]",...stateCell.value["st_focused:18"]?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8p\
-x_rgb(82_168_236/60%)]"]:[],...stateCell.value["st_focusVisible:19"]?["forced-colors-focus-outline"]:[],...stateCell_2.value["st_dis\
-abled:12"]||stateCell_2.value["st_readOnly:14"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),style:readCallback(props.styleProjection,
-"DuostrapInputRoot.styleProjection")?.(Object.freeze({value:stateCell_2.value["st_value:3"],disabled:stateCell_2.value["st_disabled:\
-12"],readOnly:stateCell_2.value["st_readOnly:14"],composing:stateCell_2.value["st_composing:16"],focused:stateCell.value["st_focused\
-:18"],focusVisible:stateCell.value["st_focusVisible:19"]})),tabindex:String(stateCell_2.value["st_disabled:12"]?-1:0),role:"textbox",
-"aria-label":$renderInputs.ariaLabel||void 0,"aria-disabled":stateCell_2.value["st_disabled:12"]?"true":"false","aria-readonly":stateCell_2.
-value["st_readOnly:14"]?"true":"false"},[])}}})}export{bind as default};
+!1,stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_value:3":stateCell_2.value["st_value:3"],"st_disabled\
+:12":stateCell_2.value["st_disabled:12"],"st_readOnly:14":stateCell_2.value["st_readOnly:14"],"st_composing:16":composing_2})),abandoned.
+value=abandoned_2})}function onLabelActivate(){return dispatchAction($owner,()=>{})}function publishFocus(value0,value1){return $owner.
+active()?(readBool(value0,"DuostrapInputRoot.publishFocus.value0"),readBool(value1,"DuostrapInputRoot.publishFocus.value1"),dispatchAction(
+$owner,()=>{let focused_2=stateCell.value["st_focused:18"],focusVisible_2=stateCell.value["st_focusVisible:19"];focused_2=value0,focusVisible_2=
+value1,stateCell.value=reusePublicationCell(stateCell.value,Object.freeze({"st_focused:18":focused_2,"st_focusVisible:19":focusVisible_2}))})):
+disposed}const $partRelations=createAccessiblePartRelations();watch(()=>[$owner.read().labelledBy,$owner.read().describedBy],()=>$partRelations.
+sync(void 0,[{kind:"id",attribute:"aria-labelledby",targetId:$owner.read().labelledBy,mode:"append"},{kind:"id",attribute:"aria-desc\
+ribedby",targetId:$owner.read().describedBy,mode:"append"}]),{immediate:!0});const $labelParticipant=createLabelParticipant();watch(
+()=>[props.instanceAssociations,props.instanceAssociations?.controlLabel],()=>$labelParticipant.update(props.instanceAssociations),{
+immediate:!0});const $viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(
+publishFocus(focused_2,visible)),()=>!(stateCell_2.value["st_disabled:12"]||stateCell_2.value["st_disabled:12"])),$nativeControl.attach(
+_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,$signal),$labelParticipant.attach(_root,
+$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:12"]||($focusTarget.focusSelf(
+{reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:12"]||observeNativeAction(
+onLabelActivate())))})},()=>observeCallback(retireComposition(dispatchViewCleanup))),$bindView=shallowRef(null);return onMounted(()=>{
+$viewEpoch($bindView.value),observeNativeAction(syncProps())}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==
+$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(
+()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{try{$viewEpoch(null)}finally{$owner.release()}}),$expose({get value(){return $owner.read(),
+stateCell_2.value["st_value:3"]},get disabled(){return $owner.read(),stateCell_2.value["st_disabled:12"]},get readOnly(){return $owner.
+read(),stateCell_2.value["st_readOnly:14"]},get composing(){return $owner.read(),stateCell_2.value["st_composing:16"]},get focused(){
+return $owner.read(),stateCell.value["st_focused:18"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:19"]},
+resetValue(value2){return $owner.active()?$nativeControl.resetValue(value2):!1},focusSelf(options){$focusTarget.focusSelf(options)},
+blurSelf(){$focusTarget.blurSelf()}}),()=>{const $renderInputs=$owner.read();return h("input",{ref:$bindView,"data-pui-style":mergeTwTokensV0(
+["inline-block","box-border","w-[220px]","max-w-full","mb-[10px]","rounded-[4px]","border","border-[#ccc]","bg-white","px-[6px]","py\
+-[4px]","font-sans","text-[14px]","font-normal","leading-[20px]","text-[#555]","placeholder:text-muted-foreground","align-middle","s\
+hadow-[inset_0_1px_1px_rgb(0_0_0/7.5%)]","outline-none","transition-[border,box-shadow]","duration-200","ease-linear","h-[30px]",...stateCell.
+value["st_focused:18"]?["border-[rgb(82_168_236/80%)]","shadow-[inset_0_1px_1px_rgb(0_0_0/7.5%),0_0_8px_rgb(82_168_236/60%)]"]:[],...stateCell.
+value["st_focusVisible:19"]?["forced-colors-focus-outline"]:[],...stateCell_2.value["st_disabled:12"]||stateCell_2.value["st_readOnl\
+y:14"]?["bg-[#eee]","cursor-not-allowed"]:[]]).tokens.join(" "),style:readCallback(props.styleProjection,"DuostrapInputRoot.stylePro\
+jection")?.(Object.freeze({value:stateCell_2.value["st_value:3"],disabled:stateCell_2.value["st_disabled:12"],readOnly:stateCell_2.value["\
+st_readOnly:14"],composing:stateCell_2.value["st_composing:16"],focused:stateCell.value["st_focused:18"],focusVisible:stateCell.value["\
+st_focusVisible:19"]})),tabindex:String(stateCell_2.value["st_disabled:12"]?-1:0),role:"textbox","aria-label":$renderInputs.ariaLabel||
+void 0,"aria-disabled":stateCell_2.value["st_disabled:12"]?"true":"false","aria-readonly":stateCell_2.value["st_readOnly:14"]?"true":
+"false"},[])}}})}export{bind as default};

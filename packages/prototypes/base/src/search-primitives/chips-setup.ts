@@ -36,7 +36,7 @@ export function setupSearchChip(def: Definition, env: SearchFamilyEnv) {
     'remove',
     def.action('remove', (run) => {
       const value = run.get(props.value);
-      if (run.get(disabled) || !value) return false;
+      if (run.get(disabled) || value === '') return false;
       const removed = invoke(run, 'removeValue', value, 'chip') === true;
       if (removed && run.isCurrentView()) run.set(pending, true);
       return removed;
