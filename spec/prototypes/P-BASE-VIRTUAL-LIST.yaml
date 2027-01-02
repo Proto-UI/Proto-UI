@@ -24,6 +24,8 @@ verifies:
   tests: [{ id: T-WINDOW-MATERIALIZER-OWNER-0001, since: 0.3.0-alpha.2 }]
 sources:
   - path: packages/prototypes/base/src/virtual-list/
+  - path: packages/prototypes/base/src/virtual-list/virtual-list.proto.ts
+  - path: packages/prototypes/base/src/virtual-list/viewport.proto.ts
 openQuestions:
   - id: P-BASE-VIRTUAL-LIST-Q-ADMISSION
     question:

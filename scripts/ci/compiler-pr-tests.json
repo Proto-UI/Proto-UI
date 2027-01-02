@@ -403,6 +403,10 @@
   ],
   "fullOnly": [
     {
+      "file": "packages/compiler/test/official-liquid-glass-resizable.node-test.mjs",
+      "reason": "Real offline Chromium exercises the authored Liquid Glass Resizable demo with three linked compiled parts in the full compiler suite."
+    },
+    {
       "file": "packages/compiler/test/style-variables-browser.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
@@ -889,6 +893,10 @@
     {
       "file": "packages/compiler/test/flutter-carousel.node-test.mjs",
       "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
+    },
+    {
+      "file": "packages/compiler/test/scroll-follow-detail.node-test.mjs",
+      "reason": "Chromium verifies exact scroll-follow state and request receipts across all four Web hosts in the full compiler and consumer suites."
     },
     {
       "file": "packages/compiler/test/scroll-move.node-test.mjs",

@@ -18,7 +18,11 @@ import {
 import { inputTraces } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
-const ids = ['base/scroll-area/viewport', 'shadcn/scroll-area/viewport'];
+const ids = [
+  'base/scroll-area/viewport',
+  'shadcn/scroll-area/viewport',
+  'base/virtual-list/viewport',
+];
 const component = createParts(ids, {
   'base/horizontal-composed': `import {definePrototype} from '@proto.ui/core/authoring';
     export default definePrototype({name:'horizontal-composed',setup(def){
@@ -246,6 +250,8 @@ test('dual-axis Web surfaces update independent RTL facts and sequential focus o
   t.after(() => browser.close());
   const base = component(ids[0]);
   const styled = component(ids[1]);
+  const virtual = component(ids[2]);
+  assert.equal(virtual.capabilities.filter((cap) => cap.kind === 'scroll').length, 1);
   for (const [target, emit] of Object.entries(webEmitters))
     await t.test(target, async () => {
       typecheckNativeModule(emit(base), target);
@@ -260,6 +266,18 @@ test('dual-axis Web surfaces update independent RTL facts and sequential focus o
         { exercise: checkSurface }
       );
       assert.equal(result.viewport, null);
+      // The VirtualList viewport inherits the same physical scroll and focus owner.
+      const virtualSource = emit(virtual);
+      typecheckNativeModule(virtualSource, target);
+      const virtualResult = await inputTraces(
+        browser,
+        target,
+        'Part',
+        { viewport: virtualSource },
+        mountSurface,
+        { exercise: checkSurface }
+      );
+      assert.equal(virtualResult.viewport, null);
     });
 });
 
