@@ -441,6 +441,51 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
           'accessible.relation mode must be replace or append.'
         );
       const target = pick(spec, 'target');
+      if (pick(target, 'kind') === 'partGroup') {
+        if (
+          relationKey !== 'labelledBy' &&
+          relationKey !== 'describedBy' &&
+          relationKey !== 'controls'
+        )
+          badRelation(
+            s.arguments[0] ?? s,
+            'An ordered part group requires a list-valued relation.'
+          );
+        if (mode === 'replace')
+          badRelation(host.at(spec, 'mode', s), 'Part relationships append owned tokens.');
+        if (
+          cap.meta?.relations?.some((entry) => entry.key === relationKey) ||
+          cap.meta?.relationGroups?.some((entry) => entry.key === relationKey)
+        )
+          badRelation(s, 'An ordered part relation owns its complete group.');
+        const family = host.familyOf(pick(target, 'family'), host.at(target, 'family', s));
+        const role = pick(target, 'role');
+        if (typeof role !== 'string' || !family.roles.some((item) => item.name === role))
+          badRelation(
+            host.at(target, 'role', s),
+            'An ordered part target requires a declared anatomy role.'
+          );
+        const at = host.at(target, 'keys', s);
+        const keys = host.asHandle(pick(target, 'keys'));
+        const list = host.internTextList(host.spanOf(at));
+        if (!reads(keys) || keys.type !== list)
+          badRelation(at, 'Ordered part keys require a text-list read handle.');
+        cap.meta = {
+          ...cap.meta,
+          relationGroups: [
+            ...(cap.meta?.relationGroups ?? []),
+            {
+              key: relationKey as 'labelledBy' | 'describedBy' | 'controls',
+              family: family.id,
+              role: role as string,
+              keys: { fn: host.readOf(comp, 'acc_relation_keys', keys, list, at) },
+            },
+          ],
+        };
+        return;
+      }
+      if (cap.meta?.relationGroups?.some((entry) => entry.key === relationKey))
+        badRelation(s, 'An ordered part relation owns its complete group.');
       let targetValue: NonNullable<
         NonNullable<IR.CapabilityMetaByKind['accessible']['relations']>[number]
       >['target'];

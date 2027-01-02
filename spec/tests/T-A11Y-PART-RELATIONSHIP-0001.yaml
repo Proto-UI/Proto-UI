@@ -4,8 +4,8 @@ title: Same-domain anatomy-part relationship conformance
 status: draft
 since: 0.3.0-alpha.0
 lifecycleRationale:
-  zh-CN: 七个 cases 已有实际 Runtime、Web ownership 与四 Adapter Tabs 执行断言；保留 draft，等待对应 contract 的独立稳定准入。React 仿真测试的 retained 范围与真实浏览器 L1 证据分开记录。
-  en: The seven cases now have executable Runtime, Web ownership and four-Adapter Tabs assertions. Remains draft pending independent stable admission of the corresponding contract; React simulation covers retained bindings separately from real-browser L1 evidence.
+  zh-CN: 既有 cases 已有实际 Runtime、Web ownership 与四 Adapter Tabs 执行断言；保留 draft，等待对应 contract 的独立稳定准入。React 仿真测试的 retained 范围与真实浏览器 L1 证据分开记录。
+  en: Existing cases have executable Runtime, Web ownership and four-Adapter Tabs assertions. Remains draft pending independent stable admission of the corresponding contract; React simulation covers retained bindings separately from real-browser L1 evidence.
 summary: Maps the structured relationship carrier, exact matching, view epochs, host-id ownership, resource cleanup and Tabs migration to executable owning-layer, Runtime and four-Adapter tests.
 cases:
   - id: T-A11Y-PART-RELATIONSHIP-0001-CASE-STRUCTURED-CARRIER
@@ -59,7 +59,39 @@ cases:
       - P-BASE-TABS-TRIGGER-A11Y-CONTROLS-TARGET
       - P-BASE-TABS-CONTENT-A11Y-LABELLEDBY-TARGET
     expectation: cross-adapter-tabs-structured-relationship-migration
+  - id: T-A11Y-PART-RELATIONSHIP-0001-CASE-ORDERED-GROUP
+    title: Ordered same-domain keys publish all current target leases or none across reorder, ambiguity, epoch retirement and synchronous host reentry
+    covers:
+      - C-A11Y-PART-RELATIONSHIP-0001-L
+    expectation: ordered-atomic-part-group-with-native-admission
 implementations:
+  - id: ordered-part-group-runtime-leases
+    kind: module-test
+    status: passing
+    path: packages/modules/a11y/test/part-relationships.test.ts
+    required: true
+    consumesCases:
+      - T-A11Y-PART-RELATIONSHIP-0001-CASE-ORDERED-GROUP
+    notes:
+      - Actual logical group snapshots verify ordered target epochs, duplicates and missing targets, source updates, reentry, and retirement.
+  - id: ordered-part-group-checked-host
+    kind: adapter-test
+    status: passing
+    path: packages/compiler/test/part-relations-hosts.node-test.mjs
+    required: true
+    consumesCases:
+      - T-A11Y-PART-RELATIONSHIP-0001-CASE-ORDERED-GROUP
+    notes:
+      - One typed authored source exercises four compiled Web hosts and the real React Adapter; Flutter and GPUI explicitly reject the new group without lowering.
+  - id: ordered-part-group-real-browser
+    kind: adapter-test
+    status: passing
+    path: packages/compiler/test/part-relations-browser.node-test.mjs
+    required: false
+    consumesCases:
+      - T-A11Y-PART-RELATIONSHIP-0001-CASE-ORDERED-GROUP
+    notes:
+      - Real Chromium exercises both compiled Web and the real WC Adapter, including physical removal, ID assignment reentry, duplicate logical registration before connection, and restoration. This does not admit native group support or the full Table migration.
   - id: compiler-a11y-part-admission
     kind: runtime-test
     status: missing
@@ -67,7 +99,7 @@ implementations:
     consumesCases:
       - T-A11Y-PART-RELATIONSHIP-0001-CASE-STRUCTURED-CARRIER
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/a11y-part-admission.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/a11y-part-admission.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
       - Candidate source and serialized-IR regression; not executed in this preparation and not evidence of stable admission.
   - id: compiler-a11y-part-native
     kind: adapter-test
@@ -78,7 +110,7 @@ implementations:
       - T-A11Y-PART-RELATIONSHIP-0001-CASE-TERMINAL-CLEANUP
       - T-A11Y-PART-RELATIONSHIP-0001-CASE-HOST-ID-OWNERSHIP
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/a11y-part-native.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/a11y-part-native.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
       - Candidate generated React, Vue, Vue2 and Web Component DOM regressions; unexecuted. Browser pre-visibility ordering remains outstanding.
   - id: compiler-a11y-part-linked-consumer
     kind: adapter-test
@@ -88,7 +120,7 @@ implementations:
       - T-A11Y-PART-RELATIONSHIP-0001-CASE-FAIL-CLOSED-RESOLUTION
       - T-A11Y-PART-RELATIONSHIP-0001-CASE-TERMINAL-CLEANUP
     notes:
-      - "Retired with the old compiler at the 0.4 foundation: packages/compiler/test/artifact-linking-consumer.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing."
+      - 'Retired with the old compiler at the 0.4 foundation: packages/compiler/test/artifact-linking-consumer.test.ts (historical source 67fd94f58372cf35fa929f24ef731416b5817e31). Earlier results are historical only; independent replacement evidence is missing.'
       - Candidate independently compiled React endpoints with explicit family linking; no fresh execution or full Collapsible conformance claim.
   - id: runtime-a11y-part-relationship-contract
     kind: runtime-test

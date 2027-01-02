@@ -420,6 +420,7 @@ const CAPABILITY_ROWS = {
       nameFromContent: [true],
       parts: 'list',
       relations: 'list',
+      relationGroups: 'list',
     },
   },
   trigger: {

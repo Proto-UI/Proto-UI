@@ -630,16 +630,33 @@ export function createWebA11yProjectionRegistry(
     key: string
   ): readonly string[] | null => {
     if (!source.target || refs.length === 0) return null;
-    const lease = source.snapshot?.partRelationships?.find((part) => part.relation === key);
+    const leases =
+      source.snapshot?.partRelationships?.filter((part) => part.relation === key) ?? [];
     if (
-      lease &&
-      (lease.source !== source.objectRef || lease.sourceEpoch !== source.snapshot?.viewEpoch)
-    ) {
+      leases.length &&
+      (leases.length !== refs.length ||
+        leases.some(
+          (lease, index) =>
+            lease.source !== source.objectRef ||
+            lease.sourceEpoch !== source.snapshot?.viewEpoch ||
+            lease.target !== refs[index]
+        ))
+    )
       return null;
-    }
+    const grouped = leases.some((lease) => lease.group);
+    if (grouped && (leases.some((lease) => !lease.group) || new Set(refs).size !== refs.length))
+      return null;
+    const resolvedGroup: {
+      ref: A11ySemanticObjectRef;
+      record: WebProjectorRecord;
+      element: HTMLElement;
+      id: string;
+      targetEpoch: number | null;
+    }[] = [];
     const ids: string[] = [];
     const seen = new Set<A11ySemanticObjectRef>();
-    for (const ref of refs) {
+    for (const [index, ref] of refs.entries()) {
+      const lease = leases[index];
       if (seen.has(ref)) continue;
       seen.add(ref);
       // Keep the bound snapshot and visit it fully; host reads can reenter.
@@ -655,10 +672,41 @@ export function createWebA11yProjectionRegistry(
         }
       }
       if (matches !== 1) return null;
+      const element = candidate!.target!;
+      if (grouped && !element.isConnected) return null;
       const id = ensureTargetId(candidate!);
       if (id === null || id === '') return null;
       ids.push(id);
+      if (grouped)
+        resolvedGroup.push({
+          ref,
+          record: candidate!,
+          element,
+          id,
+          targetEpoch: lease!.targetEpoch,
+        });
     }
+    // A later generated-ID callback can remove a previously resolved physical
+    // binding before its Adapter lifecycle notification is delivered. Validate
+    // every current group member again rather than publishing a partial/stale list.
+    if (
+      grouped &&
+      resolvedGroup.some(({ ref, record, element, id, targetEpoch }) => {
+        const matching = [...(recordsByRef.get(ref) ?? [])].filter(
+          (entry) =>
+            entry.target?.ownerDocument === source.target?.ownerDocument &&
+            entry.snapshot?.viewEpoch === targetEpoch
+        );
+        return (
+          matching.length !== 1 ||
+          matching[0] !== record ||
+          record.target !== element ||
+          !element.isConnected ||
+          element.id !== id
+        );
+      })
+    )
+      return null;
     return ids;
   };
 

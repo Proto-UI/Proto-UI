@@ -194,7 +194,12 @@ export function emitPartRelationsAttach(ctx: LowerBodyContext): void {
   const { claims, viewGroups, root, signal, accessible, partRelationsName } = ctx;
   const accessiblePartsMeta = accessible?.meta?.parts ?? [];
   const accessibleRelationsMeta = accessible?.meta?.relations ?? [];
-  if (partRelationsName && (accessiblePartsMeta.length || accessibleRelationsMeta.length)) {
+  if (
+    partRelationsName &&
+    (accessiblePartsMeta.length ||
+      accessibleRelationsMeta.length ||
+      accessible?.meta?.relationGroups?.length)
+  ) {
     const ownPartEntry = accessiblePartsMeta[0];
     const ownClaim = ownPartEntry
       ? claims.find((claim) => claim.family.family.id === ownPartEntry.family)
