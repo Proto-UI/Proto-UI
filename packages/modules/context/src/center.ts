@@ -57,7 +57,11 @@ export class ContextCenter {
 
   // providers
 
-  provide(instance: ContextInstanceToken, key: ContextKey<any>, value: JsonObject) {
+  provide<T extends JsonObject>(
+    instance: ContextInstanceToken,
+    key: ContextKey<T>,
+    value: NoInfer<T>
+  ) {
     let byKey = this.providers.get(key);
     if (!byKey) {
       byKey = new Map();
@@ -86,10 +90,15 @@ export class ContextCenter {
     if (channels?.size === 0) this.channels.delete(key);
   }
 
-  getProviderValue(instance: ContextInstanceToken, key: ContextKey<any>): JsonObject | null {
+  getProviderValue<T extends JsonObject>(
+    instance: ContextInstanceToken,
+    key: ContextKey<T>
+  ): T | null {
     const byKey = this.providers.get(key);
     if (!byKey) return null;
-    return (byKey.get(instance) as JsonObject) ?? null;
+    // The storage is heterogeneous across keys. The invariant ContextKey<T>
+    // ties every provide/update to T; the same key identity recovers that T here.
+    return (byKey.get(instance) as T | undefined) ?? null;
   }
 
   // subscriptions
@@ -165,10 +174,10 @@ export class ContextCenter {
 
   // updates & notifications
 
-  updateFromProvider(
+  updateFromProvider<T extends JsonObject>(
     provider: ContextInstanceToken,
-    key: ContextKey<any>,
-    next: JsonObject,
+    key: ContextKey<T>,
+    next: NoInfer<T>,
     ctx: unknown,
     getParent: ContextParentGetter
   ): void {
@@ -185,10 +194,10 @@ export class ContextCenter {
     this.dispatch(provider, key, next, prev, ctx, getParent);
   }
 
-  updateFromConsumer(
+  updateFromConsumer<T extends JsonObject>(
     consumer: ContextInstanceToken,
-    key: ContextKey<any>,
-    next: JsonObject,
+    key: ContextKey<T>,
+    next: NoInfer<T>,
     ctx: unknown,
     getParent: ContextParentGetter
   ): boolean {

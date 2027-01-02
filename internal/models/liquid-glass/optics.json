@@ -4,6 +4,13 @@
     "system": "iOS 26.2 simulator",
     "run": "https://github.com/Proto-UI/Proto-UI/actions/runs/51481499410"
   },
+  "performance": {
+    "quality-balanced": [0.75, "linear sampling density at balanced precision"],
+    "quality-economy": [0.5, "linear sampling density at economy precision"],
+    "quality-slow": [3, "consecutive over-budget samples before reducing precision"],
+    "quality-fast": [45, "consecutive low-cost samples before recovering one level"],
+    "quality-headroom": [0.75, "fraction of the host budget below which recovery counts"]
+  },
   "constants": {
     "lens-zone-max": [20, "pt, width of the band inside the edge that bends the backdrop"],
     "lens-reach-max": [60, "pt, shift at the edge itself"],

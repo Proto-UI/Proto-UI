@@ -1,6 +1,7 @@
 import type { PartRequestResult, TableCoordinates } from '@proto.ui/core/authoring';
 import {
   computeTableCellCoordinates,
+  tableValidityFromParts,
   matchOrderedPrefix,
   stepOrderedIndex,
 } from '@proto.ui/core/internal';
@@ -103,8 +104,18 @@ export function computeTableCell<Row, Cell>(
   readRowId: (cell: Cell) => string,
   readRowSpan: ((cell: Cell) => number) | undefined,
   readColumnSpan: ((cell: Cell) => number) | undefined,
-  cellIndex: number
+  cellIndex: number,
+  primaryCells?: readonly Lease<Cell>[]
 ): TableCoordinates {
+  let selectedIndex = cellIndex;
+  if (primaryCells !== undefined) {
+    const selected = primaryCells[cellIndex];
+    if (!Number.isInteger(cellIndex) || cellIndex < 0 || selected === undefined)
+      throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+    selectedIndex = cells.indexOf(selected);
+    if (selectedIndex < 0)
+      throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+  }
   const rowInputs = rows.map((row) => ({ id: readPartId(row) }));
   const cellInputs = cells.map((cell) => {
     const surface = cell();
@@ -114,7 +125,50 @@ export function computeTableCell<Row, Cell>(
       columnSpan: readColumnSpan ? readColumnSpan(surface) : 1,
     };
   });
-  return computeTableCellCoordinates(rowInputs, cellInputs, cellIndex);
+  return computeTableCellCoordinates(rowInputs, cellInputs, selectedIndex);
+}
+
+/** Root-only Table validity over the actual domain's attached leases. */
+export function computeTableValidity<
+  Roles extends {
+    root: unknown;
+    caption: unknown;
+    row: unknown;
+    headerCell: unknown;
+    cell: unknown;
+  },
+>(
+  part: PartParticipant<Roles, 'root'>,
+  readKey: (header: Roles['headerCell']) => unknown,
+  readKind: (header: Roles['headerCell']) => unknown,
+  readHeaders: (cell: Roles['headerCell'] | Roles['cell']) => unknown,
+  readRowSpan: (cell: Roles['headerCell'] | Roles['cell']) => unknown,
+  readColumnSpan: (cell: Roles['headerCell'] | Roles['cell']) => unknown
+): boolean {
+  const roots = part.partsOf('root');
+  if (roots.length !== 1 || part.indexOfSelf() !== 0) return false;
+  const headers = new Map<Lease<Roles['headerCell'] | Roles['cell']>, Roles['headerCell']>(
+    part.partsOf('headerCell').map((member) => [member, member()])
+  );
+  return tableValidityFromParts<object>({
+    root: roots[0]!,
+    captions: part.partsOf('caption'),
+    rows: part.partsOf('row'),
+    cells: part.partsOfRoles('headerCell', 'cell').map((member) => {
+      const value = member();
+      const header = headers.get(member);
+      return {
+        ref: member,
+        row: part.nearestAncestorOf(member, 'row') ?? null,
+        kind: headers.has(member) ? 'headerCell' : 'cell',
+        headerKey: header === undefined ? undefined : readKey(header),
+        headerKind: header === undefined ? undefined : readKind(header),
+        headers: readHeaders(value),
+        rowSpan: readRowSpan(value),
+        columnSpan: readColumnSpan(value),
+      };
+    }),
+  });
 }
 
 type PartRelationDomainLike = {
@@ -130,8 +184,11 @@ class RelationSlot {
   readonly #index: RelationIndex;
   readonly #name: string;
   readonly role: string;
+  #refreshRevision = 0;
   /** The id of the one connected owner. Several owners, or none, resolve to nothing. */
   id: string | undefined;
+  /** A grouped relationship also refuses another registered (even detached) logical owner. */
+  groupId: string | undefined;
 
   constructor(index: RelationIndex, name: string, role: string) {
     this.#index = index;
@@ -159,20 +216,42 @@ class RelationSlot {
   }
   /** Tells the followers, only when the id they hold is no longer right. */
   refresh(): void {
+    const revision = ++this.#refreshRevision;
     if (!this.#followers.size) return;
     const id = this.#resolve();
-    if (id === this.id) return;
+    // Writing a host ID may synchronously re-key or register another owner.
+    // A nested refresh has already resolved that newer registration.
+    if (revision !== this.#refreshRevision) return;
+    const groupId = this.#owners.size === 1 ? id : undefined;
+    if (id === this.id && groupId === this.groupId) return;
     this.id = id;
+    this.groupId = groupId;
     for (const follower of [...this.#followers]) follower();
   }
-  #resolve(): string | undefined {
+  /** A group may revalidate after a synchronous source-ID reaction, without writing IDs. */
+  currentGroupId(): string | undefined {
+    if (this.#owners.size !== 1) return undefined;
+    const target = this.#connectedOwner();
+    const id = target?.element.id;
+    return id && id === this.groupId ? id : undefined;
+  }
+  #connectedOwner(): RelationTarget | undefined {
     let target: RelationTarget | undefined;
     for (const owner of this.#owners) {
       if (!owner.element.isConnected) continue;
       if (target) return undefined;
       target = owner;
     }
-    if (target && !target.element.id) target.element.id = target.generatedId;
+    return target;
+  }
+  #resolve(): string | undefined {
+    const target = this.#connectedOwner();
+    if (target && !target.element.id) {
+      target.element.id = target.generatedId;
+      // Direct host connectivity changes need not have published a domain
+      // refresh yet. Never select a no-longer-unique or disconnected target.
+      if (target !== this.#connectedOwner()) return undefined;
+    }
     const id = target?.element.id;
     // White space separates the ids of a relation, so such an id names no element.
     return id && !/\s/.test(id) ? id : undefined;
@@ -240,6 +319,15 @@ export type AccessiblePartRelationFact =
       readonly mode: 'replace' | 'append';
     }
   | {
+      readonly kind: 'partGroup';
+      readonly family: string;
+      readonly attribute: string;
+      readonly role: string;
+      readonly targetKeys: readonly string[];
+      readonly includeSelf?: true;
+      readonly mode: 'append';
+    }
+  | {
       readonly kind: 'id';
       readonly attribute: string;
       readonly targetId: string;
@@ -258,6 +346,8 @@ export function createAccessiblePartRelations() {
   let view: AbortSignal | undefined;
   let published: RelationSlot | undefined;
   let followed = new Set<RelationSlot>();
+  let reconcileRevision = 0;
+  let updateRevision = 0;
   let observer: MutationObserver | undefined;
   let observed = '';
   const generatedId = `pui-a11y-part-${nextAccessiblePartId++}`;
@@ -294,8 +384,52 @@ export function createAccessiblePartRelations() {
       : undefined;
   };
 
+  const groupSlots = (
+    fact: Extract<AccessiblePartRelationFact, { kind: 'partGroup' }>
+  ): RelationSlot[] => {
+    const keys = fact.targetKeys;
+    const domain = domains.get(fact.family);
+    if (!domain || keys.some((key) => !key) || new Set(keys).size !== keys.length) return [];
+    const index = relationIndexOf(domain);
+    return keys.map((key) => index.slot(fact.role, key));
+  };
+  const tokensOf = (fact: AccessiblePartRelationFact): string[] => {
+    if (fact.kind !== 'partGroup') {
+      return splitTokens(fact.kind === 'id' ? fact.targetId : (slotOf(fact)?.id ?? null));
+    }
+    const slots = groupSlots(fact);
+    const ids = slots.map((slot) => slot.groupId);
+    if (
+      slots.length !== fact.targetKeys.length ||
+      !ids.every((id): id is string => Boolean(id)) ||
+      new Set(ids).size !== ids.length
+    )
+      return [];
+    if (!fact.includeSelf) return ids;
+    // The label group's self-reference is the source's existing view, not
+    // a second relation owner or an author-supplied logical key.
+    const bound = target,
+      domain = domains.get(fact.family);
+    if (!ids.length || !bound?.element.isConnected || !domain) return [];
+    if (!bound.element.id) bound.element.id = bound.generatedId;
+    const self = bound.element.id;
+    if (
+      target !== bound ||
+      domains.get(fact.family) !== domain ||
+      !bound.element.isConnected ||
+      !self ||
+      /\s/.test(self) ||
+      ids.includes(self) ||
+      slots.some((slot, index) => slot.currentGroupId() !== ids[index])
+    )
+      return [];
+    return [...ids, self];
+  };
+
   const update = () => {
     if (!target) return;
+    const bound = target;
+    const revision = ++updateRevision;
     for (const attribute of new Set([
       ...projected.keys(),
       ...facts.map((fact) => fact.attribute),
@@ -304,20 +438,25 @@ export function createAccessiblePartRelations() {
       let replace = false;
       for (const fact of facts) {
         if (fact.attribute !== attribute) continue;
-        const tokens = splitTokens(fact.kind === 'id' ? fact.targetId : (slotOf(fact)?.id ?? null));
+        const tokens = tokensOf(fact);
+        if (revision !== updateRevision || target !== bound) return;
         if (fact.mode === 'replace') {
           replace = true;
           owned = tokens;
         } else if (!replace) owned = [...new Set([...owned, ...tokens])];
       }
-      project(target.element, attribute, owned, replace);
+      project(bound.element, attribute, owned, replace);
+      if (revision !== updateRevision || target !== bound) return;
     }
   };
 
   /** The author can change the id of the element, or an attribute that a relation writes. */
   const observe = () => {
     if (!target) return;
-    const names = [...new Set([...(own ? ['id'] : []), ...facts.map((fact) => fact.attribute)])];
+    const needsOwnId = own || facts.some((fact) => fact.kind === 'partGroup' && fact.includeSelf);
+    const names = [
+      ...new Set([...(needsOwnId ? ['id'] : []), ...facts.map((fact) => fact.attribute)]),
+    ];
     if (names.join(' ') === observed) return;
     observed = names.join(' ');
     const Observer = target.element.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
@@ -335,30 +474,51 @@ export function createAccessiblePartRelations() {
 
   /** Moves the own key and the followed slots to where the key, the facts and the domains say. */
   const reconcile = () => {
+    const revision = ++reconcileRevision;
+    const current = () => revision === reconcileRevision;
     const domain = target && own && ownKey ? domains.get(own.family) : undefined;
     const nextSlot = domain && relationIndexOf(domain).slot(own!.role, ownKey!);
     if (nextSlot !== published) {
       const previous = published;
-      published = nextSlot;
+      published = undefined;
       if (target) previous?.disown(target);
+      if (!current()) return;
+      published = nextSlot;
       if (target) nextSlot?.own(target);
+      if (!current()) return;
     }
     const next = new Set<RelationSlot>();
     if (target)
       for (const fact of facts) {
-        const slot = slotOf(fact);
-        if (slot) next.add(slot);
+        if (fact.kind === 'partGroup') {
+          for (const slot of groupSlots(fact)) next.add(slot);
+        } else {
+          const slot = slotOf(fact);
+          if (slot) next.add(slot);
+        }
       }
-    const previous = followed;
-    followed = next;
-    for (const slot of next) if (!previous.has(slot)) slot.follow(update);
-    for (const slot of previous) if (!next.has(slot)) slot.unfollow(update);
+    // Reflect actual subscribed slots before invoking callbacks. A nested
+    // reconciliation can then take over without leaving an obsolete follower.
+    for (const slot of next)
+      if (!followed.has(slot)) {
+        followed.add(slot);
+        slot.follow(update);
+        if (!current()) return;
+      }
+    for (const slot of [...followed])
+      if (!next.has(slot)) {
+        followed.delete(slot);
+        slot.unfollow(update);
+        if (!current()) return;
+      }
     update();
-    observe();
+    if (current()) observe();
   };
 
   const detach = () => {
     if (!target) return;
+    reconcileRevision++;
+    updateRevision++;
     const { element } = target;
     observer?.disconnect();
     observer = undefined;
@@ -375,7 +535,11 @@ export function createAccessiblePartRelations() {
   return {
     sync(nextOwnKey: string | undefined, nextFacts: readonly AccessiblePartRelationFact[]): void {
       ownKey = nextOwnKey;
-      facts = nextFacts;
+      facts = nextFacts.some((fact) => fact.kind === 'partGroup')
+        ? nextFacts.map((fact) =>
+            fact.kind === 'partGroup' ? { ...fact, targetKeys: [...fact.targetKeys] } : fact
+          )
+        : nextFacts;
       reconcile();
     },
     /**

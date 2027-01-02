@@ -5,6 +5,8 @@ import {
   list,
   tw,
   type AnatomyFamily,
+  type ActionContext,
+  type createContextKey,
   type StateHandle,
   type ContextKey,
   type Definition,
@@ -100,6 +102,34 @@ export const SEARCH_GROUP_SCOPE_SPEC = {
 
 export type SearchFamily = AnatomyFamily<typeof SEARCH_SPEC.roles>;
 export type SearchGroupScopeFamily = AnatomyFamily<typeof SEARCH_GROUP_SCOPE_SPEC.roles>;
+
+export type SearchItem = {
+  id: string;
+  value: string;
+  text: string;
+  completion: string;
+  keywords: string;
+  disabled: boolean;
+};
+
+export type SearchFamilyMode = 'autocomplete' | 'combobox' | 'command';
+
+export type SearchFamilyEnv = Readonly<{
+  slug: string;
+  mode: SearchFamilyMode;
+  inline: boolean;
+  isAutocomplete: boolean;
+  isCombobox: boolean;
+  isCommand: boolean;
+  family: SearchFamily;
+  groupScopeFamily: SearchGroupScopeFamily;
+  context: ReturnType<typeof createContextKey<SearchContext>>;
+  chipContext: ReturnType<typeof createContextKey<SearchChipContext>>;
+  nextSequence: () => number;
+  invoke: (run: ActionContext, method: string, ...args: unknown[]) => unknown;
+  itemsOf: (run: ActionContext) => SearchItem[];
+  inputFocus: (run: ActionContext) => void;
+}>;
 
 export function setupGroup(
   def: Definition,

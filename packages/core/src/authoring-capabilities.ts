@@ -36,6 +36,8 @@ import type {
   TextSelectionFacts,
 } from './authoring-types.ts';
 import type { TextControlEvent } from './text-control.ts';
+import { firstAvailableColumn, occupyGrid, type GridInterval } from './table-grid.ts';
+import { tableValidityFromParts } from './table-structure.ts';
 
 const PART_STATES = new Set<string>(['boolean', 'number', 'string', 'data']);
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
@@ -286,59 +288,6 @@ export function matchOrderedPrefix(
   return -1;
 }
 
-type Interval = { start: number; end: number };
-
-function firstAvailableColumn(
-  occupied: ReadonlyMap<number, readonly Interval[]>,
-  row: number,
-  start: number,
-  rowSpan: number,
-  columnSpan: number
-): number | null {
-  let column = start;
-  for (;;) {
-    const end = column + columnSpan;
-    if (!Number.isSafeInteger(end)) return null;
-    let next = column;
-    for (let offset = 0; offset < rowSpan; offset++) {
-      for (const interval of occupied.get(row + offset) ?? []) {
-        if (interval.end <= column) continue;
-        if (interval.start >= end) break;
-        next = Math.max(next, interval.end);
-        break;
-      }
-    }
-    if (next === column) return column;
-    column = next;
-  }
-}
-
-function occupyGrid(
-  occupied: Map<number, Interval[]>,
-  row: number,
-  column: number,
-  rowSpan: number,
-  columnSpan: number
-): void {
-  const end = column + columnSpan;
-  for (let offset = 0; offset < rowSpan; offset++) {
-    const rowIndex = row + offset;
-    const intervals = occupied.get(rowIndex) ?? [];
-    let at = 0;
-    while (at < intervals.length && intervals[at]!.end < column) at++;
-    let start = column;
-    let mergedEnd = end;
-    while (at < intervals.length && intervals[at]!.start <= mergedEnd) {
-      const current = intervals[at]!;
-      start = Math.min(start, current.start);
-      mergedEnd = Math.max(mergedEnd, current.end);
-      intervals.splice(at, 1);
-    }
-    intervals.splice(at, 0, { start, end: mergedEnd });
-    occupied.set(rowIndex, intervals);
-  }
-}
-
 export function computeTableCellCoordinates(
   rows: readonly { readonly id: string }[],
   cells: readonly {
@@ -386,7 +335,7 @@ export function computeTableCellCoordinates(
     cellsByRow[rowIdx]!.push({ index: i, rowSpan: cell.rowSpan, columnSpan: cell.columnSpan });
   }
 
-  const occupied = new Map<number, Interval[]>();
+  const occupied = new Map<number, GridInterval[]>();
   const placed = new Map<
     number,
     { rowIndex: number; columnIndex: number; rowSpan: number; columnSpan: number }
@@ -535,7 +484,16 @@ type AnatomyQuery = {
   ): readonly AnatomyPartView[];
 };
 
+type TableAnatomyPort = {
+  resolveSelfInstance(): unknown;
+  resolvePartInstance(part: AnatomyPartView): unknown | null;
+  resolveSelfRole(family: CoreFamily): string | null;
+  resolveDomainScope(family: CoreFamily): unknown | null;
+  resolveAncestorInstance(family: CoreFamily, part: AnatomyPartView, role: string): unknown | null;
+  order: { parts(family: CoreFamily, options: { missing: 'empty' }): readonly AnatomyPartView[] };
+};
 export function createAnatomyOrder({
+  structure,
   refs,
   bindReply,
   getAnatomy,
@@ -545,6 +503,7 @@ export function createAnatomyOrder({
   snapshot,
   check,
 }: {
+  structure?: TableAnatomyPort;
   refs?: AlignmentParts;
   bindReply: BindReply;
   getAnatomy: () => AnatomyQuery | undefined;
@@ -558,6 +517,72 @@ export function createAnatomyOrder({
   const descendants = (family: CoreFamily, ancestor: AnatomyPartView, role: string) =>
     getAnatomy()?.descendantsOf(family, ancestor, role) ?? [];
   return Object.freeze<AnatomyOrder>({
+    tableValidity(family, options) {
+      check();
+      if (claimedRoles.get(family) !== 'root')
+        throw new Error('[Authoring] tableValidity requires the claimed root');
+      const roles = getAnatomyRoles(family);
+      const names = ['root', 'caption', 'row', 'headerCell', 'cell'];
+      if (
+        !roles ||
+        Object.keys(roles).length !== names.length ||
+        names.some((role) => !Object.hasOwn(roles, role))
+      )
+        throw new TypeError('[Authoring] tableValidity requires the five Table roles');
+      const fields = [
+        'headerKeyState',
+        'headerKindState',
+        'headersState',
+        'rowSpanState',
+        'columnSpanState',
+      ];
+      if (
+        !options ||
+        Object.keys(options).length !== fields.length ||
+        Object.keys(options).some((key) => !fields.includes(key))
+      )
+        throw new TypeError('[Authoring] tableValidity requires five declared state names');
+      for (const [field, kind, used] of [
+        ['headerKeyState', 'string', ['headerCell']],
+        ['headerKindState', 'string', ['headerCell']],
+        ['headersState', 'data', ['headerCell', 'cell']],
+        ['rowSpanState', 'number', ['headerCell', 'cell']],
+        ['columnSpanState', 'number', ['headerCell', 'cell']],
+      ] as const) {
+        const name = options[field];
+        if (used.some((role) => roles[role]?.states?.[name] !== kind))
+          throw new TypeError('[Authoring] tableValidity requires declared state ' + field);
+      }
+      if (!structure)
+        throw new Error('[Authoring] tableValidity requires the Anatomy structure port');
+      const scope = structure.resolveDomainScope(family);
+      if (scope === null || structure.resolveSelfRole(family) !== 'root') return false;
+      const parts = structure.order.parts(family, { missing: 'empty' });
+      const refs = parts.map((part) => ({ part, ref: structure.resolvePartInstance(part) }));
+      if (refs.some((part) => part.ref === null)) return false;
+      const roots = refs.filter((p) => p.part.role === 'root');
+      const root = structure.resolveSelfInstance();
+      if (roots.length !== 1 || roots[0]?.ref !== root) return false;
+      return tableValidityFromParts({
+        root,
+        captions: refs.filter((p) => p.part.role === 'caption').map((p) => p.ref),
+        rows: refs.filter((p) => p.part.role === 'row').map((p) => p.ref),
+        cells: refs
+          .filter((p) => p.part.role === 'cell' || p.part.role === 'headerCell')
+          .map(({ part, ref }) => ({
+            ref,
+            row: structure.resolveAncestorInstance(family, part, 'row'),
+            kind: part.role === 'headerCell' ? 'headerCell' : 'cell',
+            headerKey:
+              part.role === 'headerCell' ? readExpose(part, options.headerKeyState) : undefined,
+            headerKind:
+              part.role === 'headerCell' ? readExpose(part, options.headerKindState) : undefined,
+            headers: readExpose(part, options.headersState),
+            rowSpan: readExpose(part, options.rowSpanState),
+            columnSpan: readExpose(part, options.columnSpanState),
+          })),
+      });
+    },
     partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
       check();
       const roles = getAnatomyRoles(family);
@@ -634,6 +659,7 @@ export function createAnatomyOrder({
       options: {
         rowRole: RowRole;
         cellRole: CellRole;
+        additionalCellRole?: keyof R & string;
         rowIdState: string;
         rowSpanState?: string;
         columnSpanState?: string;
@@ -648,7 +674,18 @@ export function createAnatomyOrder({
         throw new TypeError(`[Authoring] unknown anatomy rowRole ${String(options?.rowRole)}`);
       if (!Object.hasOwn(roles, options.cellRole))
         throw new TypeError(`[Authoring] unknown anatomy cellRole ${String(options?.cellRole)}`);
-      const cellStates = roles[options.cellRole]?.states;
+      const additionalRole = options.additionalCellRole;
+      if (
+        additionalRole !== undefined &&
+        (!Object.hasOwn(roles, additionalRole) ||
+          additionalRole === options.cellRole ||
+          additionalRole === options.rowRole)
+      )
+        throw new TypeError(
+          `[Authoring] invalid additional anatomy cell role ${String(additionalRole)}`
+        );
+      const cellStates = [roles[options.cellRole]?.states];
+      if (additionalRole !== undefined) cellStates.push(roles[additionalRole]?.states);
       for (const [field, expected] of [
         ['rowIdState', 'string'],
         ['rowSpanState', 'number'],
@@ -656,13 +693,30 @@ export function createAnatomyOrder({
       ] as const) {
         const name = options[field];
         if (name === undefined && field !== 'rowIdState') continue;
-        if (!cellStates || cellStates[name!] !== expected)
+        if (cellStates.some((states) => states?.[name!] !== expected))
           throw new TypeError(
             `[Authoring] anatomy.order.tableCell ${field} ${String(name)} must be a ${expected} state`
           );
       }
-      const rawRows = getOrder()?.partsOf(family, options.rowRole) ?? [];
-      const rawCells = getOrder()?.partsOf(family, options.cellRole) ?? [];
+      const order = getOrder();
+      const rawRows = order?.partsOf(family, options.rowRole) ?? [];
+      const primaryCells = order?.partsOf(family, options.cellRole) ?? [];
+      let rawCells = primaryCells;
+      let selectedIndex = cellIndex;
+      if (additionalRole !== undefined) {
+        const selected = primaryCells[cellIndex];
+        if (!Number.isInteger(cellIndex) || cellIndex < 0 || selected === undefined)
+          throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+        const selectedId = partIdOf(selected);
+        rawCells = (order?.parts(family) ?? []).filter(
+          (cell) => cell.role === options.cellRole || cell.role === additionalRole
+        );
+        selectedIndex = rawCells.findIndex(
+          (cell) => cell.role === options.cellRole && partIdOf(cell) === selectedId
+        );
+        if (selectedIndex < 0)
+          throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+      }
       return computeTableCellCoordinates(
         rawRows.map((row) => ({ id: partIdOf(row) })),
         rawCells.map((cell) => ({
@@ -672,7 +726,7 @@ export function createAnatomyOrder({
             ? Number(readExpose(cell, options.columnSpanState))
             : 1,
         })),
-        cellIndex
+        selectedIndex
       );
     },
   });

@@ -39,6 +39,8 @@
     for (const [key, values] of [
       ['controlProfile', ['coarse', 'fine']],
       ['glassLevel', ['light', 'off']],
+      ['glassQuality', ['balanced', 'economy']],
+      ['glassAdaptive', ['on']],
     ]) {
       try {
         const value = localStorage.getItem('preview-' + key);

@@ -3,7 +3,14 @@ import type { WebComponentAdapterElement } from '@proto.ui/adapter-web-component
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { styleContains } from '../../test-utils/style';
 import { installRenderingOpportunities } from '../../test-utils/rendering-opportunities';
-import { selectContent, selectItem, selectRoot, selectTrigger, selectValue } from '../src/select';
+import {
+  selectContent,
+  selectItem,
+  selectRoot,
+  selectTrigger,
+  selectValue,
+  webRetainedSelectContent,
+} from '../src/select';
 
 type SelectRootElement = WebComponentAdapterElement<typeof selectRoot>;
 type SelectTriggerElement = WebComponentAdapterElement<typeof selectTrigger> & {
@@ -102,6 +109,81 @@ describe('prototypes/brutalist: select', () => {
     expect(content.id).toBe(trigger.getAttribute('aria-controls'));
   });
 
+  it('keeps a controlled selection label current while initially closed and returns keyboard focus', async () => {
+    vi.useFakeTimers();
+    const { root, trigger, value, content, items } = createSelect({
+      root: { value: 'alpha' },
+      value: { placeholder: 'Pick one' },
+    });
+    await settle();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(root.getExposes().textValue.get()).toBe('Alpha');
+    expect(value.textContent).toBe('Alpha');
+
+    // The selected label is not a string cached in the skin. Updates to the
+    // controlled value and author-supplied text must be observed before opening.
+    setElementProps(root, { value: 'beta' });
+    await settle();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(value.getExposes().displayValue.get()).toBe('Beta');
+    expect(value.textContent).toBe('Beta');
+    setElementProps(items[1], { value: 'beta', textValue: 'Beta renamed' });
+    await settle();
+    expect(root.getExposes().textValue.get()).toBe('Beta renamed');
+    expect(value.textContent).toBe('Beta renamed');
+
+    trigger.focus();
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await settle();
+    await vi.advanceTimersByTimeAsync(160);
+    await settle();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(content.getAttribute('role')).toBe('listbox');
+    expect(items[1].getAttribute('aria-selected')).toBe('true');
+    expect(items[1].querySelector('svg path[d="m20 6-11 11-5-5"]')).not.toBeNull();
+    expect(document.activeElement).toBe(items[1]);
+    items[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await settle();
+    await vi.advanceTimersByTimeAsync(110);
+    await settle();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+    expect(value.textContent).toBe('Beta renamed');
+  });
+
+  it('registers default and explicitly retained Web content together without sharing ownership', async () => {
+    vi.useFakeTimers();
+    expect(selectContent.name).toBe('brutalist-select-content');
+    expect(webRetainedSelectContent.name).toBe('brutalist-select-content-web-retained');
+    const RetainedContent = AdaptToWebComponent(webRetainedSelectContent);
+    const normal = createSelect({ root: { defaultValue: 'alpha' } });
+    const retained = createSelect({
+      root: { defaultValue: 'beta' },
+      contentElement: new RetainedContent(),
+    });
+    await settle();
+    expect(normal.content.localName).toBe('brutalist-select-content');
+    expect(retained.content.localName).toBe('brutalist-select-content-web-retained');
+    expect(normal.value.textContent).toBe('Alpha');
+    expect(retained.value.textContent).toBe('Beta');
+    expect(normal.trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(retained.trigger.getAttribute('aria-expanded')).toBe('false');
+    retained.trigger.click();
+    await settle();
+    expect(retained.trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(normal.trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(retained.items[1].getAttribute('aria-selected')).toBe('true');
+    retained.items[0].click();
+    await settle();
+    expect(retained.value.textContent).toBe('Alpha');
+    expect(retained.trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(normal.value.textContent).toBe('Alpha');
+    normal.trigger.click();
+    await settle();
+    expect(normal.trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(retained.trigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('maps Trigger sizes and restores default after prop removal', async () => {
     // T-BRUTALIST-SELECT-0001-CASE-2
     const { trigger } = createSelect();
@@ -127,10 +209,13 @@ describe('prototypes/brutalist: select', () => {
     await settle();
     const depth = 'shadow-[4px_4px_0_0_#000]';
     expect(styleContains(trigger, depth)).toBe(false);
-    for (const state of ['hovered', 'pressed']) {
-      expect(styleContains(trigger, `data-[${state}]:translate-x-1`)).toBe(false);
-      expect(styleContains(trigger, `data-[${state}]:shadow-[0_0_0_0_#000]`)).toBe(false);
-    }
+    for (const token of [
+      'translate-x-0.5',
+      'translate-x-1',
+      'shadow-[0_0_0_0_#000]',
+      'hit-envelope-translate-1',
+    ])
+      expect(styleContains(trigger, token)).toBe(false);
     trigger.setProps({ appearance: 'elevated', size: 'sm' });
     await flush();
     expect(styleContains(trigger, depth)).toBe(true);
@@ -182,19 +267,24 @@ describe('prototypes/brutalist: select', () => {
     trigger.setProps({ appearance: 'elevated', disabled: true });
     await settle();
     expect(trigger.getExposes().disabled.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[disabled]:pointer-events-none')).toBe(true);
+    expect(styleContains(trigger, 'pointer-events-none')).toBe(true);
     trigger.setProps({});
     await settle();
     expect(styleContains(trigger, depth)).toBe(false);
     expect(styleContains(trigger, 'h-10')).toBe(true);
     expect(trigger.getExposes().disabled.get()).toBe(false);
+    expect(styleContains(trigger, 'opacity-50')).toBe(false);
+    expect(styleContains(trigger, 'pointer-events-none')).toBe(false);
     expect(styleContains(trigger, 'translate-x-1')).toBe(false);
     expect(styleContains(trigger, 'hit-envelope-translate-1')).toBe(false);
     expect(styleContains(trigger, 'translate-y-1')).toBe(false);
-    for (const state of ['hovered', 'pressed']) {
-      expect(styleContains(trigger, `data-[${state}]:translate-x-1`)).toBe(false);
-      expect(styleContains(trigger, `data-[${state}]:shadow-[0_0_0_0_#000]`)).toBe(false);
-    }
+    for (const token of [
+      'translate-x-0.5',
+      'translate-x-1',
+      'shadow-[0_0_0_0_#000]',
+      'hit-envelope-translate-1',
+    ])
+      expect(styleContains(trigger, token)).toBe(false);
   });
 
   it('renders inherited placeholder text, muted state, and trailing chevron', async () => {
@@ -207,7 +297,7 @@ describe('prototypes/brutalist: select', () => {
 
     expect(trigger.getExposes().placeholder.get()).toBe(true);
     expect(trigger.hasAttribute('data-placeholder')).toBe(true);
-    expect(styleContains(trigger, 'data-[placeholder]:text-main-foreground')).toBe(true);
+    expect(styleContains(trigger, 'text-main-foreground')).toBe(true);
     expect(value.getExposes().displayValue.get()).toBe('Pick one');
     expect(value.textContent).toBe('Pick one');
     const chevron = trigger.querySelector('svg');
@@ -241,13 +331,14 @@ describe('prototypes/brutalist: select', () => {
     trigger.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().hovered.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[hovered]:border-black')).toBe(true);
+    expect(styleContains(trigger, 'border-black')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().pressed.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[pressed]:border-black')).toBe(true);
+    expect(styleContains(trigger, 'border-black')).toBe(true);
     trigger.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }));
 
+    expect(styleContains(trigger, 'ring-2')).toBe(false);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     const matchesSpy = vi
       .spyOn(trigger, 'matches')
@@ -255,8 +346,8 @@ describe('prototypes/brutalist: select', () => {
     trigger.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
     await flush();
     expect(trigger.getExposes().focusVisible.get()).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-2')).toBe(true);
-    expect(styleContains(trigger, 'data-[focus-visible]:ring-offset-background')).toBe(true);
+    expect(styleContains(trigger, 'ring-2')).toBe(true);
+    expect(styleContains(trigger, 'ring-offset-background')).toBe(true);
 
     trigger.setProps({ disabled: true });
     await flush();
@@ -264,8 +355,8 @@ describe('prototypes/brutalist: select', () => {
     await settle();
     expect(trigger.getExposes().disabled.get()).toBe(true);
     expect(root.getExposes().open.get()).toBe(false);
-    expect(styleContains(trigger, 'data-[disabled]:pointer-events-none')).toBe(true);
-    expect(styleContains(trigger, 'data-[disabled]:opacity-50')).toBe(true);
+    expect(styleContains(trigger, 'pointer-events-none')).toBe(true);
+    expect(styleContains(trigger, 'opacity-50')).toBe(true);
   });
 
   it('renders inherited displayValue precedence and null for an empty display', async () => {
@@ -384,6 +475,85 @@ describe('prototypes/brutalist: select', () => {
       frame.restore();
     }
   });
+
+  it('applies the public popper/center defaults and preserves explicit zero gap and timings', async () => {
+    vi.useFakeTimers();
+    const bounds = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        if (this.tagName === selectTrigger.name.toUpperCase())
+          return new DOMRect(100, 100, 140, 30);
+        if (this.tagName === selectContent.name.toUpperCase()) return new DOMRect(0, 0, 140, 60);
+        return new DOMRect(0, 0, 1024, 768);
+      });
+    try {
+      const { root, trigger, content, items } = createSelect({
+        root: { defaultValue: 'beta' },
+        // Disable collision correction so requested default bottom/center is
+        // directly observable in this mocked-layout fixture.
+        content: { avoidCollisions: false },
+      });
+      await settle();
+      trigger.click();
+      await settle();
+      expect(content.getExposes().placedBy.get()).toBe('popper');
+      expect(content.dataset.side).toBe('bottom');
+      expect(content.dataset.align).toBe('center');
+      const defaultTop = Number.parseFloat(content.style.top);
+      expect(defaultTop).toBe(134);
+      expect(document.activeElement).toBe(items[1]);
+      await vi.advanceTimersByTimeAsync(150);
+      await flush();
+      setElementProps(content, {
+        sideOffset: 0,
+        enterDuration: 0,
+        leaveDuration: 0,
+        avoidCollisions: false,
+      });
+      await settle();
+      expect(Number.parseFloat(content.style.top)).toBe(defaultTop - 4);
+      trigger.click();
+      await settle();
+      expect(root.getExposes().open.get()).toBe(false);
+      expect(content.getExposes().transitionState.get()).toBe('closed');
+      trigger.click();
+      await settle();
+      expect(root.getExposes().open.get()).toBe(true);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(document.activeElement).toBe(items[1]);
+    } finally {
+      bounds.mockRestore();
+    }
+  });
+
+  it.each([undefined, 'reverse'])(
+    'reverses an interrupted real open/close transition with interrupt=%s',
+    async (interrupt) => {
+      vi.useFakeTimers();
+      const { root, content, items } = createSelect({
+        root: { open: false, value: 'beta' },
+        content: interrupt === undefined ? {} : { interrupt },
+      });
+      await settle();
+      setElementProps(root, { open: true, value: 'beta' });
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(50);
+      setElementProps(root, { open: false, value: 'beta' });
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      await vi.advanceTimersByTimeAsync(20);
+      setElementProps(root, { open: true, value: 'beta' });
+      await settle();
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(150);
+      await settle();
+      expect(root.getExposes().open.get()).toBe(true);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      expect(content.getExposes().isPresent.get()).toBe(true);
+      expect(document.activeElement).toBe(items[1]);
+    }
+  );
 
   it('keeps selection check-only while active and focused items receive the accent pair', async () => {
     // T-BRUTALIST-SELECT-0001-CASE-7

@@ -276,7 +276,7 @@ const CAPABILITY_ROWS = {
     modes: ['vertical', 'horizontal', 'both'],
     modeInput: ['horizontal', 'vertical'],
     sourceOptions: ['chrome', 'follow'],
-    metadata: { publish: 'text', chrome: 'record', follow: 'text' },
+    metadata: { publish: 'text', chrome: 'record', follow: 'text', followFacts: ['detailed'] },
     policies: { projection: ['auto', 'system', 'composed'] },
   },
   window: {
@@ -296,7 +296,11 @@ const CAPABILITY_ROWS = {
     },
     required: ['present'],
     modes: ['transition', 'immediate'],
-    policies: { until: ['motion'], interrupt: ['reverse', 'wait', 'immediate'] },
+    policies: {
+      until: ['motion'],
+      interrupt: ['reverse', 'wait', 'immediate'],
+      content: ['retain'],
+    },
     callbackKey: 'onSample',
     sourceOptions: ['closed', 'entered', 'easing', 'channelEasing'],
     metadata: { path: 'record' },
@@ -418,6 +422,7 @@ const CAPABILITY_ROWS = {
       nameFromContent: [true],
       parts: 'list',
       relations: 'list',
+      relationGroups: 'list',
     },
   },
   trigger: {

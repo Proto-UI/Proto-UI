@@ -91,6 +91,36 @@ function createDocumentSource(doc: Document) {
     value: string;
     onChange: () => void;
   };
+  // Browser or embedding APIs are optional. If one cleanup throws, the rest
+  // of the lease must still retire. Consumer errors are reported separately.
+  function releaseHost(release: () => void): void {
+    try {
+      release();
+    } catch {
+      // Best effort: this host did not complete its cleanup operation.
+    }
+  }
+  function releaseMedia(state: Observed): void {
+    const media = state.listenedMedia;
+    state.listenedMedia = [];
+    for (const entry of media)
+      releaseHost(() => entry.removeEventListener('change', state.onChange));
+  }
+  function releaseSignals(state: Observed): void {
+    const signals = state.signals;
+    state.signals = undefined;
+    if (signals) releaseHost(() => signals.release());
+  }
+  function releaseObserver(state: Observed): void {
+    const observer = state.observer;
+    state.observer = undefined;
+    if (observer) releaseHost(() => observer.disconnect());
+  }
+  function releaseResize(state: Observed): void {
+    const cleanup = state.cleanup;
+    state.cleanup = undefined;
+    if (cleanup) releaseHost(cleanup);
+  }
   const listeners = new Set<Listener>();
   const observed = new Map<WebPreferenceKey, Observed>();
   let demand = new Set<WebPreferenceKey>();
@@ -101,20 +131,10 @@ function createDocumentSource(doc: Document) {
     for (const [key, state] of observed) {
       if (needed.has(key)) continue;
       observed.delete(key);
-      try {
-        state.cleanup?.();
-      } catch {}
-      for (const media of state.listenedMedia) {
-        try {
-          media.removeEventListener('change', state.onChange);
-        } catch {}
-      }
-      try {
-        state.signals?.release();
-      } catch {}
-      try {
-        state.observer?.disconnect();
-      } catch {}
+      releaseResize(state);
+      releaseMedia(state);
+      releaseSignals(state);
+      releaseObserver(state);
     }
     for (const key of needed) {
       if (observed.has(key)) continue;
@@ -171,11 +191,19 @@ function createDocumentSource(doc: Document) {
             typeof view.addEventListener === 'function' &&
             typeof view.removeEventListener === 'function'
           ) {
-            view.addEventListener('resize', state.onChange);
-            state.cleanup = () => view.removeEventListener('resize', state.onChange);
+            const onResize = () => {
+              if (state.cleanup === cleanup) state.onChange();
+            };
+            const cleanup = () => view.removeEventListener('resize', onResize);
+            // Record the disposer before registering: a host can attach and then throw.
+            state.cleanup = cleanup;
+            view.addEventListener('resize', onResize);
             state.value = sampleKey(doc, key, state.entries, true);
           }
-        } catch {}
+        } catch {
+          releaseResize(state);
+          state.value = 'unknown';
+        }
         continue;
       }
       if (key === 'preference.colorScheme') {
@@ -191,35 +219,20 @@ function createDocumentSource(doc: Document) {
           }
           state.signals = acquireWebColorSchemeSignals(doc, state.onChange);
         } catch {
-          for (const media of state.listenedMedia) {
-            try {
-              media.removeEventListener('change', state.onChange);
-            } catch {}
-          }
-          state.listenedMedia = [];
-          try {
-            state.signals?.release();
-          } catch {}
-          state.signals = undefined;
+          releaseMedia(state);
+          releaseSignals(state);
           state.entries = [];
           state.value = sampleKey(doc, key, state.entries);
         }
         continue;
       }
-      const registered: MediaQueryList[] = [];
       try {
         for (const { media } of state.entries) {
-          registered.push(media);
+          state.listenedMedia.push(media);
           media.addEventListener('change', state.onChange);
         }
-        state.listenedMedia = registered;
       } catch {
-        for (const media of registered) {
-          try {
-            media.removeEventListener('change', state.onChange);
-          } catch {}
-        }
-        state.listenedMedia = [];
+        releaseMedia(state);
         state.entries = [];
         state.value = sampleKey(doc, key, state.entries);
       }
@@ -231,13 +244,19 @@ function createDocumentSource(doc: Document) {
           (typeof MutationObserver === 'function' ? MutationObserver : undefined);
         if (typeof ObserverCtor === 'function') {
           try {
-            const observer = new ObserverCtor(state.onChange);
+            let observer: MutationObserver | undefined;
+            observer = new ObserverCtor(() => {
+              if (observer && state.observer === observer) state.onChange();
+            });
+            // As with media acquisition, own the observer before its operation can fail.
+            state.observer = observer;
             observer.observe(doc.documentElement, {
               attributes: true,
               attributeFilter: [...markers],
             });
-            state.observer = observer;
-          } catch {}
+          } catch {
+            releaseObserver(state);
+          }
         }
       }
     }

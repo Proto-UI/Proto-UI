@@ -9,6 +9,7 @@ import {
   type Ref,
 } from 'react';
 import type { InputLease } from '../actions.ts';
+import { withDeferredReactRender } from './index.ts';
 
 export { usePublishedInputs as useRetainedInputs } from './index.ts';
 type Lease = InputLease<unknown>;
@@ -49,7 +50,7 @@ export function useBeforeDisposeActions(getLease: () => Lease, run: () => void) 
   useInsertionEffect(
     () => () => {
       const live = getLease();
-      if (live.active()) latest.current();
+      if (live.active()) withDeferredReactRender(latest.current);
     },
     []
   );

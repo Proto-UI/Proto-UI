@@ -146,7 +146,8 @@ function readsScroll(
   body: ComponentBody,
   { entries }: Extract<DomainDeclaration, { kind: 'scroll' }>
 ): boolean {
-  if (capabilityOf(body.capabilities, 'scroll')?.mode === 'both') return true;
+  const scroll = capabilityOf(body.capabilities, 'scroll');
+  if (scroll?.mode === 'both' || scroll?.meta?.followFacts === 'detailed') return true;
   const facts = new Set(entries.map(({ binding }) => binding.id));
   const reads = (value: unknown): boolean =>
     typeof value === 'string'

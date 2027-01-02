@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import { expect, it } from 'vitest';
 import { launchBrowser } from '../../../../apps/www/test/helpers/browser-harness';
-import { difference, reference } from './fixtures/glass-reference.mjs';
+import { difference, referenceForScene } from './fixtures/glass-reference.mjs';
 
 const scale = 2;
 const scene = { width: 640, height: 400, pixels: new Uint8Array(640 * 400 * 4) };
@@ -167,6 +167,7 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
     const clear = frames.findIndex(({ variant }) => variant === 'clear');
     expect(drawn.passes[0]).toContain(scene.width / 2);
     expect(drawn.passes[clear]).not.toContain(scene.width / 2);
+    const reference = referenceForScene(scene);
     frames.forEach((frame, index) => {
       const image = Buffer.from(drawn.images[index]!, 'base64');
       // The nine fallback samples are in WebGL coordinates, from the bottom.
@@ -179,7 +180,7 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
           for (let c = 0; c < 3; c++) sum[c]! += image[at + c]! / 9;
         }
       expect(drawn.colors[index]).toBe(`rgb(${sum.map(Math.round).join(', ')})`);
-      const expected = reference({ ...frame, scene, scale });
+      const expected = reference({ ...frame, scale });
       const found = difference(image, expected);
       console.info(
         '[glass]',
@@ -194,18 +195,18 @@ it('draws the pixels of the optical model and computes a blur once', async () =>
       expect(found.rim.rms).toBeLessThan(1.5);
     });
     // The same check has to notice a lens that points straight inward, as small glass has it.
-    const wrong = reference({ ...frames[4]!, scene, scale, variant: 'clear' });
+    const wrong = reference({ ...frames[4]!, scale, variant: 'clear' });
     expect(difference(Buffer.from(drawn.images[4]!, 'base64'), wrong).inside.rms).toBeGreaterThan(
       5
     );
     // Frosted glass that is as small as a button would then have the tone and the edge of one.
     const low = frames.findIndex((frame) => frame.variant === 'frosted' && frame.height === 58);
-    const button = reference({ ...frames[low]!, scene, scale, variant: 'regular' });
+    const button = reference({ ...frames[low]!, scale, variant: 'regular' });
     const other = difference(Buffer.from(drawn.images[low]!, 'base64'), button);
     expect(Math.min(other.inside.rms, other.rim.rms)).toBeGreaterThan(5);
     // And a panel whose corners are circles.
     const continuous = frames.findIndex((frame) => 'continuous' in frame);
-    const circular = reference({ ...frames[continuous]!, scene, scale, continuous: false });
+    const circular = reference({ ...frames[continuous]!, scale, continuous: false });
     expect(
       difference(Buffer.from(drawn.images[continuous]!, 'base64'), circular).rim.rms
     ).toBeGreaterThan(1.5);

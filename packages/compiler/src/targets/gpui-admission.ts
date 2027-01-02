@@ -44,6 +44,7 @@ import {
 import { GPUI_ROLES } from '../ir/gpui-roles.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
+import { anatomyTableGap } from '../target-description.ts';
 import {
   isOwnStyleVariable,
   refuseStyleVariables,
@@ -650,7 +651,9 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
           'host-lowering',
           site.source ?? body.source,
           `GPUI does not support capability operation ${site.cap}.${site.op}.`,
-          [body.id]
+          [body.id],
+          'backend-missing',
+          site.cap === 'anatomy' ? anatomyTableGap(unit.description, site.op) : undefined
         );
       }
       walkStmts(fn.body, (stmt) => {

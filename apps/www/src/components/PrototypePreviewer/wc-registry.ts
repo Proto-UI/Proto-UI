@@ -1,4 +1,5 @@
 import { adapterTrigger } from './preview-trigger';
+import { completeSelectGroup, selectLegacyBoundary, selectPart } from './select-composition';
 import {
   collectPrototypeIds,
   type DemoChild,
@@ -34,12 +35,19 @@ import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
 import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
+import {
+  bindCheckedStyleSlotElement,
+  clearCheckedStyleSlotElement,
+  type CheckedStyleSlotRegistration,
+} from './checked-style-manifest';
+
 type CompiledWcRegistration = {
   readonly tagName?: string;
   readonly ctor?: CustomElementConstructor;
   readonly load?: () => Promise<CustomElementConstructor>;
   readonly trigger?: boolean;
   readonly propKeys: readonly string[];
+  readonly checkedStyleSlot?: CheckedStyleSlotRegistration;
   /** This host can only serve a fixed material choice for its entire lifetime. */
   readonly staticMaterial?: 'opaque';
   /** Only for an element that draws its root as a child, and so has no display of its own. */
@@ -196,6 +204,9 @@ export type WcComposition = Readonly<{
   dynamic?: boolean;
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
+  resizableOwner?: string;
+  selectOwner?: string;
+  selectLegacyBoundary?: boolean;
   checkboxOwner?: 'compiled' | 'adapter';
   compiledTabs?: boolean;
   commandPaint?: boolean;
@@ -255,18 +266,27 @@ function directlyTriggers(child: DemoChild): boolean {
 }
 
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
+const resizable = /-(resizable)-(root|panel|handle)$/;
+// These parts subscribe to their owner's compiled context. Never cross into an Adapter root.
+function ownedPart(id: string) {
+  return readout.exec(id) ?? resizable.exec(id);
+}
 
-function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
+function hasUnlinkedPart(child: DemoChild, kind: string, owner?: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
-    const match = readout.exec(child.prototypeId);
+    const match = ownedPart(child.prototypeId);
     if (match?.[1] === kind) {
       if (match[2] === 'root') return false;
-      if (!isCompiledPreviewWc(child.prototypeId)) return true;
+      if (
+        !isCompiledPreviewWc(child.prototypeId) ||
+        (owner && !child.prototypeId.startsWith(owner))
+      )
+        return true;
     }
-  } else if (child.dynamicChildren?.prototypeIds.some((id) => readout.exec(id)?.[1] === kind))
+  } else if (child.dynamicChildren?.prototypeIds.some((id) => ownedPart(id)?.[1] === kind))
     return true;
-  return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
+  return child.children?.some((part) => hasUnlinkedPart(part, kind, owner)) ?? false;
 }
 
 /** 同一私有协议的两端必须使用同一个所有者。 */
@@ -276,6 +296,17 @@ export function usesCompiledWc(
 ): boolean {
   const id = node.prototypeId;
   if (scope.adapter || !isCompiledPreviewWc(id)) return false;
+  const select = selectPart(id);
+  if (select) {
+    if (scope.selectLegacyBoundary || scope.dynamic) return false;
+    return select.role === 'root'
+      ? !scope.parentTrigger &&
+          completeSelectGroup(
+            node,
+            (part) => isCompiledPreviewWc(part) && !COMPILED_PREVIEW_WC[part]?.staticMaterial
+          )
+      : scope.selectOwner === select.owner;
+  }
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
     // Refs and retained keyed subtrees can change material after registration.
@@ -289,7 +320,13 @@ export function usesCompiledWc(
     return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
-  const part = readout.exec(id);
+  const part = ownedPart(id);
+  if (part?.[1] === 'resizable') {
+    const prefix = id.slice(0, id.lastIndexOf('-') + 1);
+    return part[2] === 'root'
+      ? !node.children?.some((child) => hasUnlinkedPart(child, 'resizable', prefix))
+      : scope.resizableOwner === prefix;
+  }
   if (part)
     return part[2] === 'root'
       ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
@@ -325,13 +362,21 @@ export function wcChildComposition(
         }
       : scope;
   }
-  return partChildComposition(node.prototypeId, scope, compiled);
+  const id = node.prototypeId;
+  const next = partChildComposition(id, scope, compiled);
+  const select = selectPart(id);
+  if (select?.role === 'root') return { ...next, selectOwner: compiled ? select.owner : undefined };
+  if (selectLegacyBoundary(id)) return { ...next, selectLegacyBoundary: true };
+  return next;
 }
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
-  const part = readout.exec(id);
+  const part = ownedPart(id);
+  if (part?.[1] === 'resizable' && part[2] === 'root') {
+    return { ...next, resizableOwner: compiled ? id.slice(0, -'root'.length) : undefined };
+  }
   if (part?.[2] === 'root')
     return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
   if (id.endsWith('-checkbox-root'))
@@ -383,7 +428,7 @@ export function planPreviewWc(root: DemoChild, material: boolean, adapter = fals
     } else {
       collectSlotAdapters(node, scope, ids);
       for (const id of node.dynamicChildren?.prototypeIds ?? []) {
-        if (Object.hasOwn(deferredPreviewWc, id)) deferred.add(id);
+        if (!selectPart(id) && Object.hasOwn(deferredPreviewWc, id)) deferred.add(id);
       }
     }
     if (!node.children?.length) return;
@@ -464,6 +509,17 @@ export function applyCompiledPreviewWcProps(
   instanceAssociations?: unknown
 ): void {
   const entry = COMPILED_PREVIEW_WC[prototypeId];
+  // Keep the ordinary renderer graph independent from the checked editor.
+  // Only an actual registered constructor with the generated prop may own a slot.
+  const slot = entry?.checkedStyleSlot;
+  const ctor = slot && getCompiledPreviewWcCtor(prototypeId);
+  bindCheckedStyleSlotElement(
+    element,
+    prototypeId,
+    slot && entry?.propKeys.includes('puiCheckedStyleToken') && ctor && element instanceof ctor
+      ? slot
+      : undefined
+  );
   if (!entry) return;
 
   const target = element as unknown as Record<string, unknown>;
@@ -479,6 +535,12 @@ export function applyCompiledPreviewWcProps(
   // An element that draws its root as a child takes the classes of that root as an input.
   const surfaceClass = 'surfaceClass' in element;
   if (surfaceClass && className) nextProps.surfaceClass = className;
+  const callerStyles = surfaceProps.surfaceStyle
+    ? normalizeVueSurfaceStyle(surfaceProps.surfaceStyle as DemoSurfaceStyle, element.ownerDocument)
+    : {};
+  // An explicit native split-root style input, like surfaceClass, belongs to that actual child.
+  const splitSurfaceStyle = surfaceClass && 'surfaceStyle' in element;
+  if (splitSurfaceStyle) nextProps.surfaceStyle = callerStyles;
   // The stage gave the element its glass. New props of the demo do not take it away.
   if (target.materialProvider) nextProps.materialProvider = target.materialProvider;
   if (typeof target.setProps === 'function') {
@@ -491,6 +553,7 @@ export function applyCompiledPreviewWcProps(
       target.instanceAssociations = instanceAssociations;
     }
     if (surfaceClass) target.surfaceClass = nextProps.surfaceClass;
+    if (splitSurfaceStyle) target.surfaceStyle = nextProps.surfaceStyle;
   }
 
   const prevClasses = appliedSurfaceClasses.get(element) ?? [];
@@ -508,9 +571,7 @@ export function applyCompiledPreviewWcProps(
     return DISPLAY_CLASS_RE.test(base);
   });
 
-  const nextStyleEntries: Record<string, string> = surfaceProps.surfaceStyle
-    ? normalizeVueSurfaceStyle(surfaceProps.surfaceStyle as DemoSurfaceStyle, element.ownerDocument)
-    : {};
+  const nextStyleEntries: Record<string, string> = splitSurfaceStyle ? {} : callerStyles;
   if (
     entry.defaultDisplay &&
     !hasExplicitDisplayClass &&
@@ -555,6 +616,7 @@ export function getCompiledPreviewWcExposes(
 }
 
 export function clearCompiledPreviewWcSurface(element: HTMLElement): void {
+  clearCheckedStyleSlotElement(element);
   appliedSurfaceClasses.delete(element);
   appliedSurfaceStyleKeys.delete(element);
 }

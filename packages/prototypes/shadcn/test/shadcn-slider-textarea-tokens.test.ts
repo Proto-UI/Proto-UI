@@ -127,18 +127,11 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     expect(tokens(thumb)).not.toContain(
       'data-[direction=rtl]:data-[orientation=horizontal]:left-auto'
     );
-    // The 0.3 Field Thumb keeps borrowed-state conditional tokens.
-    expect(tokens(fieldThumb)).not.toContain('top-1/2');
-    expect(tokens(fieldThumb)).not.toContain('left-[calc(var(--pui-display-percentage)*1%)]');
-    expect(tokens(fieldThumb)).toContain('data-[orientation=horizontal]:top-1/2');
-    expect(tokens(fieldThumb)).toContain(
-      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-display-percentage)*1%)]'
-    );
-    expect(tokens(fieldThumb)).toContain('data-[orientation=vertical]:left-1/2');
-    expect(tokens(fieldThumb)).toContain('data-[orientation=vertical]:top-auto');
-    expect(tokens(fieldThumb)).toContain(
-      'data-[direction=rtl]:data-[orientation=horizontal]:left-auto'
-    );
+    // The Field Thumb draws with the same rules.
+    expect(tokens(fieldThumb)).toContain('top-1/2');
+    expect(tokens(fieldThumb)).toContain('left-[calc(var(--pui-display-percentage)*1%)]');
+    expect(tokens(fieldThumb)).not.toContain('left-1/2');
+    expect(tokens(fieldThumb)).not.toContain('left-auto');
 
     setElementProps(root, { orientation: 'vertical', direction: 'ltr', defaultValue: 40 });
     await flush();
@@ -187,30 +180,21 @@ describe('Shadcn layout, cascade, reduced-motion, and interaction tokens', () =>
     expect(tokens(root)).toContain('flex-nowrap');
     expect(tokens(root)).not.toContain('flex-wrap');
 
+    // Only the tokens of the vertical layout are on.
+    expect(thumb.getAttribute('data-orientation')).toBe('vertical');
+    expect(tokens(thumb)).toContain('left-1/2');
     expect(tokens(thumb)).not.toContain('top-1/2');
     expect(tokens(thumb)).not.toContain('left-[calc(var(--pui-percentage)*1%)]');
-    expect(tokens(thumb)).toContain('data-[orientation=horizontal]:top-1/2');
-    expect(tokens(thumb)).toContain(
-      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-percentage)*1%)]'
-    );
-    expect(tokens(thumb)).toContain('data-[orientation=vertical]:left-1/2');
-    expect(thumb.getAttribute('data-orientation')).toBe('vertical');
-
+    expect(tokens(indicator)).toContain('left-1/2');
     expect(tokens(indicator)).not.toContain('top-1/2');
     expect(tokens(indicator)).not.toContain('left-[calc(var(--pui-start-percentage)*1%)]');
-    expect(tokens(indicator)).toContain('data-[orientation=horizontal]:top-1/2');
-    expect(tokens(indicator)).toContain(
-      'data-[direction=ltr]:data-[orientation=horizontal]:left-[calc(var(--pui-start-percentage)*1%)]'
-    );
-    expect(tokens(indicator)).toContain('data-[orientation=vertical]:left-1/2');
-    expect(indicator.getAttribute('data-orientation')).toBe('vertical');
 
-    setElementProps(root, { orientation: 'horizontal', direction: 'rtl', defaultValue: [20, 80] });
+    setElementProps(root, { orientation: 'horizontal', direction: 'ltr', defaultValue: [20, 80] });
     await flush();
-    expect(tokens(root)).toContain('flex-wrap');
-    expect(tokens(root)).not.toContain('flex-nowrap');
-    expect(thumb.getAttribute('data-direction')).toBe('rtl');
-    expect(indicator.getAttribute('data-direction')).toBe('rtl');
+    expect(tokens(thumb)).toContain('top-1/2');
+    expect(tokens(thumb)).toContain('left-[calc(var(--pui-percentage)*1%)]');
+    expect(tokens(indicator)).toContain('top-1/2');
+    expect(tokens(indicator)).toContain('left-[calc(var(--pui-start-percentage)*1%)]');
   });
 
   it('keeps h-auto and py-2 on shadcn-autocomplete-textarea after profile input rules', async () => {

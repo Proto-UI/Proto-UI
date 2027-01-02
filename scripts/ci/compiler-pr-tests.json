@@ -49,6 +49,12 @@
       "reason": "Focused PR test: Flutter admission rejects unsupported lowering and canonical Dart name collisions before the printer runs."
     },
     {
+      "file": "packages/compiler/test/flutter-owned-decoration.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: strict Flutter emission of the authored absolute layer and actual Liquid Glass Slider Track. The native geometry, pixels, input and semantics consumer requires the Flutter SDK and runs in the complete consumer suite.",
+      "namePattern": "^Flutter emits independently placed owned decoration widgets and the official Glass track$"
+    },
+    {
       "file": "packages/compiler/test/slot-root-view-admission.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core test: only a target whose slot root can own a view admits a projection there."
@@ -162,6 +168,21 @@
       "file": "packages/compiler/test/brutalist-number-field.node-test.mjs",
       "required": true,
       "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
+    },
+    {
+      "file": "packages/compiler/test/brutalist-number-field-package.node-test.mjs",
+      "required": true,
+      "reason": "Packed Brutalist NumberField must resolve all six source and declaration entries and produce checked IR without changing the runtime barrel."
+    },
+    {
+      "file": "packages/compiler/test/brutalist-select-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Select must resolve its native family and explicit Web retained entry."
+    },
+    {
+      "file": "packages/compiler/test/brutalist-slider-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Slider must resolve its proto entry and produce checked IR for all thirteen parts."
     },
     {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
@@ -382,6 +403,11 @@
       "file": "packages/compiler/test/compile-cache-cli.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for the compile CLI cache: warm hits without TypeScript, invalidation across sources/config/bindings, output protection, diagnostics replay and --cache-dir handling."
+    },
+    {
+      "file": "packages/compiler/test/table-validity-admission.node-test.mjs",
+      "required": true,
+      "reason": "Root-only Table validity: strict four Web SDK typechecks, static role/state admission and explicit unsupported native diagnostics."
     }
   ],
   "prGates": [
@@ -389,6 +415,11 @@
       "file": "packages/compiler/test/architecture.node-test.mjs",
       "runner": "scripts/ci/compiler-gates.mjs",
       "reason": "Executed on PRs by check:compiler-gates earlier in pr-typecheck and in slim-budget.yml."
+    },
+    {
+      "file": "packages/compiler/test/target-support-ratchet.node-test.mjs",
+      "runner": "scripts/ci/compiler-gates.mjs",
+      "reason": "Executed on PRs by check:compiler-gates after dependency installation; the AST ratchet uses the compiler's TypeScript dependency."
     },
     {
       "file": "packages/compiler/test/differential.node-test.mjs",
@@ -402,6 +433,14 @@
     }
   ],
   "fullOnly": [
+    {
+      "file": "packages/compiler/test/wc-surface-style-browser.node-test.mjs",
+      "reason": "Real Chromium split-root and retained portaled WC surface styles, including caller/author projection order, CSS variables and priority, node identity, focus and retirement."
+    },
+    {
+      "file": "packages/compiler/test/official-liquid-glass-resizable.node-test.mjs",
+      "reason": "Real offline Chromium exercises the authored Liquid Glass Resizable demo with three linked compiled parts in the full compiler suite."
+    },
     {
       "file": "packages/compiler/test/style-variables-browser.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
@@ -629,6 +668,10 @@
     {
       "file": "packages/compiler/test/root-motion-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/table-mixed-grid-browser.node-test.mjs",
+      "reason": "Runs real Chromium/Playwright mixed-role anatomy grid queries on all four Web consumers. Strict SDK and invalid checked input remain required in collection-hit-semantics; browser exercise runs in full test:compiler-analysis and compiler-04-consumers."
     },
     {
       "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",
@@ -891,6 +934,10 @@
       "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
     },
     {
+      "file": "packages/compiler/test/scroll-follow-detail.node-test.mjs",
+      "reason": "Chromium verifies exact scroll-follow state and request receipts across all four Web hosts in the full compiler and consumer suites."
+    },
+    {
       "file": "packages/compiler/test/scroll-move.node-test.mjs",
       "reason": "Chromium moves a surface with one axis on all four Web hosts in the full compiler suite."
     },
@@ -1047,6 +1094,10 @@
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
+      "file": "packages/compiler/test/retained-overlay-children.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/retirement.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
@@ -1191,6 +1242,10 @@
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
     {
+      "file": "packages/compiler/test/vue-publication-cell-noop.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/vue-root-view-lifecycle.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
@@ -1293,6 +1348,10 @@
     {
       "file": "packages/compiler/test/stage5-native-and-deep-fuzz.node-test.mjs",
       "reason": "Deep 12-seed Stage 5 fuzzing plus real Rust/GPUI (rustfmt) and Flutter/Dart (dart format) verification deferred to full test:compiler-analysis and compiler-04-consumers where native toolchains are installed."
+    },
+    {
+      "file": "packages/compiler/test/table-validity-browser.node-test.mjs",
+      "reason": "Real Chromium full-domain role and relation withdrawal, recovery, upstream reorder and physical orphan regression in four Web targets plus the actual Adapter. Strict SDK and malformed-input guards are PR-required in table-validity-admission."
     }
   ]
 }

@@ -1,11 +1,11 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
-import { useInputPublication, useInputState } from "@proto.ui/compiler/support/react";
+import { useCleanupState, useInputPublication, useInputState, useViewCleanup } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
 import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type Ref, createElement, forwardRef, useLayoutEffect, useRef, useState } from "react";
 export interface ToggleProps {
     readonly disabled?: boolean;
     readonly focusDisabled?: boolean;
@@ -84,7 +84,7 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
             observeNativeAction(activate());
         }, $triggerRoute);
     }, () => observeCallback(clear(dispatchViewCleanup))));
-    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    useViewCleanup($bindView);
     const disabled = Object.hasOwn(props, "disabled") ? readBool(props.disabled, "Toggle.disabled") : false;
     const focusDisabled = Object.hasOwn(props, "focusDisabled") ? readBool(props.focusDisabled, "Toggle.focusDisabled") : false;
     const active_2 = props.active === undefined ? omittedInput : presentInput(readBool(props.active, "Toggle.active"));
@@ -97,14 +97,14 @@ const Toggle = forwardRef<ToggleHandle, ToggleProps>((props, ref) => {
         $signal_request: readCallback(props.onRequest, "Toggle.onRequest")
     };
     const $owner = useRetainedInputs($published);
-    const [focused, set_focused] = useState<boolean>(() => false);
+    const [focused, set_focused] = useCleanupState<boolean>(() => false);
     const focusedRef = useRef(focused);
-    const [focusVisible, set_focusVisible] = useState<boolean>(() => false);
+    const [focusVisible, set_focusVisible] = useCleanupState<boolean>(() => false);
     const focusVisibleRef = useRef(focusVisible);
     const [activeCell, active] = useInputState($published, () => initialize_active(active_2), ($before, $after, $local) => $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $local);
-    const [pressed, set_pressed] = useState<boolean>(() => false);
+    const [pressed, set_pressed] = useCleanupState<boolean>(() => false);
     const pressedRef = useRef(pressed);
-    const [ended, set_ended] = useState<number>(() => 0);
+    const [ended, set_ended] = useCleanupState<number>(() => 0);
     const endedRef = useRef(ended);
     const [$triggerRoute] = useState(() => new TriggerRoute());
     const [$focusTarget] = useState(() => createFocusTarget());

@@ -1,4 +1,5 @@
 export type * from './authoring-layer';
+export { readAdapterWindowLeaf, type AdapterWindowLeaf } from './adapter-window-leaf.ts';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
 export {
@@ -82,3 +83,6 @@ export {
   matchOrderedPrefix,
   stepOrderedIndex,
 } from './authoring-capabilities.ts';
+export { windowRange as selectWindowRange } from './window-range.ts';
+export { firstAvailableColumn, occupyGrid, type GridInterval } from './table-grid.ts';
+export * from './table-structure.ts';

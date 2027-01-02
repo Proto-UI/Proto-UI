@@ -66,6 +66,7 @@ type WebProjectorRecord = {
   dependencyRefs: Set<A11ySemanticObjectRef>;
   projections: Map<string, RelationProjection>;
   relationClearRevision: number;
+  relationReconcileRevision: number;
   updateRevision: number;
   // Released before record.target changes, including an A -> null -> A transition.
   scalarAttributes: ScalarAttributes;
@@ -629,16 +630,47 @@ export function createWebA11yProjectionRegistry(
     key: string
   ): readonly string[] | null => {
     if (!source.target || refs.length === 0) return null;
-    const lease = source.snapshot?.partRelationships?.find((part) => part.relation === key);
+    const leases =
+      source.snapshot?.partRelationships?.filter((part) => part.relation === key) ?? [];
     if (
-      lease &&
-      (lease.source !== source.objectRef || lease.sourceEpoch !== source.snapshot?.viewEpoch)
-    ) {
+      leases.length &&
+      (leases.length !== refs.length ||
+        leases.some(
+          (lease, index) =>
+            lease.source !== source.objectRef ||
+            lease.sourceEpoch !== source.snapshot?.viewEpoch ||
+            lease.target !== refs[index]
+        ))
+    )
       return null;
-    }
+    if (
+      leases.some(
+        (lease, index) =>
+          lease.self !== undefined &&
+          (lease.self !== true ||
+            !lease.group ||
+            index !== leases.length - 1 ||
+            lease.target !== source.objectRef ||
+            lease.targetEpoch !== lease.sourceEpoch ||
+            lease.targetRole !== lease.sourceRole ||
+            lease.key !== null)
+      )
+    )
+      return null;
+    const grouped = leases.some((lease) => lease.group);
+    if (grouped && (leases.some((lease) => !lease.group) || new Set(refs).size !== refs.length))
+      return null;
+    const resolvedGroup: {
+      ref: A11ySemanticObjectRef;
+      record: WebProjectorRecord;
+      element: HTMLElement;
+      id: string;
+      targetEpoch: number | null;
+    }[] = [];
     const ids: string[] = [];
     const seen = new Set<A11ySemanticObjectRef>();
-    for (const ref of refs) {
+    for (const [index, ref] of refs.entries()) {
+      const lease = leases[index];
       if (seen.has(ref)) continue;
       seen.add(ref);
       // Keep the bound snapshot and visit it fully; host reads can reenter.
@@ -654,10 +686,41 @@ export function createWebA11yProjectionRegistry(
         }
       }
       if (matches !== 1) return null;
+      const element = candidate!.target!;
+      if (grouped && !element.isConnected) return null;
       const id = ensureTargetId(candidate!);
       if (id === null || id === '') return null;
       ids.push(id);
+      if (grouped)
+        resolvedGroup.push({
+          ref,
+          record: candidate!,
+          element,
+          id,
+          targetEpoch: lease!.targetEpoch,
+        });
     }
+    // A later generated-ID callback can remove a previously resolved physical
+    // binding before its Adapter lifecycle notification is delivered. Validate
+    // every current group member again rather than publishing a partial/stale list.
+    if (
+      grouped &&
+      resolvedGroup.some(({ ref, record, element, id, targetEpoch }) => {
+        const matching = [...(recordsByRef.get(ref) ?? [])].filter(
+          (entry) =>
+            entry.target?.ownerDocument === source.target?.ownerDocument &&
+            entry.snapshot?.viewEpoch === targetEpoch
+        );
+        return (
+          matching.length !== 1 ||
+          matching[0] !== record ||
+          record.target !== element ||
+          !element.isConnected ||
+          element.id !== id
+        );
+      })
+    )
+      return null;
     return ids;
   };
 
@@ -667,7 +730,8 @@ export function createWebA11yProjectionRegistry(
     attr: string,
     append: boolean,
     tokens: readonly string[] | null,
-    value?: string
+    value?: string,
+    isCurrent?: () => boolean
   ) => {
     const current = record.projections.get(key);
     if (
@@ -684,6 +748,7 @@ export function createWebA11yProjectionRegistry(
     const superseded = clearProjection(record, key);
     if (
       superseded === true ||
+      isCurrent?.() === false ||
       record.snapshot !== snapshot ||
       record.detached ||
       !record.target ||
@@ -726,7 +791,10 @@ export function createWebA11yProjectionRegistry(
   };
 
   const reconcileSource = (record: WebProjectorRecord) => {
+    const revision = ++record.relationReconcileRevision;
     const dependencyRefs = record.dependencyRefs;
+    const current = () =>
+      record.relationReconcileRevision === revision && record.dependencyRefs === dependencyRefs;
     const active = new Set<string>();
     if (record.target && record.snapshot) {
       for (const [key, attr] of ARIA_RELATION_ATTRS) {
@@ -735,20 +803,27 @@ export function createWebA11yProjectionRegistry(
         active.add(key);
         const refs = relation.filter(isA11ySemanticObjectRef);
         const tokens = refs.length === relation.length ? resolveTargets(record, refs, key) : null;
-        // Reentry can replace the source's dependencies while generating an ID.
-        if (record.dependencyRefs !== dependencyRefs) return;
+        // A later ID assignment can retire or replace an already-resolved target. A
+        // nested reconciliation can then invalidate this whole ordered group without
+        // changing the source's dependency refs.
+        if (!current()) return;
         applyRelationProjection(
           record,
           key,
           attr,
           record.snapshot.relationModes?.[key] === 'append',
-          tokens
+          tokens,
+          undefined,
+          current
         );
-        if (record.dependencyRefs !== dependencyRefs) return;
+        if (!current()) return;
       }
     }
     for (const [key, projection] of record.projections) {
-      if (projection.value === undefined && !active.has(key)) clearProjection(record, key);
+      if (projection.value === undefined && !active.has(key)) {
+        clearProjection(record, key);
+        if (!current()) return;
+      }
     }
   };
 
@@ -1010,6 +1085,7 @@ export function createWebA11yProjectionRegistry(
         dependencyRefs: new Set(),
         projections: new Map(),
         relationClearRevision: 0,
+        relationReconcileRevision: 0,
         updateRevision: 0,
         detached: false,
         disposed: false,

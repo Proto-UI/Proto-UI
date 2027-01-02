@@ -2,6 +2,8 @@
 //! type, so a query reads values the parts published and never leases a part being updated.
 //!
 //! The order is tree order, as far as GPUI shows it:
+//! - An explicitly retained logical leaf also takes its place during prepaint, without a
+//!   drawn surface. Its membership lives on the same element lease as a drawn part.
 //! - A part takes its place when its view is prepainted. That phase visits plain, cached and list
 //!   content in tree order. Layout does not count: cached and list content is laid out later, and
 //!   a list lays out a row only to measure it.
@@ -32,7 +34,7 @@ pub struct PartsChanged;
 #[derive(Clone, Copy, PartialEq)]
 enum Step {
     Laid(EntityId),
-    Drawn(EntityId, Bounds<Pixels>),
+    Placed(EntityId, Option<Bounds<Pixels>>),
     /// The root's own content is prepainted; what follows was deferred.
     RootDone,
 }
@@ -99,13 +101,16 @@ impl Tree {
     }
 }
 
-/// Parts in tree order, each with its bounds.
-fn places(steps: &[Step], joined: impl Fn(EntityId) -> bool) -> Vec<(EntityId, Bounds<Pixels>)> {
+/// Parts in tree order, with bounds only for the ones physically drawn.
+fn places(
+    steps: &[Step],
+    joined: impl Fn(EntityId) -> bool,
+) -> Vec<(EntityId, Option<Bounds<Pixels>>)> {
     let done = steps.iter().position(|step| *step == Step::RootDone);
     let (within, after) = steps.split_at(done.unwrap_or(steps.len()));
-    let drawn = |steps: &[Step]| -> Vec<(EntityId, Bounds<Pixels>)> {
+    let drawn = |steps: &[Step]| -> Vec<(EntityId, Option<Bounds<Pixels>>)> {
         let drawn = steps.iter().filter_map(|step| match step {
-            Step::Drawn(part, bounds) => Some((*part, *bounds)),
+            Step::Placed(part, bounds) => Some((*part, *bounds)),
             _ => None,
         });
         drawn.collect()
@@ -114,7 +119,7 @@ fn places(steps: &[Step], joined: impl Fn(EntityId) -> bool) -> Vec<(EntityId, B
     let deferred = drawn(after);
     let mut seen = HashSet::new();
     let mut order = Vec::with_capacity(placed.len() + deferred.len());
-    let mut push = |part: (EntityId, Bounds<Pixels>)| {
+    let mut push = |part: (EntityId, Option<Bounds<Pixels>>)| {
         if joined(part.0) && seen.insert(part.0) {
             order.push(part);
         }
@@ -169,7 +174,9 @@ fn places(steps: &[Step], joined: impl Fn(EntityId) -> bool) -> Vec<(EntityId, B
 }
 
 struct Member {
-    bounds: Bounds<Pixels>,
+    bounds: Option<Bounds<Pixels>>,
+    /// Whether this frame has a physical surface, rather than a retained logical leaf.
+    visible: bool,
     /// The path of the part's element, which names each view it is drawn in.
     path: GlobalElementId,
     mounts: Rc<Cell<usize>>,
@@ -295,7 +302,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.list.get_or_init(|| list().collect()).clone()
     }
 
-    /// The parts that are drawn in another part of the family, in their order.
+    /// The logical parts in another part of the family, in their order.
     pub fn within(&self, ancestor: EntityId) -> Rc<[Snapshot<P>]> {
         let above = ElementId::View(ancestor);
         let inside = |part: &&EntityId| {
@@ -315,16 +322,25 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
     pub fn end_surfaces(&self, window: WindowId) -> Option<[(EntityId, Bounds<Pixels>); 2]> {
         let shown = self.windows.iter().find(|shown| shown.window == window)?;
         let place = |part: &(&EntityId, &Member)| self.places.get(part.0).copied();
-        let end = |part: (&EntityId, &Member)| (*part.0, part.1.bounds);
-        let first = shown.members.iter().min_by_key(place)?;
-        let last = shown.members.iter().max_by_key(place)?;
-        Some([end(first), end(last)])
+        let visible = || {
+            shown
+                .members
+                .iter()
+                .filter(|(_, member)| member.visible && member.bounds.is_some())
+        };
+        let end = |part: (&EntityId, &Member)| Some((*part.0, part.1.bounds?));
+        let first = visible().min_by_key(place)?;
+        let last = visible().max_by_key(place)?;
+        Some([end(first)?, end(last)?])
     }
 
     /// Every part with a drawn place in `window`, with its bounds, in order.
     pub(crate) fn surfaces(&self, window: WindowId) -> Vec<(EntityId, Bounds<Pixels>)> {
         let shown = self.windows.iter().find(|shown| shown.window == window);
-        let bounds = |part: &EntityId| Some((*part, shown?.members.get(part)?.bounds));
+        let bounds = |part: &EntityId| {
+            let member = shown?.members.get(part)?;
+            member.visible.then_some((*part, member.bounds?))
+        };
         self.order.iter().filter_map(bounds).collect()
     }
 
@@ -332,7 +348,11 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         let shown = self.windows.iter().find(|shown| shown.window == window)?;
         let place =
             |part: &(&EntityId, &Member)| self.places.get(part.0).map_or(usize::MAX, |at| *at);
-        let (first, member) = shown.members.iter().min_by_key(place)?;
+        let (first, member) = shown
+            .members
+            .iter()
+            .filter(|(_, member)| member.visible)
+            .min_by_key(place)?;
         Some((*first, member))
     }
 
@@ -348,10 +368,10 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         let traces = self.tree.traces.borrow();
         let steps = traces.get(&window).map_or(&[][..], |trace| &trace.steps);
         let drawn = steps.iter().rev().find_map(|step| match step {
-            Step::Drawn(part, bounds) if *part == first => Some(*bounds),
+            Step::Placed(part, bounds) if *part == first => Some(*bounds),
             _ => None,
         });
-        Some((first, drawn.unwrap_or(member.bounds)))
+        Some((first, drawn.unwrap_or(member.bounds)?))
     }
 
     /// The parts tell from the next frame on whether the focus is in them. Returns whether they
@@ -371,7 +391,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         self.places.get(&owner).map_or(-1., |index| *index as f64)
     }
 
-    /// A view can still be alive without a drawn place under this root.
+    /// A view can still be alive without a logical place under this root.
     pub fn id_of(&self, owner: EntityId) -> String {
         if self.places.contains_key(&owner) {
             self.states[&owner].id()
@@ -380,7 +400,7 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         }
     }
 
-    /// Whether the part has a drawn place under this root.
+    /// Whether the part has a logical place under this root.
     pub fn holds(&self, owner: EntityId) -> bool {
         self.states.contains_key(&owner)
     }
@@ -407,12 +427,12 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         &mut self,
         owner: EntityId,
         window: WindowId,
-        bounds: Bounds<Pixels>,
+        bounds: Option<Bounds<Pixels>>,
         path: &GlobalElementId,
         state: P,
         cx: &mut Context<Self>,
     ) -> (Rc<Cell<usize>>, Option<FocusHandle>) {
-        self.tree.record(window, Step::Drawn(owner, bounds));
+        self.tree.record(window, Step::Placed(owner, bounds));
         self.states.entry(owner).or_insert_with(|| Snapshot {
             owner,
             id: format!("pui-part-{owner}").into(),
@@ -437,12 +457,14 @@ impl<P: Clone + PartialEq + 'static> Parts<P> {
         };
         let member = shown.members.entry(owner).or_insert_with(|| Member {
             bounds,
+            visible: bounds.is_some(),
             path: path.clone(),
             mounts: Rc::default(),
             area: None,
         });
         member.path = path.clone();
-        if self.watches_focus && member.area.is_none() {
+        member.visible = bounds.is_some();
+        if member.visible && self.watches_focus && member.area.is_none() {
             member.area = Some(cx.focus_handle());
         }
         (member.mounts.clone(), member.area.clone())
@@ -731,7 +753,12 @@ pub fn focus<P: Clone + PartialEq + 'static>(
     app: &mut App,
 ) {
     let mut windows = parts.read(app).windows.iter();
-    let shown = windows.find(|shown| shown.members.contains_key(&part));
+    let shown = windows.find(|shown| {
+        shown
+            .members
+            .get(&part)
+            .is_some_and(|member| member.visible)
+    });
     let Some(shown) = shown.map(|shown| shown.window) else {
         return;
     };
@@ -791,6 +818,32 @@ pub fn part<P: Clone + PartialEq + 'static, E: IntoElement>(
             parts,
             owner,
             state: Some(state),
+            retained: false,
+            focus: None,
+        }),
+    }
+}
+
+/// An explicitly declared logical leaf for a retained slot. It occupies a place in the role's
+/// order without drawing any content, contributing geometry or installing a focus area.
+/// The caller supplies the existing part identity and current projected state, and the native
+/// focus handle if the part owns one. Use this leaf instead of drawing the same part in this
+/// window, not in addition to it. Removing the leaf retires its membership normally.
+/// Like a drawn part, it must actually be prepainted; measurement alone does not join it.
+pub fn retained_part<P: Clone + PartialEq + 'static>(
+    parts: Option<Entity<Parts<P>>>,
+    owner: EntityId,
+    state: P,
+    focus: Option<FocusHandle>,
+) -> impl IntoElement {
+    Watched {
+        element: div().size(px(0.)),
+        watch: parts.map(|parts| Part {
+            parts,
+            owner,
+            state: Some(state),
+            retained: true,
+            focus,
         }),
     }
 }
@@ -837,6 +890,8 @@ struct Part<P: Clone + PartialEq + 'static> {
     parts: Entity<Parts<P>>,
     owner: EntityId,
     state: Option<P>,
+    retained: bool,
+    focus: Option<FocusHandle>,
 }
 
 impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
@@ -845,6 +900,9 @@ impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
     }
     fn chrome(&self, app: &App) -> Option<(Chrome, EntityId, Fit)> {
         let part = self.as_ref()?;
+        if part.retained {
+            return None;
+        }
         let chrome = &part.parts.read(app).tree.chrome;
         let fit = chrome.fit(part.state.as_ref()?)?;
         Some((chrome.clone(), part.owner, fit))
@@ -866,12 +924,42 @@ impl<P: Clone + PartialEq + 'static> Watch for Option<Part<P>> {
         let state = part.state.take().expect("an element is prepainted once");
         let path = id.expect("part id");
         let (owner, shown) = (part.owner, window.window_handle().window_id());
+        let bounds = (!part.retained).then_some(bounds);
         let join = |parts: &mut Parts<P>, cx: &mut Context<Parts<P>>| {
             parts.join(owner, shown, bounds, path, state, cx)
         };
         let (mounts, area) = part.parts.update(app, join);
-        // What is focusable in the part, or the part itself, takes this place too.
-        if let Some(area) = area {
+        if part.retained {
+            // A retained identity is not a focus destination. Clear focus only if it is still
+            // inside the part being hidden; never clear focus already restored elsewhere.
+            let contains = |handle: &FocusHandle| {
+                handle.contains_focused(window, app) || handle.is_focused(window)
+            };
+            if part.focus.as_ref().is_some_and(|handle| contains(handle))
+                || area.as_ref().is_some_and(|handle| contains(handle))
+            {
+                let focused = window.focused(app);
+                let parts = part.parts.downgrade();
+                // Focus callbacks must run after the frame; by then the part may have reopened
+                // or another part may already have restored the focus.
+                window.defer(app, move |window, app| {
+                    let hidden = parts
+                        .read_with(app, |parts, _| {
+                            parts
+                                .windows
+                                .iter()
+                                .find(|window| window.window == shown)
+                                .and_then(|window| window.members.get(&owner))
+                                .is_none_or(|member| !member.visible)
+                        })
+                        .unwrap_or(true);
+                    if hidden && focused.is_some_and(|handle| handle.is_focused(window)) {
+                        window.blur(app);
+                    }
+                });
+            }
+        } else if let Some(area) = area {
+            // What is focusable in the part, or the part itself, takes this place too.
             window.set_focus_handle(&area, app);
         }
         window.with_element_state(path, |lease: Option<Lease<P>>, _| {

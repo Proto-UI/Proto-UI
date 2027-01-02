@@ -23,6 +23,16 @@ type FocusRealization = {
   /** The host moves the focus and takes no options with it, so a request drops the caller's. */
   readonly plainRequests?: true;
 };
+type AnatomyRealization = {
+  /** Known unimplemented checked Table operations, with their actual engineering task. */
+  readonly missingTableOperations?: Readonly<
+    Partial<Record<'tableCell' | 'tableValidity', `github:Proto-UI/Proto-UI#${number}`>>
+  >;
+};
+const nativeTableGaps = {
+  tableCell: 'github:Proto-UI/Proto-UI#3898',
+  tableValidity: 'github:Proto-UI/Proto-UI#3898',
+} as const;
 
 export type DomControlFactory = 'createTextControl' | 'createImageView' | 'createFilePicker';
 
@@ -42,6 +52,7 @@ export type TargetCapabilities = {
         CapabilitySlice<K> &
         Pick<CapabilityTargetBinding, 'reservedProps' | 'needsSyncRecord' | 'roots'> &
         (K extends 'focus' ? FocusRealization : unknown) &
+        (K extends 'anatomy' ? AnatomyRealization : unknown) &
         (K extends NativeControlKind ? Partial<DomControlRealization> : unknown));
 };
 
@@ -125,6 +136,11 @@ const web = {
   },
   'material-rule': translated('Submit active candidates to the material slot.'),
 } as const satisfies TargetCapabilities;
+
+const defaultPresencePolicies = {
+  until: ['motion'],
+  interrupt: ['reverse', 'wait', 'immediate'],
+} as const;
 
 const webWithRenderer = {
   ...web,
@@ -361,7 +377,10 @@ const gpui = {
   preferences: translated(
     'Read GPUI motion and appearance. GPUI is a desktop toolkit, so its control profile is fine.'
   ),
-  anatomy: translated('Register a part only when its module looks up the role.'),
+  anatomy: {
+    ...translated('Register a part only when its module looks up the role.'),
+    missingTableOperations: nativeTableGaps,
+  },
   'style-rule': {
     ...translated('Resolve the authored tokens against the element style.'),
     roots: ['element', 'native-control'],
@@ -474,7 +493,8 @@ const flutter = {
   },
   window: missing('There is no keyed viewport materializer.'),
   presence: {
-    ...emulated('Retain the child while the exit transition runs.'),
+    ...emulated('Retain the child through exit and, when requested, while closed.'),
+    policies: { ...defaultPresencePolicies, content: ['retain'] },
     metadata: ['path'],
     callback: 'declared',
   },
@@ -617,7 +637,10 @@ const flutter = {
     reservedProps: ['instanceAssociations'],
   },
   preferences: translated('Translate ambient platform preferences to portable values.'),
-  anatomy: translated('Join an inherited family scope and order its parts by the element tree.'),
+  anatomy: {
+    ...translated('Join an inherited family scope and order its parts by the element tree.'),
+    missingTableOperations: nativeTableGaps,
+  },
   'style-rule': {
     ...translated('Resolve active token contributions into widget styles.'),
     roots: ['element', 'native-control'],
@@ -642,6 +665,7 @@ export type RootHostProp = ReservedHostProp | 'className';
 export type CapabilityImplementation = Implementation &
   CapabilityTargetBinding &
   FocusRealization &
+  AnatomyRealization &
   Partial<DomControlRealization> & {
     readonly reservedProps?: readonly ReservedHostProp[];
   };
@@ -672,6 +696,17 @@ export interface TargetDescription {
   /** Host-level props accepted on every element-rooted component and merged into its root. */
   readonly rootProps?: readonly RootHostProp[];
   readonly realizations: Realizations;
+}
+
+/** The structured identity of an explicitly tracked Table operation gap in this host. */
+export function anatomyTableGap(description: TargetDescription, operation: string) {
+  if (operation !== 'tableCell' && operation !== 'tableValidity') return;
+  const anatomy = description.realizations.anatomy;
+  if (anatomy.role === 'unsupported') return;
+  const trackingRef = anatomy.missingTableOperations?.[operation];
+  return trackingRef
+    ? { criterion: ['capability-lowering'], capabilityKey: `anatomy.${operation}`, trackingRef }
+    : undefined;
 }
 
 // Analysis is cached by target name. Its shared policy tables must stay fixed,

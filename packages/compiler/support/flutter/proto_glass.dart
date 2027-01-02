@@ -11,6 +11,147 @@ import 'package:flutter/widgets.dart';
 
 import 'proto_optics.dart';
 
+/// Sampling precision for glass. Shape, optical radius, tint and input stay in logical pixels.
+enum ProtoGlassQuality { full, balanced, economy }
+
+/// Sets a ceiling on the cost of glass in a subtree. Fixed full precision is the default.
+///
+/// When [adaptive] is on, compare raster times with the display's frame interval.
+/// Flutter reports engine-wide timings in batches. One batch can cause at most
+/// one step. A host without frame timings continues at the requested precision.
+class ProtoGlassPerformance extends StatefulWidget {
+  const ProtoGlassPerformance({
+    super.key,
+    this.quality = ProtoGlassQuality.full,
+    this.adaptive = false,
+    required this.child,
+  });
+
+  final ProtoGlassQuality quality;
+  final bool adaptive;
+  final Widget child;
+
+  /// The current precision, including any automatic reduction.
+  static ProtoGlassQuality of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Precision>()?.quality ??
+      ProtoGlassQuality.full;
+
+  @override
+  State<ProtoGlassPerformance> createState() => _PerformanceState();
+}
+
+class _Precision extends InheritedWidget {
+  const _Precision(this.quality, {required super.child});
+  final ProtoGlassQuality quality;
+
+  @override
+  bool updateShouldNotify(_Precision old) => old.quality != quality;
+}
+
+class _PerformanceState extends State<ProtoGlassPerformance> {
+  late ProtoGlassQuality _quality = widget.quality;
+  int _pressure = 0;
+  double _rate = 0;
+  late ui.FlutterView _view;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.adaptive) WidgetsBinding.instance.addTimingsCallback(_timings);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _view = View.of(context);
+  }
+
+  @override
+  void didUpdateWidget(ProtoGlassPerformance old) {
+    super.didUpdateWidget(old);
+    if (widget.adaptive != old.adaptive) {
+      if (widget.adaptive) {
+        WidgetsBinding.instance.addTimingsCallback(_timings);
+      } else {
+        WidgetsBinding.instance.removeTimingsCallback(_timings);
+      }
+    }
+    if (widget.adaptive != old.adaptive || widget.quality != old.quality) {
+      _pressure = 0;
+      _quality = widget.quality;
+    }
+  }
+
+  void _timings(List<ui.FrameTiming> frames) {
+    if (!mounted || !widget.adaptive) return;
+    final rate = _view.display.refreshRate;
+    if (rate <= 0 || !rate.isFinite) return;
+    if (_rate != rate) {
+      _rate = rate;
+      _pressure = 0;
+    }
+    final budget = Duration.microsecondsPerSecond / rate;
+    for (final frame in frames) {
+      final time = frame.rasterDuration.inMicroseconds;
+      if (time <= 0) continue;
+      if (time > budget && _quality != ProtoGlassQuality.economy) {
+        _pressure = math.max(_pressure, 0) + 1;
+      } else if (time < budget * glassQualityHeadroom &&
+          _quality != widget.quality) {
+        _pressure = math.min(_pressure, 0) - 1;
+      } else {
+        _pressure = 0;
+      }
+      if (_pressure >= glassQualitySlow || _pressure <= -glassQualityFast) {
+        setState(() {
+          _quality = ProtoGlassQuality.values[_quality.index + _pressure.sign];
+          _pressure = 0;
+        });
+        // All remaining samples were still rendered at the previous precision.
+        break;
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _Precision(_quality, child: widget.child);
+
+  @override
+  void dispose() {
+    if (widget.adaptive) {
+      WidgetsBinding.instance.removeTimingsCallback(_timings);
+    }
+    super.dispose();
+  }
+}
+
+/// Build the three discrete sampling kernels once, outside the fragment and frame loops.
+/// A lens uses a separable Gaussian. The two axes share the same four symmetric weights.
+class _Sampling {
+  _Sampling(this.scale) {
+    final radius = (3 * scale).floor();
+    final weights = List.generate(
+      4,
+      (i) => i > radius ? 0.0 : math.exp(-0.32 * i * i / (scale * scale)),
+    );
+    final total = 1 + 2 * (weights[1] + weights[2] + weights[3]);
+    uniforms = [
+      (24 * scale).roundToDouble(),
+      (34 * scale).roundToDouble(),
+      0.8 / scale,
+      for (final weight in weights) weight / total,
+    ];
+  }
+  final double scale;
+  late final List<double> uniforms;
+  static final plans = {
+    ProtoGlassQuality.full: _Sampling(1),
+    ProtoGlassQuality.balanced: _Sampling(glassQualityBalanced),
+    ProtoGlassQuality.economy: _Sampling(glassQualityEconomy),
+  };
+}
+
 /// A `lens` is the glass of a control under a finger: sharp inside, bent at its edge.
 enum ProtoGlassVariant { regular, clear, frosted, lens }
 
@@ -346,7 +487,10 @@ class _ProtoGlassState extends State<ProtoGlass> {
     }
     final surface = _GlassSurface(
       shader: shader,
-      backdrop: backdrop,
+      quality: shader == null
+          ? ProtoGlassQuality.full
+          : ProtoGlassPerformance.of(context),
+      backdrop: shader == null ? null : backdrop,
       variant: widget.variant,
       scheme: widget.scheme,
       radius: widget.radius,
@@ -399,6 +543,7 @@ class _ProtoGlassState extends State<ProtoGlass> {
 class _GlassSurface extends SingleChildRenderObjectWidget {
   const _GlassSurface({
     required this.shader,
+    required this.quality,
     required this.backdrop,
     required this.variant,
     required this.scheme,
@@ -415,6 +560,7 @@ class _GlassSurface extends SingleChildRenderObjectWidget {
     super.child,
   });
   final ui.FragmentShader? shader;
+  final ProtoGlassQuality quality;
   final _Backdrop? backdrop;
   final ProtoGlassVariant variant;
   final Brightness scheme;
@@ -444,6 +590,7 @@ class _RenderGlass extends RenderProxyBox {
     final old = _surface;
     _surface = value;
     if (old.shader == value.shader &&
+        old.quality == value.quality &&
         old.backdrop == value.backdrop &&
         old.variant == value.variant &&
         old.scheme == value.scheme &&
@@ -521,6 +668,7 @@ class _RenderGlass extends RenderProxyBox {
         ..backdropKey = _surface.backdropKey
         ..show(
           shader,
+          _Sampling.plans[_surface.quality]!,
           lens
               ? 0
               : clear
@@ -592,6 +740,69 @@ Offset _lensView(_Lens lens, double growth) {
   return Offset(1 / (1 - (1 - x) / (1 - y) * (1 - tall)), 1 / tall);
 }
 
+typedef _BlurKey = ({int width, int height, double sigma});
+
+/// A shared, immutable Skia texture. Only a live layer holds a lease. Two
+/// different app images, even of the same size, can never share pixels.
+class _BlurTexture {
+  _BlurTexture(this._pool, this._key, this.image);
+  static final _pools = Expando<Map<_BlurKey, _BlurTexture>>();
+  final Map<_BlurKey, _BlurTexture> _pool;
+  final _BlurKey _key;
+  final ui.Image image;
+  int _users = 0;
+
+  static _BlurTexture acquire(_Backdrop source, double blur, double precision) {
+    final input = source.image;
+    final pool = _pools[input] ??= {};
+    final key = (
+      width: (input.width * precision).ceil(),
+      height: (input.height * precision).ceil(),
+      sigma: blur * source.ratio,
+    );
+    final result = pool.putIfAbsent(key, () {
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder);
+      // Round each axis independently. Keep the physical blur radius and UV
+      // mapping intact even for an odd-sized picture or fractional pixel ratio.
+      final paint = Paint()
+        ..imageFilter = ui.ImageFilter.blur(
+          sigmaX: key.sigma * (key.width / input.width),
+          sigmaY: key.sigma * (key.height / input.height),
+          tileMode: TileMode.clamp,
+        );
+      if (key.width == input.width && key.height == input.height) {
+        canvas.drawImage(input, Offset.zero, paint);
+      } else {
+        canvas.drawImageRect(
+          input,
+          Rect.fromLTWH(0, 0, input.width.toDouble(), input.height.toDouble()),
+          Rect.fromLTWH(0, 0, key.width.toDouble(), key.height.toDouble()),
+          paint..filterQuality = FilterQuality.low,
+        );
+      }
+      final picture = recorder.endRecording();
+      try {
+        return _BlurTexture(
+          pool,
+          key,
+          picture.toImageSync(key.width, key.height),
+        );
+      } finally {
+        picture.dispose();
+      }
+    });
+    result._users++;
+    return result;
+  }
+
+  void release() {
+    if (--_users > 0) return;
+    _pool.remove(_key);
+    image.dispose();
+  }
+}
+
 /// Finds the part in the backdrop while the scene is put together, so that a scroll or a moving
 /// ancestor needs no build and no paint.
 class _GlassLayer extends BackdropFilterLayer {
@@ -604,53 +815,61 @@ class _GlassLayer extends BackdropFilterLayer {
   ui.ImageFilter? _current;
 
   _Backdrop? _backdrop;
-  ui.Image? _sample;
+  _BlurTexture? _texture;
+  _Sampling? _sampling;
+  ui.ImageFilter? _filter;
   ui.Picture? _frame;
 
   @override
   void dispose() {
-    _sample?.dispose();
+    _texture?.release();
     _frame?.dispose();
     super.dispose();
   }
 
   void show(
     ui.FragmentShader shader,
+    _Sampling sampling,
     double blur,
     Offset corner,
     _Backdrop? backdrop,
     _Lens? lens,
   ) {
-    if (_backdrop != backdrop || _blur != blur) {
-      _sample?.dispose();
-      _sample = null;
+    final changed = sampling != _sampling || shader != _shader;
+    if (changed) {
+      for (final (i, value) in sampling.uniforms.indexed) {
+        shader.setFloat(26 + i, value);
+      }
+    }
+    if (_backdrop != backdrop || _blur != blur || changed) {
+      _texture?.release();
+      _texture = null;
       _backdrop = backdrop;
       if (backdrop != null) {
-        // The native backdrop filter supplies a blurred texture automatically.
-        // On Skia, cache the equivalent texture while the glass moves over it.
-        final recorder = ui.PictureRecorder();
         final image = backdrop.image;
-        Canvas(recorder).drawImage(
-          image,
-          Offset.zero,
-          Paint()
-            ..imageFilter = blur == 0
-                ? null
-                : ui.ImageFilter.blur(
-                    sigmaX: blur * backdrop.ratio,
-                    sigmaY: blur * backdrop.ratio,
-                    tileMode: TileMode.clamp,
-                  ),
-        );
-        final picture = recorder.endRecording();
-        _sample = picture.toImageSync(image.width, image.height);
-        picture.dispose();
+        if (blur > 0) {
+          _texture = _BlurTexture.acquire(backdrop, blur, sampling.scale);
+        }
+        // The shader works in original scene coordinates. The GPU normalizes
+        // UVs against the smaller texture. A sharp lens reads the source directly.
         shader
           ..setFloat(0, image.width.toDouble())
           ..setFloat(1, image.height.toDouble())
-          ..setImageSampler(0, _sample!, filterQuality: FilterQuality.low);
+          ..setImageSampler(
+            0,
+            _texture?.image ?? image,
+            filterQuality: FilterQuality.low,
+          );
+      } else if (_blur != blur) {
+        _filter = blur == 0
+            ? null
+            : ui.ImageFilter.blur(
+                sigmaX: blur / _engineBlur,
+                sigmaY: blur / _engineBlur,
+              );
       }
     }
+    _sampling = sampling;
     _shader = shader;
     _blur = blur;
     _corner = corner;
@@ -715,7 +934,7 @@ class _GlassLayer extends BackdropFilterLayer {
       for (final (index, value) in place.indexed) {
         _shader.setFloat(index + 2, value);
       }
-      final image = _sample;
+      final image = _backdrop?.image;
       if (image != null) {
         final inverse = Matrix4.tryInvert(transform);
         _frame?.dispose();
@@ -739,18 +958,12 @@ class _GlassLayer extends BackdropFilterLayer {
         }
       } else {
         final bend = ui.ImageFilter.shader(_shader);
-        _current = _blur == 0
+        _current = _filter == null
             ? bend
-            : ui.ImageFilter.compose(
-                outer: bend,
-                inner: ui.ImageFilter.blur(
-                  sigmaX: _blur / _engineBlur,
-                  sigmaY: _blur / _engineBlur,
-                ),
-              );
+            : ui.ImageFilter.compose(outer: bend, inner: _filter!);
       }
     }
-    if (_sample != null) {
+    if (_backdrop != null) {
       if (_frame != null) builder.addPicture(Offset.zero, _frame!);
       return;
     }

@@ -10,6 +10,7 @@ import {
   asAutocompleteTextarea,
   resolveCompletionTarget,
 } from '../src/autocomplete';
+import { fold, normalizeSelectedValues } from '../src/search-primitives/completion';
 
 type PublicElement = HTMLElement & { getExposes(): Record<string, any> };
 const roots = new Set<HTMLElement>();
@@ -354,6 +355,47 @@ describe('Base Autocomplete completion targets (P-BASE-AUTOCOMPLETE-COMPLETION-T
     ).toBe('hello @alice team');
   });
 
+  it('preserves UTF-16 caret units, prefix boundaries, whitespace, and unpaired surrogate data', () => {
+    expect(resolveCompletionTarget('a😀b', 2, 'token', '😀')).toEqual({
+      active: true,
+      start: 2,
+      end: 2,
+      query: '',
+    });
+    expect(resolveCompletionTarget('a😀b', NaN, 'token', '😀')).toEqual({
+      active: true,
+      start: 3,
+      end: 4,
+      query: 'b',
+    });
+    expect(resolveCompletionTarget('😀abc', 1, 'token', ' ', '😀')).toEqual({
+      active: false,
+      start: 1,
+      end: 1,
+      query: '',
+    });
+    expect(resolveCompletionTarget('😀abc', 2, 'token', ' ', '😀')).toEqual({
+      active: true,
+      start: 0,
+      end: 5,
+      query: 'abc',
+    });
+    expect(resolveCompletionTarget('a\u2003b', 2, 'token')).toEqual({
+      active: true,
+      start: 2,
+      end: 3,
+      query: 'b',
+    });
+    expect(applyCompletionText('A😀B', { active: true, start: 2, end: 2, query: '' }, 'X')).toBe(
+      'A\uD83DX\uDE00B'
+    );
+    expect(fold('École Å Ａ')).toBe('ecole a a');
+    expect(normalizeSelectedValues(['', '😀', '😀', 42, null, '\uD83D', '\uD83D'])).toEqual([
+      '😀',
+      '\uD83D',
+    ]);
+  });
+
   it('projects aria-autocomplete for completionMode, previews keyboard navigation in both/inline modes, restores query on Escape, and never hijacks on pointer hover or controlled inputValue', async () => {
     const root = part('root', { completionMode: 'both' });
     const input = part('input', { a11yLabel: 'Framework' });
@@ -433,6 +475,47 @@ describe('Base Autocomplete completion targets (P-BASE-AUTOCOMPLETE-COMPLETION-T
     setElementProps(root, { completionMode: 'none' });
     await flush();
     expect(editor.getAttribute('aria-autocomplete')).toBe('none');
+  });
+
+  it('keeps typed Item metadata and editor labels when empty overrides are changed live', async () => {
+    const root = part('root', { a11yLabel: 'Root label' });
+    const input = part('input');
+    const content = part('content');
+    const item = makeItem('value', { textValue: '', completionText: '' });
+    content.append(item);
+    root.append(input, content);
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+
+    const editor = input.querySelector('input')!;
+    expect(editor.getAttribute('aria-label')).toBe('Root label');
+    const snapshot = () => item.getExposes().getCollectionItem();
+    const original = snapshot();
+    expect(original).toMatchObject({
+      value: 'value',
+      text: 'value',
+      completion: 'value',
+      index: 0,
+      total: 1,
+    });
+    setElementProps(input, { a11yLabel: 'Editor label' });
+    setElementProps(item, { value: 'value', textValue: 'Display', completionText: '' });
+    await flush();
+    expect(editor.getAttribute('aria-label')).toBe('Editor label');
+    expect(snapshot()).toMatchObject({ id: original.id, text: 'Display', completion: 'Display' });
+    setElementProps(item, { value: 'value', textValue: '', completionText: '@value' });
+    setElementProps(input, { a11yLabel: '' });
+    await flush();
+    expect(input.querySelector('input')).toBe(editor);
+    expect(editor.getAttribute('aria-label')).toBe('Root label');
+    expect(snapshot()).toMatchObject({
+      id: original.id,
+      text: 'value',
+      completion: '@value',
+      index: 0,
+      total: 1,
+    });
   });
 
   it('commits Item completionText separately from textValue and reports completionText on valueChange', async () => {

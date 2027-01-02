@@ -57,7 +57,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       contextProvide: (key, rendered, read) => bindContextProvide(state, key, rendered, read),
       contextInputs: () => bindContextInputs(state),
       styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
-      storage: (name, type, writable) => bindStorage(state, name, type, writable),
+      storage: (name, type, writable, hint) => bindStorage(state, name, type, writable, hint),
       slot: () => slotExpr(state),
       flattenSlots: true,
       windowRenderItem: () => bindWindowRenderItem(state),
@@ -71,7 +71,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       geometryEffects: (spec) => bindGeometryEffects(state, spec),
       sync: (dependencies, effect) => bindSync(state, dependencies, effect),
       render: (renderSetup, view, inputs) => bindRender(state, renderSetup, view, inputs),
-      portal: () => bindPortal(state),
+      portal: (retainClosedContent) => bindPortal(state, retainClosedContent),
       viewCommit: createViewCommit(state),
       ...(state.hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, state.active) }

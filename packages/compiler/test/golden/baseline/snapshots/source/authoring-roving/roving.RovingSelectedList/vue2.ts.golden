@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type RovingOrientation, createRegisteredFocusRovingProvider } from "@proto.ui/compiler/support/focus-roving";
-import { readBool, readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readEnum, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 export interface RovingSelectedListProjection {
     readonly orientation: string;
@@ -65,7 +65,7 @@ const RovingSelectedList = Vue.extend({
                 let loop_3: boolean = stateCell.value["st_loop:3"];
                 orientation_3 = $inputs.orientation;
                 loop_3 = $inputs.loop;
-                stateCell.value = Object.freeze({ "st_orientation:1": orientation_3, "st_loop:3": loop_3 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_orientation:1": orientation_3, "st_loop:3": loop_3 }));
                 return;
             });
         }

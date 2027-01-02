@@ -3,8 +3,8 @@
 import{LiveInputs,dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNativeAction,sendSignals}from"@proto.ui/compiler/support/actions";
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{hasVueProp,prevProp,readBool,readCallback,readFallbackBool,
-readFallbackEnum,retainInputs}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,getCurrentInstance,
-h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function preventDefault(focused_2,disabled_3,event){
+readFallbackEnum,retainInputs,reusePublicationCell}from"@proto.ui/compiler/support/values";function bind(runtime,dom){const{defineComponent,
+getCurrentInstance,h,onActivated,onBeforeUnmount,onBeforeUpdate,onDeactivated,onMounted,shallowRef,watch}=runtime;function preventDefault(focused_2,disabled_3,event){
 return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default",[17,18,19,20]],["large",[21,22,23,24]],["small",[25,26,27,
 28]],["mini",[29,30,31,28]]]),$tokens=["select-none","inline-flex","shrink-0","items-center","justify-center","border","font-normal",
 "leading-[20px]","cursor-pointer","transition-none","transition-[background-position]","duration-100","ease-linear","h-auto","min-h-\
@@ -42,87 +42,90 @@ focused=!1,focusVisible=!1,disabled=$initialInputs.disabled,hovered=!1,pressed=!
 ed:15":pressed})),$triggerRoute=new TriggerRoute,$focusTarget=createFocusTarget();watch($readInputs,($after,$before)=>observeCallback(
 dispatchAction($owner,()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})));function clearTransientInteraction($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
-!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pre\
-ssed:15":pressed_2})})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=stateCell_2.value["st_disabled:\
-3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];const nextDisabled=$inputs.disabled;disabled_3=
-nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.value=Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,
-"st_pressed:15":pressed_2})})}function activate(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];
-if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_di\
-sabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}),sendSignals($owner,()=>{$emit("click")})})}function preventSpace(){
-return dispatchAction($owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_h\
-overed:7"];stateCell_2.value["st_disabled:3"]||(hovered_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st\
-_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.value["st_pressed:15"]})})}function pointerLeave(){return dispatchAction(
+!1,pressed_2=!1,stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_disabled:3":stateCell_2.value["st_disabl\
+ed:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2}))})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=stateCell_2.
+value["st_disabled:3"],hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];const nextDisabled=$inputs.
+disabled;disabled_3=nextDisabled,nextDisabled&&(hovered_2=!1,pressed_2=!1),stateCell_2.value=reusePublicationCell(stateCell_2.value,
+Object.freeze({"st_disabled:3":disabled_3,"st_hovered:7":hovered_2,"st_pressed:15":pressed_2}))})}function activate(){return dispatchAction(
+$owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];if(!stateCell_2.value["st_disabled:3"])return pressed_2=!1,stateCell_2.
+value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":stateCell_2.
+value["st_hovered:7"],"st_pressed:15":pressed_2})),sendSignals($owner,()=>{$emit("click")})})}function preventSpace(){return dispatchAction(
+$owner,()=>{})}function pointerEnter(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"];stateCell_2.
+value["st_disabled:3"]||(hovered_2=!0),stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_disabled:3":stateCell_2.
+value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":stateCell_2.value["st_pressed:15"]}))})}function pointerLeave(){return dispatchAction(
 $owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.
-value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2})})}function pointerCancel(){
-return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovered:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=
-!1,pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pre\
-ssed:15":pressed_2})})}function pointerDown(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.
-value["st_disabled:3"]||(pressed_2=!0),stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hover\
-ed:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.
-value["st_pressed:15"];pressed_2=!1,stateCell_2.value=Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:\
-7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2})})}function publishFocus(value0,value1){return $owner.active()?(readBool(
-value0,"DuostrapButton.publishFocus.value0"),readBool(value1,"DuostrapButton.publishFocus.value1"),dispatchAction($owner,()=>{let focused_2=stateCell.
-value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=value0,focusVisible_2=value1,stateCell.value=Object.
-freeze({"st_focused:10":focused_2,"st_focusVisible:11":focusVisible_2})})):disposed}const $labelParticipant=createLabelParticipant();
-watch(()=>[props.instanceAssociations,props.instanceAssociations?.controlLabel],()=>$labelParticipant.update(props.instanceAssociations),
-{immediate:!0});const $viewEpoch=bindViewEpoch((_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(
-publishFocus(focused_2,visible)),()=>{const $inputs=$owner.read();return!(stateCell_2.value["st_disabled:3"]||$inputs.disabled)},$triggerRoute),
-_root.ownerDocument.defaultView?.addEventListener("keydown",sample=>{const snap=stateCell_2.value["st_disabled:3"],snap_2=stateCell.
-value["st_focused:10"],facts=keyFacts(sample);if(!$signal.aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.
-aborted)return;sample.preventDefault()}$signal.aborted||observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener(
-"pointerenter",()=>{observeNativeAction(pointerEnter())},{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(
-pointerLeave())},{signal:$signal}),_root.addEventListener("pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),
-_root.addEventListener("pointerdown",()=>{observeNativeAction(pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{
-observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{
-observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!stateCell_2.value["st_disabl\
-ed:3"]),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st\
-_disabled:3"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.
-value["st_disabled:3"]||observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))),
-$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.value),observeNativeAction(syncDisabled())}),onBeforeUpdate(()=>{
-const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),
-onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),onBeforeUnmount(()=>{try{$viewEpoch(null)}finally{
-$owner.release()}}),$expose({get disabled(){return $owner.read(),stateCell_2.value["st_disabled:3"]},get hovered(){return $owner.read(),
-stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.value["st_focused:10"]},get focusVisible(){return $owner.
-read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),stateCell_2.value["st_pressed:15"]},focusSelf(options){
-$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];$t.push(0,1,2,3,4,5,6,7,8,9),$renderInputs.colorContext===
-"default"&&!stateCell_2.value["st_disabled:3"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(10,11,
-12),$renderInputs.wrap?$t.push(13,14,15):$t.push(16);const $m=$tw.get($renderInputs.size);$m&&$t.push(...$m),$renderInputs.colorContext===
-"default"&&($t.push(32),$renderInputs.variant==="default"?$t.push(35,36):$t.push(33,34),$renderInputs.variant==="default"?(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(62):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(61)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(64):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(63)):$renderInputs.variant==="primary"?(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(58):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(57)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(60):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(59)):$renderInputs.variant==="warning"?(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(54):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(53)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(56):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(55)):$renderInputs.variant==="danger"?(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(50):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(49)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(52):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(51)):$renderInputs.variant==="success"?(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(46):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(45)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(48):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(47)):$renderInputs.variant==="info"?(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(42):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(41)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(44):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(43)):$renderInputs.variant==="inverse"&&(stateCell_2.
-value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.
-push(38):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(37)),stateCell_2.value["st_disabled:3"]||stateCell_2.
-value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(40):stateCell_2.value["st_pres\
-sed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&$t.push(39))),stateCell_2.value["st_pressed:15"]&&!stateCell_2.
-value["st_disabled:3"]&&$t.push(65),$renderInputs.colorContext==="default"&&stateCell.value["st_focusVisible:11"]?$t.push(75,72,76,77,
-78):$renderInputs.colorContext==="navbar"&&($t.push(66,33),(stateCell_2.value["st_disabled:3"]||!stateCell_2.value["st_pressed:15"]&&
-!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"])&&$t.push(67,68),stateCell_2.value["st_disabled:3"]||(!stateCell_2.
-value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])?$t.push(70,68):stateCell_2.value["st_p\
-ressed:15"]&&$t.push(69)),stateCell.value["st_focusVisible:11"]&&$t.push(71,72,73,74)),stateCell_2.value["st_disabled:3"]&&$t.push(79,
-80,81,68);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],$tokens[$i]);return h("div",{ref:$bindView,"data-pui-styl\
-e":[...$merged.values()].join(" "),style:readCallback(props.styleProjection,"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.
-value["st_disabled:3"],hovered:stateCell_2.value["st_hovered:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["\
-st_focusVisible:11"],pressed:stateCell_2.value["st_pressed:15"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-\
-disabled":stateCell_2.value["st_disabled:3"]?"true":"false","data-pui-a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};
+value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,
+"st_pressed:15":pressed_2}))})}function pointerCancel(){return dispatchAction($owner,()=>{let hovered_2=stateCell_2.value["st_hovere\
+d:7"],pressed_2=stateCell_2.value["st_pressed:15"];hovered_2=!1,pressed_2=!1,stateCell_2.value=reusePublicationCell(stateCell_2.value,
+Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hovered:7":hovered_2,"st_pressed:15":pressed_2}))})}function pointerDown(){
+return dispatchAction($owner,()=>{let pressed_2=stateCell_2.value["st_pressed:15"];stateCell_2.value["st_disabled:3"]||(pressed_2=!0),
+stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_disabled:3":stateCell_2.value["st_disabled:3"],"st_hover\
+ed:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}))})}function pointerUp(){return dispatchAction($owner,()=>{let pressed_2=stateCell_2.
+value["st_pressed:15"];pressed_2=!1,stateCell_2.value=reusePublicationCell(stateCell_2.value,Object.freeze({"st_disabled:3":stateCell_2.
+value["st_disabled:3"],"st_hovered:7":stateCell_2.value["st_hovered:7"],"st_pressed:15":pressed_2}))})}function publishFocus(value0,value1){
+return $owner.active()?(readBool(value0,"DuostrapButton.publishFocus.value0"),readBool(value1,"DuostrapButton.publishFocus.value1"),
+dispatchAction($owner,()=>{let focused_2=stateCell.value["st_focused:10"],focusVisible_2=stateCell.value["st_focusVisible:11"];focused_2=
+value0,focusVisible_2=value1,stateCell.value=reusePublicationCell(stateCell.value,Object.freeze({"st_focused:10":focused_2,"st_focus\
+Visible:11":focusVisible_2}))})):disposed}const $labelParticipant=createLabelParticipant();watch(()=>[props.instanceAssociations,props.
+instanceAssociations?.controlLabel],()=>$labelParticipant.update(props.instanceAssociations),{immediate:!0});const $viewEpoch=bindViewEpoch(
+(_root,$signal)=>{$focusTarget.attach(_root,$signal,(focused_2,visible)=>observeNativeAction(publishFocus(focused_2,visible)),()=>{const $inputs=$owner.
+read();return!(stateCell_2.value["st_disabled:3"]||$inputs.disabled)},$triggerRoute),_root.ownerDocument.defaultView?.addEventListener(
+"keydown",sample=>{const snap=stateCell_2.value["st_disabled:3"],snap_2=stateCell.value["st_focused:10"],facts=keyFacts(sample);if(!$signal.
+aborted){if(preventDefault(snap_2,snap,facts)&&sample.cancelable){if($signal.aborted)return;sample.preventDefault()}$signal.aborted||
+observeNativeAction(preventSpace())}},{signal:$signal}),_root.addEventListener("pointerenter",()=>{observeNativeAction(pointerEnter())},
+{signal:$signal}),_root.addEventListener("pointerleave",()=>{observeNativeAction(pointerLeave())},{signal:$signal}),_root.addEventListener(
+"pointercancel",()=>{observeNativeAction(pointerCancel())},{signal:$signal}),_root.addEventListener("pointerdown",()=>{observeNativeAction(
+pointerDown())},{signal:$signal}),_root.addEventListener("pointerup",()=>{observeNativeAction(pointerUp())},{signal:$signal}),$triggerRoute.
+attach(_root,$signal,$owner.read().puiTriggerParent,!0,{commit:[()=>{observeNativeAction(activate())}],cancel:[()=>{observeNativeAction(
+clearTransientInteraction())}]},()=>!stateCell_2.value["st_disabled:3"]),$labelParticipant.attach(_root,$signal,{naming:!1,activation:!1},
+(cur,src)=>{!cur()||!$owner.active()||stateCell_2.value["st_disabled:3"]||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":
+"programmatic"}),!(!cur()||!$owner.active())&&(stateCell_2.value["st_disabled:3"]||observeNativeAction(activate())))},$triggerRoute)},
+()=>observeCallback(clearTransientInteraction(dispatchViewCleanup))),$bindView=shallowRef(null);return onMounted(()=>{$viewEpoch($bindView.
+value),observeNativeAction(syncDisabled())}),onBeforeUpdate(()=>{const $nextVnodeProps=$vueInst?.vnode.props;$nextVnodeProps!==$lastVnodeProps&&
+($lastVnodeProps=$nextVnodeProps,$propTick.value++)}),onActivated(()=>{$viewEpoch($bindView.value)}),onDeactivated(()=>{$viewEpoch(null)}),
+onBeforeUnmount(()=>{try{$viewEpoch(null)}finally{$owner.release()}}),$expose({get disabled(){return $owner.read(),stateCell_2.value["\
+st_disabled:3"]},get hovered(){return $owner.read(),stateCell_2.value["st_hovered:7"]},get focused(){return $owner.read(),stateCell.
+value["st_focused:10"]},get focusVisible(){return $owner.read(),stateCell.value["st_focusVisible:11"]},get pressed(){return $owner.read(),
+stateCell_2.value["st_pressed:15"]},focusSelf(options){$focusTarget.focusSelf(options)}}),()=>{const $renderInputs=$owner.read(),$t=[];
+$t.push(0,1,2,3,4,5,6,7,8,9),$renderInputs.colorContext==="default"&&!stateCell_2.value["st_disabled:3"]&&(stateCell_2.value["st_hov\
+ered:7"]||stateCell.value["st_focused:10"])&&$t.push(10,11,12),$renderInputs.wrap?$t.push(13,14,15):$t.push(16);const $m=$tw.get($renderInputs.
+size);$m&&$t.push(...$m),$renderInputs.colorContext==="default"&&($t.push(32),$renderInputs.variant==="default"?$t.push(35,36):$t.push(
+33,34),$renderInputs.variant==="default"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.value["\
+st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(62):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused:10"])&&
+$t.push(61)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(64):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(63)):$renderInputs.variant==="primary"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.
+value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(58):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused\
+:10"])&&$t.push(57)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(60):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(59)):$renderInputs.variant==="warning"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.
+value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(54):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused\
+:10"])&&$t.push(53)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(56):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(55)):$renderInputs.variant==="danger"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.
+value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(50):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused\
+:10"])&&$t.push(49)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(52):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(51)):$renderInputs.variant==="success"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.
+value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(46):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused\
+:10"])&&$t.push(45)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(48):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(47)):$renderInputs.variant==="info"?(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.
+value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(42):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused\
+:10"])&&$t.push(41)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(44):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(43)):$renderInputs.variant==="inverse"&&(stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]||(!stateCell_2.
+value["st_hovered:7"]&&!stateCell.value["st_focused:10"]?$t.push(38):(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focused\
+:10"])&&$t.push(37)),stateCell_2.value["st_disabled:3"]||stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.
+value["st_focused:10"]?$t.push(40):stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.value["st_focus\
+ed:10"])&&$t.push(39))),stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_disabled:3"]&&$t.push(65),$renderInputs.colorContext===
+"default"&&stateCell.value["st_focusVisible:11"]?$t.push(75,72,76,77,78):$renderInputs.colorContext==="navbar"&&($t.push(66,33),(stateCell_2.
+value["st_disabled:3"]||!stateCell_2.value["st_pressed:15"]&&!stateCell_2.value["st_hovered:7"]&&!stateCell.value["st_focused:10"])&&
+$t.push(67,68),stateCell_2.value["st_disabled:3"]||(!stateCell_2.value["st_pressed:15"]&&(stateCell_2.value["st_hovered:7"]||stateCell.
+value["st_focused:10"])?$t.push(70,68):stateCell_2.value["st_pressed:15"]&&$t.push(69)),stateCell.value["st_focusVisible:11"]&&$t.push(
+71,72,73,74)),stateCell_2.value["st_disabled:3"]&&$t.push(79,80,81,68);const $merged=new Map;for(const $i of $t)$merged.set($groups[$i],
+$tokens[$i]);return h("div",{ref:$bindView,"data-pui-style":[...$merged.values()].join(" "),style:readCallback(props.styleProjection,
+"DuostrapButton.styleProjection")?.(Object.freeze({disabled:stateCell_2.value["st_disabled:3"],hovered:stateCell_2.value["st_hovered\
+:7"],focused:stateCell.value["st_focused:10"],focusVisible:stateCell.value["st_focusVisible:11"],pressed:stateCell_2.value["st_press\
+ed:15"]})),tabindex:String($renderInputs.disabled?-1:0),role:"button","aria-disabled":stateCell_2.value["st_disabled:3"]?"true":"fal\
+se","data-pui-a11y-actions":"activate"},[...$slots.default?.()??[]])}}})}export{bind as default};

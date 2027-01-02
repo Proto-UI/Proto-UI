@@ -1,5 +1,6 @@
 /** Recursive Flutter ViewNode lowering: text, slot, child, SVG painter, native-control, and element nodes. */
 import type { CapabilityUse, MaterialCandidate, ViewNode } from '../../ir.ts';
+import { styleRulesForTarget } from '../../middle/style-rules.ts';
 import type { Arg, Class, Expr, Stmt } from '../../emit/dart-ast.ts';
 import { guardedActivation, presentControlLabel } from '../flutter-control-label.ts';
 import { lowerFlutterSvg } from '../flutter-svg.ts';
@@ -406,7 +407,13 @@ export function createFlutterViewRenderer(
       return drawn;
     }
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    const rules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+    const rules =
+      root || node.decoration ? styleRulesForTarget(body.capabilities, node.decoration) : [];
+    if (node.decoration) {
+      return call(name(host.support('ProtoOwnedDecoration')), [
+        named('tokens', styleTokens(undefined, rules)!),
+      ]);
+    }
     const restyled = styled || Boolean(node.style) || rules.length > 0;
     const flex = (tag: string) => (tag === 'div' || tag === 'section' ? 'Column' : 'Row');
     const collectItems = (child: ViewNode, cond: Expr | undefined): Expr[] => {
@@ -425,6 +432,23 @@ export function createFlutterViewRenderer(
       ];
     };
     const renderChildren = (children: readonly ViewNode[], tag: string): Expr => {
+      const decoration = (child: ViewNode) =>
+        child.kind === 'element' && child.decoration !== undefined;
+      if (children.some(decoration)) {
+        // Admission proved that absolute layers precede or follow one contiguous content group.
+        const first = children.findIndex((child) => !decoration(child));
+        const last = children.findLastIndex((child) => !decoration(child));
+        const items = [
+          ...children.slice(0, first).map((child) => render(child, false, restyled)),
+          renderChildren(children.slice(first, last + 1), tag),
+          ...children.slice(last + 1).map((child) => render(child, false, restyled)),
+        ];
+        return call(name(fw('Stack')), [
+          named('fit', member(name(fw('StackFit')), 'passthrough')),
+          named('clipBehavior', member(name(fw('Clip')), 'none')),
+          named('children', { kind: 'list', items }),
+        ]);
+      }
       if (children.length === 1 && children[0]!.kind === 'view-choice') {
         const choice = children[0]!;
         return {

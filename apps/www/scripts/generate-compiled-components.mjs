@@ -19,9 +19,14 @@ import {
   ISOLATED_PREVIEW_ENTRIES,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
+  GLASS_RESIZABLE_WC_ONLY_IDS,
+  isLiveVirtualPreviewWc,
   isPreviewEntry,
   previewId,
 } from './compiled-components-manifest.mjs';
+
+import { CHECKED_STYLE_SLOTS } from './checked-style-slot-entries.mjs';
+import { createWebsiteCheckedStylePlanner } from './checked-style-slot-manifest.mjs';
 
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const OUT_DIR = path.resolve(REPO_ROOT, COMPILED_WC_DIR);
@@ -76,6 +81,17 @@ function printHeader(entry) {
   ]);
 }
 
+/** A Vite-only WC module never has a sibling file to statically import. */
+export function shouldDeferWcModule(id, hasDiskModule, extension) {
+  return (
+    !hasDiskModule ||
+    extension ||
+    /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
+    id.startsWith('duostrap-resizable-') ||
+    id.startsWith('liquid-glass-')
+  );
+}
+
 /** @returns {Promise<Map<string, string>>} Standalone, byte-for-byte checked-in products. */
 export async function compileExpectedOutputs() {
   const entries = [
@@ -86,6 +102,14 @@ export async function compileExpectedOutputs() {
   const program = componentProgram(entries);
   const isolated = new Set(ISOLATED_PREVIEW_ENTRIES.map((entry) => entry.source));
   const isolatedProgram = componentProgram(ISOLATED_PREVIEW_ENTRIES, undefined, true);
+  const checkedStyles = createWebsiteCheckedStylePlanner(
+    CHECKED_STYLE_SLOTS,
+    LINKED_WC_ENTRIES.filter(
+      (entry) => 'surface' in entry && isPreviewEntry(entry) && previewId(entry) === entry.id
+    ),
+    (entry) => produceEntry(program, entry),
+    REPO_ROOT
+  );
   const outputs = new Map();
   const imports = [];
   const registrations = [];
@@ -93,10 +117,20 @@ export async function compileExpectedOutputs() {
   const extensions = [];
   const virtualTypes = [];
   const linked = [];
+  const explicitVirtualEntries = new Set(VIRTUAL_PREVIEW_ENTRIES.filter(isLiveVirtualPreviewWc));
+  const liveLinkedGraph = [];
   for (const entry of entries) {
     const standalone = isolated.has(entry.source);
-    const produced = produceEntry(standalone ? isolatedProgram : program, entry);
-    if (REQUIRED_WC_LINKS.has(entry)) linked.push({ entry, ...produced });
+    const checkedStyle = checkedStyles.get(entry.id);
+    const produced = checkedStyle ?? produceEntry(standalone ? isolatedProgram : program, entry);
+    if (checkedStyle) outputs.set(checkedStyle.file, checkedStyle.output);
+    const explicitLiveVirtual = explicitVirtualEntries.has(entry);
+    // Existing required groups retain their original batch. Explicit virtual
+    // admissions use the actual Vite declaration graph, including already
+    // linked compiler-only peers, without admitting those peers to Previewer.
+    if (REQUIRED_WC_LINKS.has(entry) && !explicitLiveVirtual) linked.push({ entry, ...produced });
+    if (explicitVirtualEntries.size && LINKED_WC_ENTRIES.includes(entry))
+      liveLinkedGraph.push({ entry, ...produced });
     const ir = produced.component;
     const emitted = emitWebComponents(ir, {
       componentName: entry.componentName,
@@ -105,9 +139,13 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
+    const liveVirtual = GLASS_RESIZABLE_WC_ONLY_IDS.has(entry.id) || explicitLiveVirtual;
+    if (
+      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
+      (!disk && !liveVirtual && REQUIRED_WC_LINKS.has(entry))
+    )
       continue;
-    const extension = !disk || !isPreviewEntry(entry);
+    const extension = (!disk && !liveVirtual) || !isPreviewEntry(entry);
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
     if (!disk)
       virtualTypes.push(
@@ -134,22 +172,19 @@ export async function compileExpectedOutputs() {
       }
     }
     const provider = ['shadcn-style-scope', 'shadcn-card-root', 'shadcn-input-shell'].includes(id);
-    const tagName = getPreviewWcName(provider ? `compiled-${id}` : id);
+    // Explicitly admitted virtual products must coexist with ordinary site controls.
+    const tagName = getPreviewWcName(provider || explicitLiveVirtual ? `compiled-${id}` : id);
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
     if (
-      (extension && emitted.includes('set styleProjection(')) ||
+      ((extension || liveVirtual) && emitted.includes('set styleProjection(')) ||
       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
         id
       )
     )
       propKeys.push('styleProjection');
-    // 大型联编族、编辑器与 Liquid Glass 部件只在第一次实际挂载前加载。注册仍同步完成。
-    const lazy =
-      extension ||
-      /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
-      id.startsWith('liquid-glass-');
-    if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
+    const lazy = shouldDeferWcModule(id, disk, extension);
+    if (!lazy) imports.push(`import { ${componentName} } from '${specifier}';`);
     const fields = [
       `tagName: '${tagName}'`,
       lazy
@@ -157,6 +192,7 @@ export async function compileExpectedOutputs() {
         : `ctor: ${componentName}`,
       `propKeys: ${JSON.stringify(propKeys)}`,
     ];
+    if (checkedStyle) fields.push(`checkedStyleSlot: ${checkedStyle.registration}`);
     if (ir.projections.length)
       fields.push(`exposeReadKeys: ${JSON.stringify(ir.projections.map((p) => p.name))}`);
     const focus = ir.capabilities.find((capability) => capability.kind === 'focus')?.meta;
@@ -177,15 +213,25 @@ export async function compileExpectedOutputs() {
     );
   }
   const { planMultiPartSharing } = await import('../../../packages/compiler/src/multi-part.ts');
+  const verifyLinks = (parts, plan, shouldCheck) => {
+    for (const [index, { entry, component }] of parts.entries()) {
+      if (!shouldCheck(entry)) continue;
+      const { shared } = plan.parts[index];
+      if (
+        !shared.size ||
+        component.families?.some((f) => !shared.has(f.id)) ||
+        component.consumes.some((c) => !c.optional && !shared.has(c.key))
+      )
+        throw new Error(`Missing shared declarations for ${entry.id}`);
+    }
+  };
   const plan = await planMultiPartSharing(linked, 'web-components', { pureFunctions: false });
-  for (const [index, { entry, component }] of linked.entries()) {
-    const { shared } = plan.parts[index];
-    if (
-      !shared.size ||
-      component.families?.some((f) => !shared.has(f.id)) ||
-      component.consumes.some((c) => !c.optional && !shared.has(c.key))
-    )
-      throw new Error(`Missing shared declarations for ${entry.id}`);
+  verifyLinks(linked, plan, () => true);
+  if (explicitVirtualEntries.size) {
+    const livePlan = await planMultiPartSharing(liveLinkedGraph, 'web-components', {
+      pureFunctions: false,
+    });
+    verifyLinks(liveLinkedGraph, livePlan, (entry) => explicitVirtualEntries.has(entry));
   }
   const banner =
     '// AUTO-GENERATED by apps/www/scripts/generate-compiled-components.mjs. DO NOT EDIT.';
@@ -238,11 +284,20 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
     standalone ? [...LINKED_WC_ENTRIES, standalone] : LINKED_WC_ENTRIES,
     watchFile
   );
+  const checkedStyles = createWebsiteCheckedStylePlanner(
+    CHECKED_STYLE_SLOTS,
+    LINKED_WC_ENTRIES.filter(
+      (entry) => 'surface' in entry && isPreviewEntry(entry) && previewId(entry) === entry.id
+    ),
+    (entry) => produceEntry(program, entry),
+    REPO_ROOT
+  );
   const parts = new Map();
   // 首次导入只编译被请求的部件。声明模块以源码位置为身份，跨批次共享。
   for (const entry of LINKED_WC_ENTRIES) {
     parts.set(entry.id, async () => {
-      const { component, declarations } = produceEntry(program, entry);
+      const { component, declarations } =
+        checkedStyles.get(entry.id) ?? produceEntry(program, entry);
       const sites = new Map();
       for (const [key, site] of declarations) {
         const fileName = path.relative(REPO_ROOT, site.fileName).split(path.sep).join('/');

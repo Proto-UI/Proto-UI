@@ -24,6 +24,7 @@ import { VIRTUAL_LIST_FAMILY } from './authoring';
 import virtualListContentProto, {
   asVirtualListContent as asVirtualListContentProto,
 } from './content.proto';
+import virtualListViewportProto from './viewport.proto';
 import { createWindowedCollection } from './model';
 export * from './model';
 export { VIRTUAL_LIST_FAMILY };
@@ -52,7 +53,7 @@ function setupRoot(def: DefHandle<VirtualListRootProps, VirtualListRootExposes>)
   def.expose.method('getCollection', () => collection);
   def.expose.method('getWindow', () => collection.snapshot());
   const syncCount = () => {
-    count.set(collection.snapshot().keys.length, 'logical collection count');
+    count.set(collection.getLogicalCount(), 'logical collection count');
   };
   const unsubscribeCollection = collection.subscribe(syncCount);
   const syncLabel = (run: RunHandle<VirtualListRootProps>) => {
@@ -92,6 +93,7 @@ export const virtualListRoot = definePrototype({
   name: 'base-virtual-list-root',
   setup: setupRoot,
 });
+// Preserve the old AsHook capture and native-rule registration for existing 0.3 skins.
 function setupViewport(def: DefHandle<VirtualListViewportProps, VirtualListViewportExposes>) {
   asScrollAreaViewport();
   def.anatomy.claim(VIRTUAL_LIST_FAMILY, { role: 'viewport' });
@@ -104,10 +106,11 @@ export const asVirtualListViewport = defineAsHook<
   name: 'as-virtual-list-viewport',
   setup: setupViewport,
 });
-export const virtualListViewport = definePrototype({
-  name: 'base-virtual-list-viewport',
-  setup: setupViewport,
-});
+export const virtualListViewport: Prototype<VirtualListViewportProps, VirtualListViewportExposes> =
+  virtualListViewportProto as unknown as Prototype<
+    VirtualListViewportProps,
+    VirtualListViewportExposes
+  >;
 export const asVirtualListContent: AsHookCaller<
   VirtualListContentProps,
   VirtualListContentExposes,

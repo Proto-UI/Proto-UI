@@ -1,9 +1,9 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
-import { createNativeContext, useContextSnapshot, useFixedInputs, useInputPublication, useInputState, useRequiredContext } from "@proto.ui/compiler/support/react";
+import { createNativeContext, useCleanupState, useContextSnapshot, useFixedInputs, useInputPublication, useInputState, useRequiredContext, useViewCleanup } from "@proto.ui/compiler/support/react";
 import { useRetainedHandle, useRetainedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { HostValueError, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
-import { type CSSProperties, type Ref, createElement, forwardRef, useInsertionEffect, useRef, useState } from "react";
+import { type CSSProperties, type Ref, createElement, forwardRef, useRef, useState } from "react";
 const LEVELId = Symbol();
 const LEVEL = createNativeContext<number, typeof LEVELId>(LEVELId, "level", $contextValue => readNumber($contextValue, "Context \"level\""), ($contextLeft, $contextRight) => Object.is($contextLeft, $contextRight));
 export { LEVEL as LEVEL };
@@ -74,7 +74,7 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
             observeNativeAction(press());
         }, { signal: $signal });
     }, () => observeNativeActions(clearPress(dispatchViewCleanup), afterClear(dispatchViewCleanup))));
-    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    useViewCleanup($bindView);
     const context_level = useRequiredContext(LEVEL, "LifecycleProbe.level");
     const context_levelValue = useContextSnapshot(context_level);
     const $published = useFixedInputs(props, () => ({
@@ -92,11 +92,11 @@ const LifecycleProbe = forwardRef<LifecycleProbeHandle, LifecycleProbeProps>((pr
     });
     const $owner = useRetainedInputs({ ...$published, context_level: context_level });
     const [activeCell, active, activeBefore] = useInputState($published, () => initialize_active($published.active, $published.initial), ($before, $after, $local) => $after.active.kind === "present" && ($before.active.kind === "omitted" || !($before.active.value === $after.active.value)) ? $after.active.value : $local);
-    const [pressed, set_pressed] = useState<boolean>(() => false);
+    const [pressed, set_pressed] = useCleanupState<boolean>(() => false);
     const pressedRef = useRef(pressed);
-    const [left, set_left] = useState<number>(() => 0);
+    const [left, set_left] = useCleanupState<number>(() => 0);
     const leftRef = useRef(left);
-    const [right, set_right] = useState<number>(() => 0);
+    const [right, set_right] = useCleanupState<number>(() => 0);
     const rightRef = useRef(right);
     useInputPublication({
         active: $published.active,

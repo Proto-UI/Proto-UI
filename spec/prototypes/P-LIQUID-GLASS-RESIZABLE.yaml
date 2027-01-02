@@ -34,6 +34,11 @@ verifies:
 sources:
   - path: packages/prototypes/liquid-glass/src/resizable/
   - path: packages/prototypes/liquid-glass/src/resizable/index.ts
+  - path: packages/prototypes/liquid-glass/src/resizable/root.proto.ts
+  - path: packages/prototypes/liquid-glass/src/resizable/handle.proto.ts
+  - path: packages/prototypes/liquid-glass/src/resizable/panel.proto.ts
+  - path: packages/compiler/test/official-liquid-glass-resizable.node-test.mjs
+    label: Offline WC keyboard and grip-variant regression for the documentation recipe; not a native GUI result.
   - path: https://developer.apple.com/design/human-interface-guidelines/materials
     label: Apple HIG Materials design reference only
 revisions:

@@ -33,6 +33,26 @@ setElementProps(button, { variant: 'default' });
 document.body.append(button);
 ```
 
+### Standalone authored fixed windows
+
+A 0.4 prototype that declares a fixed single-axis `def.view.scroll` plus `def.view.window` on an empty, unstyled `div` root can be materialized by this Light DOM adapter. Set the optional **host property**, not a prototype prop:
+
+```ts
+const Rows = AdaptToWebComponent(rowsPrototype, { shadow: false });
+const rows = new Rows();
+rows.renderItem = (key) => {
+  const row = document.createElement('div');
+  row.textContent = key;
+  return row;
+};
+// Set the host's viewport size; ordinary typed prototype inputs are unchanged.
+rows.style.display = 'block';
+rows.style.height = '200px';
+document.body.append(rows);
+```
+
+The renderer uses the same key-to-HTMLElement contract as compiled Web Components. Changing it retires existing rows; unsetting it reports an unavailable window without rows. Ordinary authored input updates retain the owned track and overlapping row identities. This is limited to a standalone, fixed-extent Light DOM scroll surface with no other view capability or slot. It does not supply a materializer for variable-height Base VirtualList Root, composed anatomy, Shadow DOM, end-follow/anchor preservation, or other Adapter targets.
+
 ### Document theme and preferences
 
 The default `colorScheme` reader follows same-document light DOM root `class` / `data-theme` markers and system preference, updating mounted consumers reactively. Default `preference.*` and `styleSupport.*` sources follow `ownerDocument` across DOM adoption and release subscriptions on terminal disposal.

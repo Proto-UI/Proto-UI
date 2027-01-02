@@ -2,7 +2,7 @@
 // Source: packages/prototypes/brutalist/src/image/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
 import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -62,7 +62,7 @@ type BrutalistImageRootView = {
 class BrutalistImageRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["source", "a11yMode", "alternativeText", "fit", "preferenceSource", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["source", "a11yMode", "alternativeText", "fit", "preferenceSource", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -124,6 +124,14 @@ class BrutalistImageRoot extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         source: string | undefined;
         a11yMode: BrutalistImageRootA11yMode | undefined;
@@ -132,6 +140,7 @@ class BrutalistImageRoot extends HTMLElement {
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "source"))
             this.source = $nextProps["source"] as string | undefined;
@@ -177,6 +186,12 @@ class BrutalistImageRoot extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -268,6 +283,7 @@ class BrutalistImageRoot extends HTMLElement {
             });
         });
         const _root = this.ownerDocument.createElement("img");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         let $styleKeys: string[] = [];
         let $stale = false;
         const $invalidate = () => {
@@ -282,12 +298,14 @@ class BrutalistImageRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $renderInputs = $owner.read();
             this.#sync?.();
             _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["block", "max-w-full", "h-auto", "rounded-base", "border-2", "border-black", "shadow-[4px_4px_0_0_#000]", ...(preference_colorScheme === "dark" ? ["border-foreground", "shadow-[4px_4px_0_0_var(--pui-foreground)]"] : [])]).tokens.join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            $surfaceStyles.write(this.#in_surfaceStyle);
             const $style = readCallback(this.#in_styleProjection, "BrutalistImageRoot.styleProjection")?.(Object.freeze({
                 source: source($renderInputs.source, $renderInputs.a11yMode, $renderInputs.alternativeText),
                 loadingStatus: loadingStatus,
@@ -303,6 +321,7 @@ class BrutalistImageRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                $surfaceStyles.clear();
             },
             handle: Object.freeze({
                 get source(): string {

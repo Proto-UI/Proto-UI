@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { tableCaption, tableCell, tableHeaderCell, tableRoot, tableRow } from '../src/table';
 import type { TableStructureSnapshot } from '@proto.ui/module-table-structure';
+import type { Prototype } from '@proto.ui/core';
+import { createRuntimeSession } from '@proto.ui/runtime';
+import {
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_GET_PROTO_CAP,
+  ANATOMY_ROOT_TARGET_CAP,
+} from '@proto.ui/module-anatomy';
+import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 
 for (const prototype of [tableRoot, tableCaption, tableRow, tableHeaderCell, tableCell]) {
   AdaptToWebComponent(prototype);
@@ -190,4 +199,76 @@ describe('prototypes/base: Table Structure', () => {
       await flush();
     }
   });
+});
+
+// Real retained Runtime sessions can change topology while a Root is physically detached.
+// Its public current snapshot must not keep reporting the former mounted projection.
+it('withdraws the current semantic snapshot until a detached Table Root remounts', async () => {
+  const parents = new Map<EventTarget, EventTarget | null>();
+  const prototypes = new Map<EventTarget, Prototype<any>>();
+  const make = (proto: Prototype<any>, parent: EventTarget | null, props = {}) => {
+    const target = new EventTarget();
+    parents.set(target, parent);
+    prototypes.set(target, proto);
+    let exposes: Record<string, unknown> = {};
+    const session = createRuntimeSession(proto, {
+      prototypeName: proto.name,
+      getRawProps: () => props,
+      commit: (_children, signal) => signal?.done(),
+      schedule: (callback) => callback(),
+      onRuntimeReady(wiring) {
+        wiring.attach('anatomy', [
+          [ANATOMY_INSTANCE_TOKEN_CAP, target],
+          [ANATOMY_PARENT_CAP, (token: EventTarget) => parents.get(token) ?? null],
+          [ANATOMY_GET_PROTO_CAP, (token: EventTarget) => prototypes.get(token)],
+          [ANATOMY_ROOT_TARGET_CAP, (token: EventTarget) => token],
+        ]);
+        wiring.attach('expose-state', [
+          [EXPOSES_RECORD_SINK_CAP, (record: Record<string, unknown>) => (exposes = record)],
+        ]);
+      },
+    });
+    return {
+      target,
+      session,
+      get exposes() {
+        return exposes;
+      },
+    };
+  };
+  const root = make(tableRoot, null);
+  const row = make(tableRow, root.target);
+  const header = make(tableHeaderCell, row.target, { headerKey: 'name', headerKind: 'column' });
+  const cell = make(tableCell, row.target, { headers: ['name'] });
+  const read = () => {
+    let result: TableStructureSnapshot | null | undefined;
+    root.session.invokeInCallbackScope(() => {
+      result = (root.exposes.getStructure as () => TableStructureSnapshot | null)();
+    });
+    if (result === undefined) throw new Error('The live Table Root did not return a snapshot.');
+    return result;
+  };
+  try {
+    for (const part of [root, row, header, cell]) await part.session.mount();
+    const before = read();
+    expect(before).toMatchObject({ valid: true, rowCount: 1, columnCount: 2 });
+    await root.session.unmount();
+    expect(root.session.mountPhase).toBe('detached');
+    expect(read()).toBeNull();
+    cell.session.controller.applyRawProps({ headers: ['name'], columnSpan: 2 });
+    expect(read()).toBeNull();
+
+    await root.session.mount();
+    expect(read()).toMatchObject({ valid: true, rowCount: 1, columnCount: 3 });
+    expect(before).toMatchObject({ valid: true, rowCount: 1, columnCount: 2 });
+    cell.session.controller.applyRawProps({ headers: ['missing'] });
+    expect(read()).toMatchObject({
+      valid: false,
+      diagnostics: expect.arrayContaining([
+        expect.objectContaining({ code: 'missing-header-target' }),
+      ]),
+    });
+  } finally {
+    for (const part of [cell, header, row, root]) await part.session.dispose();
+  }
 });

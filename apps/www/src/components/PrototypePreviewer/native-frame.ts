@@ -98,18 +98,29 @@ export function mountNativeFrame(
       '(forced-colors: active), (prefers-contrast: more), (prefers-reduced-transparency: reduce)'
     );
     const settings = () => {
-      const level = doc.documentElement.dataset.glassLevel;
+      const { glassLevel: level, glassQuality, glassAdaptive } = doc.documentElement.dataset;
+      const precision = {
+        ...(glassQuality === 'balanced' || glassQuality === 'economy'
+          ? { quality: glassQuality }
+          : {}),
+        ...(glassAdaptive === 'on' ? { adaptive: 'on' } : {}),
+      };
       const glass = opaque.matches ? 'off' : level === 'off' || level === 'light' ? level : 'full';
       const url = new URL(`/native-preview/${target}/index.html`, origin);
       url.searchParams.set('component', component);
       url.searchParams.set('glass', glass);
+      for (const [key, value] of Object.entries(precision)) url.searchParams.set(key, value);
       if (!frame.hasAttribute('src')) frame.src = url.href;
-      else frame.contentWindow?.postMessage({ type: 'proto-ui:native-settings', glass }, origin);
+      else
+        frame.contentWindow?.postMessage(
+          { type: 'proto-ui:native-settings', glass, ...precision },
+          origin
+        );
     };
     const observer = new win.MutationObserver(settings);
     observer.observe(doc.documentElement, {
       attributes: true,
-      attributeFilter: ['data-glass-level'],
+      attributeFilter: ['data-glass-level', 'data-glass-quality', 'data-glass-adaptive'],
     });
     opaque.addEventListener('change', settings, { signal });
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });

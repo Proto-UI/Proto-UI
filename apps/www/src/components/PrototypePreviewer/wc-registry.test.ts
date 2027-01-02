@@ -7,14 +7,17 @@ import { createSiteSearchOwner } from '../site-search-owner';
 import { getPrototype } from './registry';
 import { registerPreviewMaterialProvider } from './preview-material-provider';
 import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
+import resizableDemo from '../../content/docs/demo_components/resizable/demo-liquid-glass-resizable-handle.demo';
 import surfaceDemo from '../../content/docs/demo_components/surface/demo-liquid-glass-surface-material.demo';
 import {
   PREVIEW_LAYOUT_ENTRIES,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
+  GLASS_RESIZABLE_WC_ONLY_IDS,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
   isPreviewEntry,
+  isLiveVirtualPreviewWc,
   previewId,
 } from '../../../scripts/compiled-components-manifest.mjs';
 import {
@@ -43,7 +46,14 @@ afterEach(() => document.body.replaceChildren());
 
 describe('generated Previewer WC registry', () => {
   it('admits only preview-safe tags and IR inputs and keeps site definitions independent', async () => {
-    const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId);
+    const explicitVirtual = new Set(
+      VIRTUAL_PREVIEW_ENTRIES.filter(isLiveVirtualPreviewWc).map(previewId)
+    );
+    const ids = [
+      ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId),
+      ...GLASS_RESIZABLE_WC_ONLY_IDS,
+      ...explicitVirtual,
+    ];
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
     expect(Object.keys(entries).sort()).toEqual(ids.sort());
     const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...VIRTUAL_PREVIEW_ENTRIES];
@@ -54,7 +64,11 @@ describe('generated Previewer WC registry', () => {
       const { tagName, propKeys } = entry;
       await prepareCompiledPreviewWc(id);
       const ctor = 'load' in entry ? await entry.load() : entry.ctor;
-      expect(tagName).toBe(getPreviewWcName(isShadcnPreviewProvider(id) ? `compiled-${id}` : id));
+      expect(tagName).toBe(
+        getPreviewWcName(
+          isShadcnPreviewProvider(id) || explicitVirtual.has(id) ? `compiled-${id}` : id
+        )
+      );
       expect(tagName.startsWith('wc-site-')).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBe(ctor);
       expect(new Set<string>(propKeys).size).toBe(propKeys.length);
@@ -68,6 +82,8 @@ describe('generated Previewer WC registry', () => {
       }
     }
     const virtual = new Set([
+      ...GLASS_RESIZABLE_WC_ONLY_IDS,
+      ...explicitVirtual,
       ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
     ]);
@@ -81,6 +97,62 @@ describe('generated Previewer WC registry', () => {
     ]) {
       expect(isCompiledPreviewWc(id), id).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
+    }
+  });
+
+  it('keeps each compiled Resizable group with its nearest same-family owner', () => {
+    const part = (family: string, kind: string, children: DemoNode[] = []) => ({
+      kind: 'proto' as const,
+      prototypeId: family + '-resizable-' + kind,
+      children,
+    });
+    const scene = { material: true };
+    const handle = part('liquid-glass', 'handle'),
+      panel = part('liquid-glass', 'panel');
+    const glass = part('liquid-glass', 'root', [panel, handle]);
+    const duostrap = part('duostrap', 'root', [part('duostrap', 'panel')]);
+    expect(usesCompiledWc(glass, scene)).toBe(true);
+    expect(usesCompiledWc(handle, scene)).toBe(false);
+    expect(usesCompiledWc(handle, wcChildComposition(glass, scene, true))).toBe(true);
+    expect(usesCompiledWc(handle, wcChildComposition(glass, scene, false))).toBe(false);
+    expect(usesCompiledWc(handle, wcChildComposition(duostrap, scene, true))).toBe(false);
+    // A nested complete group captures its own scope; a loose foreign child does not.
+    expect(usesCompiledWc(part('liquid-glass', 'root', [panel, duostrap, handle]), scene)).toBe(
+      true
+    );
+    expect(
+      usesCompiledWc(part('liquid-glass', 'root', [panel, part('duostrap', 'handle')]), scene)
+    ).toBe(false);
+    expect(usesCompiledWc(part('duostrap', 'root', [handle]), scene)).toBe(false);
+    expect(usesCompiledWc(glass, { ...scene, adapter: true })).toBe(false);
+  });
+
+  it('renders both authored Glass resize groups in the WC Previewer without an Adapter', async () => {
+    const ids = ['root', 'panel', 'handle'].map((part) => 'liquid-glass-resizable-' + part);
+    expect(previewPrototypeIds(resizableDemo.root, 'wc')).toEqual(new Set());
+    const host = document.createElement('div');
+    document.body.append(host);
+    const view = await renderDemo({ host, runtime: 'wc', demo: resizableDemo });
+    try {
+      const values = () =>
+        [...host.querySelectorAll('[role="separator"]')].map((el) =>
+          el.getAttribute('aria-valuenow')
+        );
+      await vi.waitFor(() => expect(values()).toEqual(['25', '50', '50']));
+      for (const id of ids) {
+        expect(host.querySelector(getPreviewWcName(id))?.constructor).toBe(
+          getCompiledPreviewWcCtor(id)
+        );
+      }
+      expect(host.textContent).toContain('Sidebar');
+      const first = host.querySelector<HTMLElement>('[role="separator"]')!;
+      first.focus();
+      first.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, composed: true })
+      );
+      await vi.waitFor(() => expect(values()).toEqual(['26', '49', '50']));
+    } finally {
+      await view.destroy();
     }
   });
 

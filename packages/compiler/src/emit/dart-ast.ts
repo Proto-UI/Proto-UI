@@ -164,6 +164,10 @@ export type Library = {
 // ---------------------------------------------------------------------------
 
 function dartString(value: string): string {
+  // Ordinary strings need no Dart or JSON escaping. Keep the original path for
+  // control characters, delimiter/escape characters, bidi controls and surrogates.
+  if (!/['"\\$\u0000-\u001f\u202a-\u202e\u2066-\u2069\ud800-\udfff]/.test(value))
+    return `'${value}'`;
   const escaped = JSON.stringify(value)
     .slice(1, -1)
     .replace(/'/g, "\\'")

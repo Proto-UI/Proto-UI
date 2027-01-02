@@ -817,6 +817,15 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(second.getExposes().size.get()).toBe(55);
     expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
     expect(first.querySelector('button')).toBe(child);
+    expect(handle.querySelector('svg')).toBeNull();
+    await update(handle, { withHandle: true });
+    const horizontalGrip = handle.querySelector('path')?.getAttribute('d');
+    expect(horizontalGrip).toContain('M8 9');
+    await update(root, { sizes: [45, 55], orientation: 'horizontal' });
+    expect(handle.getAttribute('aria-orientation')).toBe('vertical');
+    expect(handle.querySelector('path')?.getAttribute('d')).toContain('M9 8');
+    await update(handle, { withHandle: false });
+    expect(handle.querySelector('svg')).toBeNull();
     await update(root, { sizes: [45, 55], disabled: true });
     expect(root.getExposes().requestResize(0, 70, true)).toBe(false);
     expect(proposals).toHaveLength(1);

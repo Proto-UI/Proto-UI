@@ -52,7 +52,7 @@ interface PreparedInput extends WcInputRecord {
 // Writes and withdrawals use the same ordered effects. Prepare their nodes once,
 // before the context fields decide which providers need publishing.
 /** Inputs that only change how the root looks, never what the part publishes. */
-const APPEARANCE = new Set(['styleProjection', 'surfaceClass']);
+const APPEARANCE = new Set(['styleProjection', 'surfaceClass', 'surfaceStyle']);
 
 function prepareInputs(state: WcHostState, schedules: boolean): PreparedInput[] {
   if (!state.inputs.length) return [];

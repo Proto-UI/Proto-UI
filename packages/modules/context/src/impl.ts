@@ -31,10 +31,10 @@ function contextError(code: ContextErrorCode, message: string): Error {
 const keyName = (key: ContextKey<any> | undefined): string => key?.debugName ?? '(unknown)';
 const illegalPhase = (op: string, phase: unknown) =>
   contextError(ERR.PHASE, `[Context] illegal phase for ${op}: ${phase}`);
-const requireProviderValue = (
+const requireProviderValue = <T extends JsonObject>(
   provider: ContextInstanceToken | null,
-  key: ContextKey<any>
-): JsonObject => {
+  key: ContextKey<T>
+): T => {
   const value = provider === null ? null : CONTEXT_CENTER.getProviderValue(provider, key);
   if (!value) {
     throw contextError(ERR.DISCONNECTED, `[Context] provider missing for key: ${keyName(key)}`);
@@ -164,7 +164,7 @@ export class ContextModuleImpl extends ModuleBase {
     this.ensureSubscribed(self, key, 'required', 'read');
 
     const provider = CONTEXT_CENTER.resolveProvider(self, key, this.getParentGetter());
-    return requireProviderValue(provider, key) as T;
+    return requireProviderValue(provider, key);
   }
 
   tryRead<T extends JsonObject>(key: ContextKey<T>): T | null {
@@ -174,9 +174,7 @@ export class ContextModuleImpl extends ModuleBase {
     this.ensureSubscribed(self, key, 'optional', 'tryRead');
 
     const provider = CONTEXT_CENTER.resolveProvider(self, key, this.getParentGetter());
-    return provider === null
-      ? null
-      : ((CONTEXT_CENTER.getProviderValue(provider, key) as T) ?? null);
+    return provider === null ? null : (CONTEXT_CENTER.getProviderValue(provider, key) ?? null);
   }
 
   tryReadAncestor<T extends JsonObject>(key: ContextKey<T>): T | null {
@@ -189,7 +187,7 @@ export class ContextModuleImpl extends ModuleBase {
       );
     }
     const provider = CONTEXT_CENTER.resolveProvider(self, key, this.getParentGetter(), 'ancestor');
-    return provider === null ? null : (CONTEXT_CENTER.getProviderValue(provider, key) as T);
+    return provider === null ? null : CONTEXT_CENTER.getProviderValue(provider, key);
   }
 
   update<T extends JsonObject>(
@@ -208,7 +206,7 @@ export class ContextModuleImpl extends ModuleBase {
     const provider = selfProvidesKey ? self : CONTEXT_CENTER.resolveProvider(self, key, getParent);
     const prev = requireProviderValue(provider, key);
 
-    const resolved = typeof next === 'function' ? (next as any)(prev) : next;
+    const resolved = typeof next === 'function' ? next(prev) : next;
     assertJsonObject(resolved, 'update');
 
     CONTEXT_CENTER.updateFromProvider(
@@ -236,7 +234,7 @@ export class ContextModuleImpl extends ModuleBase {
     const prev = CONTEXT_CENTER.getProviderValue(provider, key);
     if (!prev) return false;
 
-    const resolved = typeof next === 'function' ? (next as any)(prev) : next;
+    const resolved = typeof next === 'function' ? next(prev) : next;
     assertJsonObject(resolved, 'update');
 
     const ctx = this.sys.getCallbackCtx();
@@ -251,7 +249,7 @@ export class ContextModuleImpl extends ModuleBase {
       key,
       this.getParentGetter()
     );
-    return requireProviderValue(provider, key) as T;
+    return requireProviderValue(provider, key);
   }
 
   tryReadProvider<T extends JsonObject>(key: ContextKey<T>): T | null {
@@ -261,9 +259,7 @@ export class ContextModuleImpl extends ModuleBase {
       key,
       this.getParentGetter()
     );
-    return provider === null
-      ? null
-      : ((CONTEXT_CENTER.getProviderValue(provider, key) as T) ?? null);
+    return provider === null ? null : (CONTEXT_CENTER.getProviderValue(provider, key) ?? null);
   }
 
   updateProvider<T extends JsonObject>(
@@ -274,7 +270,7 @@ export class ContextModuleImpl extends ModuleBase {
     const getParent = this.getParentGetter();
     const provider = CONTEXT_CENTER.resolveProvider(this.getSelfToken(), key, getParent);
     const prev = requireProviderValue(provider, key);
-    const resolved = typeof next === 'function' ? (next as any)(prev) : next;
+    const resolved = typeof next === 'function' ? next(prev) : next;
     assertJsonObject(resolved, 'updateProvider');
     CONTEXT_CENTER.updateFromProvider(
       provider!,
@@ -295,7 +291,7 @@ export class ContextModuleImpl extends ModuleBase {
     if (provider === null) return false;
     const prev = CONTEXT_CENTER.getProviderValue(provider, key);
     if (!prev) return false;
-    const resolved = typeof next === 'function' ? (next as any)(prev) : next;
+    const resolved = typeof next === 'function' ? next(prev) : next;
     assertJsonObject(resolved, 'updateProvider');
     CONTEXT_CENTER.updateFromProvider(
       provider,

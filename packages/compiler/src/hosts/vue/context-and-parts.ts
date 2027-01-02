@@ -178,7 +178,7 @@ function withData(view: ts.Expression, data: (own: ts.ObjectLiteralExpression) =
   ]);
 }
 
-function bindVue2Portal(state: VueHostState): NativePortalView {
+function bindVue2Portal(state: VueHostState, retainClosedContent: boolean): NativePortalView {
   state.portalSurfaceRef = 'overlaySurface';
   state.portalAttrs = member(state.vm, '$attrs');
   const placed = f.createPropertyAccessChain(
@@ -246,14 +246,43 @@ function bindVue2Portal(state: VueHostState): NativePortalView {
     setup: [],
     owner: () =>
       f.createAsExpression(member(state.vm, '$el'), f.createTypeReferenceNode('HTMLElement')),
-    wrap: (view) =>
-      call(state.h, [
+    ...(retainClosedContent && {
+      beforeAttach: (_root, owner, _signal, overlay) => [
+        stmt(
+          call(member(overlay, 'adoptHolder'), [
+            owner,
+            f.createAsExpression(
+              member(member(state.vm, '$refs'), 'overlayContentHolder'),
+              f.createTypeReferenceNode('HTMLElement')
+            ),
+          ])
+        ),
+      ],
+    }),
+    wrap: (view) => {
+      const child = withData(view, adopt);
+      return call(state.h, [
         f.createStringLiteral('span'),
         object([
           property('style', object([property('display', f.createStringLiteral('contents'))])),
         ]),
-        f.createArrayLiteralExpression([withData(view, adopt)]),
-      ]),
+        f.createArrayLiteralExpression([
+          retainClosedContent
+            ? call(state.h, [
+                f.createStringLiteral('span'),
+                object([
+                  property('ref', f.createStringLiteral('overlayContentHolder')),
+                  property(
+                    'style',
+                    object([property('display', f.createStringLiteral('contents'))])
+                  ),
+                ]),
+                f.createArrayLiteralExpression([child]),
+              ])
+            : child,
+        ]),
+      ]);
+    },
   };
 }
 
@@ -322,6 +351,6 @@ function bindVue3Portal(state: VueHostState): NativePortalView {
   };
 }
 
-export function bindPortal(state: VueHostState): NativePortalView {
-  return state.legacy ? bindVue2Portal(state) : bindVue3Portal(state);
+export function bindPortal(state: VueHostState, retainClosedContent = false): NativePortalView {
+  return state.legacy ? bindVue2Portal(state, retainClosedContent) : bindVue3Portal(state);
 }

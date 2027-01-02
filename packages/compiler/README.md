@@ -66,6 +66,8 @@ async function compilePreview(component: ComponentIR, target: ProtoTarget) {
 
 The request's optional `options` accepts an extern binding document, `minimumReact`, `trustedHostTypes`, shared declarations and shared pure functions. The result retains accepted host limitations in `warnings`; invalid IR and unsupported operations throw the same located `ComponentIRDiagnostic` as native compilation. Display warnings alongside the generated code.
 
+For a family of sibling components, use `compileComponents({ inputs, target })`. Each input supplies its checked `component` and the optional declaration map from the same source-compilation batch. Declaration filenames are canonical source identities, not browser filesystem paths. The result contains the parts and the shared declaration and pure-function modules. Module names use SHA-256 in a secure browser context. An inconsistent shared declaration is a diagnostic rather than an arbitrary choice of one component's definition.
+
 This entry emits native source for React, Vue 3, Vue 2, Web Components, GPUI and Flutter. It does not execute generated Rust or Dart, or evaluate TypeScript author modules. Source-to-IR production still uses the Node frontend and its bounded setup realm. [The browser regression](test/browser.node-test.mjs) builds a browser bundle, checks lazy target requests and compares all six outputs with the Node path in Chromium without Node globals.
 
 ## Persistent compile cache
@@ -256,3 +258,7 @@ node --test packages/compiler/test/slim-budget.node-test.mjs
 The established consumer suites cover source-to-host execution and require their actual browser/native environments. `PUI_CHROMIUM_EXECUTABLE` selects Chromium; `PUI_FLUTTER` enables optional Flutter SDK checks. A skipped SDK test is not native acceptance.
 
 The source inventory reports bytes and file count without ceilings. Compiler source follows normal formatting. Generated artifact size and runtime costs need equivalent handwritten host baselines; they are separate from the number of characters in compiler source.
+
+### Live glass
+
+[Host precision and automatic tuning](../../internal/models/liquid-glass/sampling.md) apply after the host accepts a material. The same compiled part runs at each precision. Native hosts use `glass::Performance` on GPUI or `ProtoGlassPerformance` on Flutter. The Web preview and its native frames share the precision and tuning controls. Leave tuning disabled for pixel comparisons.
