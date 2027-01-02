@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
-import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens } from "@proto.ui/compiler/support/values";
+import { HostValueError, acceptedInputs, omittedInput, ownMember, presentInput, readBool, readCallback, readEnum, readNumber, readObject, readText, readTokens, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef, watchEffect } from "vue";
 function sameTokens(a: readonly string[], b: readonly string[]): boolean {
     return a.length === b.length && a.every((v, i) => v === b[i]);
@@ -241,7 +241,7 @@ const CompositeProbe = defineComponent({
                     }
                 }
                 const operand = summary($inputs.leftNum, $inputs.leftText, current_2, lastOutcome_2);
-                stateCell.value = Object.freeze({ "st_current:1": current_2, "st_lastOutcome:3": lastOutcome_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_current:1": current_2, "st_lastOutcome:3": lastOutcome_2 }));
                 return sendSignals($owner, () => {
                     $emit("changed", operand);
                 });

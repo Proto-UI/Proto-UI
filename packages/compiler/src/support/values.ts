@@ -47,6 +47,18 @@ export const readNumber = (v: unknown, o: string): number =>
 export const prevProp = (prev: unknown, key: string): unknown =>
   prev !== null && typeof prev === 'object' ? (prev as Record<string, unknown>)[key] : undefined;
 
+/** The compiler's private frozen publication record has no observable identity.
+ * Keep its existing wrapper only when its complete own-key set and field identities
+ * are unchanged. This must not be used to suppress authored actions or effects. */
+export function reusePublicationCell<T extends object>(before: T, after: T): T {
+  if (before === after) return before;
+  const keys = Reflect.ownKeys(after) as (keyof T)[];
+  return keys.length === Reflect.ownKeys(before).length &&
+    keys.every((key) => Object.hasOwn(before, key) && Object.is(before[key], after[key]))
+    ? before
+    : after;
+}
+
 // Vue 2 assigns normalized props one by one, then replaces propsData. In a
 // slotless child, removing an explicit undefined can leave every prop equal.
 // Queue the same watcher for that patch and publish only the final record.
