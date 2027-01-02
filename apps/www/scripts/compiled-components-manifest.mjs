@@ -183,7 +183,22 @@ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
     'tree/item',
     'tree/root',
     'tree/toggle',
-  ]),
+  ]).map((entry) =>
+    entry.id === 'brutalist-select-value' ? { ...entry, livePreviewWc: true } : entry
+  ),
+  // This project's Select keeps one complete five-part Web group; the default
+  // Content remains available from the library for Adapter/native consumers.
+  ...familyEntries(['brutalist'], ['select/root', 'select/trigger', 'select/item']).map(
+    (entry) => ({
+      ...entry,
+      livePreviewWc: true,
+    })
+  ),
+  {
+    ...prototypeEntry('brutalist/src/select/content'),
+    exportName: 'webRetainedSelectContent',
+    livePreviewWc: true,
+  },
   ...familyEntries(['liquid-glass'], ['progress/root', 'progress/indicator']),
   ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['slider/thumb']),
   ...familyEntries(['base', 'brutalist', 'duostrap'], ['slider/track']),

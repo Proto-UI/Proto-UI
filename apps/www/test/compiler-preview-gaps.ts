@@ -85,10 +85,6 @@ export const missingSources = [
     'number-field-root',
     'radio-group-item',
     'radio-group-root',
-    'select-content',
-    'select-item',
-    'select-root',
-    'select-trigger',
     'slider-field-thumb',
     'slider-values-indicator',
     'slider-values-label',
@@ -107,6 +103,10 @@ export const missingSources = [
     'virtual-list-root',
     'virtual-list-viewport',
   ]),
+  ...parts(
+    families.filter((family) => family !== 'brutalist'),
+    ['select-content', 'select-item', 'select-root', 'select-trigger']
+  ),
   ...parts(
     ['base', 'brutalist', 'liquid-glass', 'shadcn'],
     ['resizable-handle', 'resizable-panel', 'resizable-root']
