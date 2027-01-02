@@ -62,7 +62,11 @@ describe('Bootstrap light control invalid ink (simulated WC host)', () => {
   });
   for (const { control: proto, root: rootProto } of cases) {
     it(`${proto.name} keeps invalid ink through readonly/disabled and restores validity`, async () => {
-      const usesAuthoredInk = proto === numberFieldControl || proto === inputOtpControl;
+      const usesAuthoredInk =
+        proto === fieldControl ||
+        proto === fieldTextarea ||
+        proto === numberFieldControl ||
+        proto === inputOtpControl;
       const field = document.createElement(fieldRoot.name) as Host;
       const control = document.createElement(proto.name) as Host;
       const label = document.createElement(fieldLabel.name);

@@ -33,7 +33,14 @@ import {
   accordionContent,
 } from '../src/accordion';
 import { collapsibleRoot, collapsibleTrigger, collapsibleContent } from '../src/collapsible';
-import { fieldRoot, fieldControl, fieldLabel, fieldDescription, fieldError } from '../src/field';
+import {
+  fieldRoot,
+  fieldControl,
+  fieldTextarea,
+  fieldLabel,
+  fieldDescription,
+  fieldError,
+} from '../src/field';
 import { fieldsetRoot, fieldsetLegend, fieldsetDescription } from '../src/fieldset';
 import { formRoot, formField, formSubmit, formReset } from '../src/form';
 import { inputRoot } from '../src/input';
@@ -99,6 +106,7 @@ const protos = [
   collapsibleContent,
   fieldRoot,
   fieldControl,
+  fieldTextarea,
   fieldLabel,
   fieldDescription,
   fieldError,
@@ -593,6 +601,47 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(resets).toHaveLength(1);
     expect(editor(control).value).toBe('Ada');
     expect(form.getExposes().submitted.get()).toBe(false);
+  });
+
+  it('submits from the single-line editor but keeps Enter in the multiline editor', async () => {
+    const form = part(formRoot);
+    const name = part(formField, { name: 'name' });
+    const notes = part(formField, { name: 'notes' });
+    const single = part(fieldControl, { defaultValue: 'Lin' });
+    const multi = part(fieldTextarea, { defaultValue: 'first' });
+    name.append(single);
+    notes.append(multi);
+    form.append(name, notes);
+    document.body.append(form);
+    await settle();
+    const values: unknown[] = [];
+    form.addEventListener('submit', (e) => {
+      if (e instanceof CustomEvent) values.push(e.detail.values);
+    });
+    const input = editor(single);
+    const area = multi.querySelector('textarea')!;
+    const enter = (el: HTMLElement) =>
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
+      );
+    area.focus();
+    await settle();
+    enter(area);
+    await settle();
+    expect(values).toEqual([]);
+    // Supply the native edit explicitly in the simulated host; Chromium covers the default action.
+    area.value = 'first\nsecond';
+    area.dispatchEvent(
+      new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertLineBreak' })
+    );
+    await settle();
+    input.focus();
+    await settle();
+    enter(input);
+    await settle();
+    expect(values).toEqual([{ name: 'Lin', notes: 'first\nsecond' }]);
+    expect(editor(single)).toBe(input);
+    expect(multi.querySelector('textarea')).toBe(area);
   });
 
   it('keeps the same code editor and reads Field invalid across Base and Duostrap roots', async () => {

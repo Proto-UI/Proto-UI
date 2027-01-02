@@ -73,6 +73,8 @@ const radioParts = ['base', 'duostrap', 'shadcn'].flatMap((library) =>
   ['item', 'root'].map((part) => `${library}/radio-group/${part}`)
 );
 const fieldControls = [
+  'duostrap/field/control',
+  'duostrap/field/textarea',
   'base/checkbox-group/root',
   'duostrap/checkbox-group/root',
   'shadcn/checkbox-group/root',
@@ -912,7 +914,7 @@ const targets = {
         `${family}/input spinbutton`,
         `${family}/input labelledBy`,
       ]),
-      ...['base', 'shadcn'].flatMap((library) => [
+      ...['base', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/field/control minLength`,
         `${library}/field/textarea minLength`,
         `${library}/field/textarea wrap`,
