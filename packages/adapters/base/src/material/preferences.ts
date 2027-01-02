@@ -1,3 +1,4 @@
+import type { GlassQuality } from './glass-sampling';
 import { transparencyUnreportable } from '@proto.ui/module-feedback/web';
 import type { MaterialPolicyInput } from '@proto.ui/module-feedback/internal/shared-policy';
 /**
@@ -9,6 +10,8 @@ export type WebMaterialPreferences = {
   current(): MaterialPolicyInput['preferences'];
   /** Absent means `full`. */
   level?(): GlassLevel;
+  quality?(): GlassQuality;
+  adaptive?(): boolean;
   subscribe(invalidate: () => void): () => void;
 };
 const windows = new WeakMap<WebMaterialPreferences, Window>();
@@ -75,6 +78,11 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
       const level = root?.dataset.glassLevel;
       return level === 'light' || level === 'off' ? level : 'full';
     },
+    quality: () => {
+      const quality = root?.dataset.glassQuality;
+      return quality === 'balanced' || quality === 'economy' ? quality : 'full';
+    },
+    adaptive: () => root?.dataset.glassAdaptive === 'on',
     current: () => {
       const reducedTransparency = select(transparency, ['no-preference', 'reduce']);
       // Asked once, and only of an engine without an answer.
@@ -117,7 +125,10 @@ export function createWebMaterialPreferences(window: Window): WebMaterialPrefere
         if (failed) throw failure;
       };
       try {
-        marker?.observe(root, { attributes: true, attributeFilter: ['data-glass-level'] });
+        marker?.observe(root, {
+          attributes: true,
+          attributeFilter: ['data-glass-level', 'data-glass-quality', 'data-glass-adaptive'],
+        });
         for (const q of all) {
           // Include the failing call in rollback: a host can install its
           // listener before reporting a registration failure.

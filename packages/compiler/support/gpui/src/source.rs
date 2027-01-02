@@ -96,36 +96,34 @@ impl Source {
         let axes = [0, 1].map(|n| Axis::new(sigma, length[n] as f32 / scene[n], finest));
         let level = axes[0].level.min(axes[1].level).max(0) as usize;
         let image = &levels[level.min(levels.len() - 1)];
-        let kernels = axes.map(Axis::kernel);
 
         let first = [0, 1].map(|n| (area[n] * axes[n].density - 0.5).floor() as i32);
         let last = [0, 1].map(|n| (area[n + 2] * axes[n].density - 0.5).ceil() as i32);
         let size = [0, 1].map(|n| (last[n] - first[n] + 1) as usize);
         let tile = [first, last].map(|corner| corner.map(|v| v.div_euclid(TILE as i32)));
-        let wanted: Vec<_> = (tile[0][1]..=tile[1][1])
-            .flat_map(|y| (tile[0][0]..=tile[1][0]).map(move |x| [x, y]))
-            .collect();
-
         let mut blurred = self.blurred.lock().unwrap_or_else(PoisonError::into_inner);
         if blurred.values().map(HashMap::len).sum::<usize>() > MOST_TILES {
             blurred.clear();
         }
         let tiles = blurred.entry(axes.map(|axis| axis.key())).or_default();
-        let missing: Vec<_> = (wanted.iter())
-            .filter(|at| !tiles.contains_key(*at))
-            .collect();
-        let new = rows(1, missing.len(), Vec::new(), |index, tile| {
-            let at = *missing[index];
-            let texels = [0, 1].map(|n| {
-                let reach = kernels[n].len() as i32 / 2;
-                let start = at[n] * TILE as i32 - reach;
-                let count = TILE + 2 * reach as usize;
-                let length = [image.width(), image.height()][n];
-                axes[n].texels(start, count, length, length as f32 / scene[n])
-            });
-            tile[0] = blur(image, &texels, &kernels);
-        });
-        tiles.extend(missing.into_iter().copied().zip(new));
+        // A hit needs no kernel weights. Misses in the same window share one pair of kernels.
+        let mut kernels = None;
+        for y in tile[0][1]..=tile[1][1] {
+            for x in tile[0][0]..=tile[1][0] {
+                let at = [x, y];
+                tiles.entry(at).or_insert_with(|| {
+                    let kernels = kernels.get_or_insert_with(|| axes.map(Axis::kernel));
+                    let texels = [0, 1].map(|n| {
+                        let reach = kernels[n].len() as i32 / 2;
+                        let start = at[n] * TILE as i32 - reach;
+                        let count = TILE + 2 * reach as usize;
+                        let length = [image.width(), image.height()][n];
+                        axes[n].texels(start, count, length, length as f32 / scene[n])
+                    });
+                    blur(image, &texels, kernels)
+                });
+            }
+        }
 
         let tiles = &*tiles;
         let cells = rows(size[0], size[1], [0.; 4], |y, row| {
@@ -277,7 +275,11 @@ impl Window {
         let low = v as usize;
         (low, (low + 1).min(last), v - low as f32)
     }
+    #[inline]
     pub(crate) fn at(&self, x: f32, y: f32) -> Cell {
+        if self.cells.len() == 1 {
+            return self.cells[0];
+        }
         let (left, right, fx) = self.axis(x, 0);
         let (top, bottom, fy) = self.axis(y, 1);
         let line = |y: usize| {
@@ -286,16 +288,31 @@ impl Window {
         };
         mix4(&line(top), &line(bottom), fy)
     }
-    /// Values along a line: from `x`, one every `step`.
-    pub(crate) fn row(&self, x: f32, step: f32, y: f32, row: &mut [Cell]) {
-        let (top, bottom, fy) = self.axis(y, 1);
-        let [top, bottom] = [top, bottom].map(|y| &self.cells[y * self.size[0]..][..self.size[0]]);
-        let line: Vec<_> = (top.iter().zip(bottom))
-            .map(|(a, b)| mix4(a, b, fy))
+    /// Rows of a regular grid. Horizontal filter weights and the work buffer last a whole draw.
+    pub(crate) fn scan(
+        &self,
+        x: f32,
+        step: f32,
+        width: usize,
+    ) -> impl FnMut(f32, &mut [Cell]) + '_ {
+        let count = if self.cells.len() == 1 { 0 } else { width };
+        let columns: Vec<_> = (0..count)
+            .map(|index| self.axis(x + index as f32 * step, 0))
             .collect();
-        for (index, to) in row.iter_mut().enumerate() {
-            let (left, right, fx) = self.axis(x + index as f32 * step, 0);
-            *to = mix4(&line[left], &line[right], fx);
+        let mut line = Vec::with_capacity(self.size[0]);
+        move |y, row| {
+            if self.cells.len() == 1 {
+                row.fill(self.cells[0]);
+                return;
+            }
+            let (top, bottom, fy) = self.axis(y, 1);
+            let [top, bottom] =
+                [top, bottom].map(|y| &self.cells[y * self.size[0]..][..self.size[0]]);
+            line.clear();
+            line.extend(top.iter().zip(bottom).map(|(a, b)| mix4(a, b, fy)));
+            for (to, &(left, right, fx)) in row.iter_mut().zip(&columns) {
+                *to = mix4(&line[left], &line[right], fx);
+            }
         }
     }
 }
@@ -329,11 +346,66 @@ pub(crate) fn rows<T: Clone>(
     width: usize,
     height: usize,
     empty: T,
-    fill: impl Fn(usize, &mut [T]),
+    mut fill: impl FnMut(usize, &mut [T]),
 ) -> Vec<T> {
     let mut all = vec![empty; width * height];
     for (y, row) in all.chunks_exact_mut(width).enumerate() {
         fill(y, row);
     }
     all
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        glass::{Input, Scheme, Variant},
+        lens::lens,
+    };
+    use gpui::{point, size};
+    use image::Rgba;
+
+    #[test]
+    fn moving_parts_prepare_only_the_blurs_their_pixels_need() {
+        let source = Source::image(RgbaImage::from_fn(160, 128, |x, y| {
+            Rgba([x as u8, y as u8, (255 - x) as u8, 255])
+        }))
+        .unwrap();
+        let mut input = Input {
+            size: size(40., 20.),
+            origin: point(12., 24.),
+            scene: size(160., 128.),
+            scale: 1.,
+            radius: 8.,
+            scheme: Scheme::Dark,
+            variant: Variant::Regular,
+            tint: Some([0.3, 0.7, 0.2]),
+            source: source.clone(),
+        };
+        let count = || source.blurred.lock().unwrap().len();
+        let flat = lens(&input);
+        input.origin.x = 70.;
+        assert_eq!(flat.rgba, lens(&input).rgba);
+        assert_eq!(count(), 0);
+
+        input.tint = None;
+        let first = lens(&input);
+        assert_eq!(count(), 1);
+        input.origin.x = 12.;
+        assert_ne!(first.rgba, lens(&input).rgba);
+        input.origin.x = 70.;
+        assert_eq!(first.rgba, lens(&input).rgba);
+        assert_eq!(count(), 1);
+
+        // Large glass adds a wide shadow even when its fill is tinted.
+        input.size = size(80., 80.);
+        input.tint = Some([0.3, 0.7, 0.2]);
+        let shadow = lens(&input);
+        assert_eq!(count(), 2);
+        input.origin.x = 12.;
+        assert_ne!(shadow.rgba, lens(&input).rgba);
+        input.tint = None;
+        lens(&input);
+        assert_eq!(count(), 3);
+    }
 }

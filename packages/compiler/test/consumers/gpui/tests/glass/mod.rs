@@ -245,6 +245,62 @@ fn glass_reads_the_stated_scene_at_its_own_place_and_keeps_its_picture() {
 }
 
 #[test]
+fn quality_replaces_the_picture_without_changing_layout_or_overruling_preferences() {
+    let mut stage = Stage::new(allowed(), |_| {});
+    let kept = stage
+        .window
+        .update(&mut stage.cx, |page, _, _| page.kept.clone())
+        .unwrap();
+    let [full] = &DRAWN.take()[..] else {
+        panic!("expected one initial picture")
+    };
+    assert_eq!(kept.quality(), Some(Quality::Full));
+    for (quality, density) in [
+        (Quality::Balanced, 0.75),
+        (Quality::Economy, 0.5),
+        (Quality::Full, 1.),
+    ] {
+        let policy = Performance {
+            quality,
+            ..Performance::default()
+        };
+        stage.cx.update(|cx| policy.state(cx));
+        stage.show(|_| {});
+        let [drawn] = &DRAWN.take()[..] else {
+            panic!("expected one new picture after changing quality")
+        };
+        assert_eq!(kept.quality(), Some(quality));
+        assert_eq!(drawn.scale, full.scale * density);
+        assert_eq!(
+            (drawn.origin, drawn.size, drawn.radius),
+            (full.origin, full.size, full.radius)
+        );
+        stage.show(|_| {});
+        assert!(DRAWN.take().is_empty());
+    }
+
+    let mut reduced = allowed().unwrap();
+    reduced.transparency = Preference::Restricted;
+    stage.cx.update(|cx| reduced.state(cx));
+    stage.cx.update(|cx| {
+        Performance {
+            adaptive: true,
+            quality: Quality::Economy,
+            ..Performance::default()
+        }
+        .state(cx)
+    });
+    stage.show(|_| {});
+    assert!(DRAWN.take().is_empty());
+    assert!(stage.has_plate());
+    assert_eq!(kept.quality(), None);
+    assert_eq!(
+        stage.outcome(),
+        Err(Refusal::Preference("reduced-transparency"))
+    );
+}
+
+#[test]
 fn a_part_that_cannot_be_glass_keeps_its_background_and_says_why() {
     let state = |change: fn(&mut Preferences)| {
         let mut preferences = allowed().unwrap();

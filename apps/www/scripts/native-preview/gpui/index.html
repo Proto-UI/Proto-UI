@@ -47,6 +47,8 @@
         const { default: init, start } = await import('./preview.js');
         await init();
         let mode = params.get('glass');
+        let quality = params.get('quality');
+        let adaptive = params.get('adaptive');
         graphics.observe(document.body, { childList: true });
         const preview = start(component === 'button');
         const queries = [
@@ -57,7 +59,14 @@
         ].map((query) => matchMedia(query));
         const update = () => {
           const [dark, reduced, contrast, forced] = queries.map((query) => query.matches);
-          preview.preferences(dark, reduced || mode === 'off', contrast, forced);
+          preview.preferences(
+            dark,
+            reduced || mode === 'off',
+            contrast,
+            forced,
+            quality === 'balanced' || quality === 'economy' ? quality : 'full',
+            adaptive === 'on'
+          );
         };
         addEventListener('message', ({ origin, source, data }) => {
           if (
@@ -68,6 +77,8 @@
             return;
           if (!['full', 'light', 'off'].includes(data.glass)) return;
           mode = data.glass;
+          quality = data.quality;
+          adaptive = data.adaptive;
           update();
         });
         update();

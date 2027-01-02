@@ -7,14 +7,17 @@
 //! scene, such as a deferred overlay, has no source and keeps its opaque background.
 //!
 //! GPUI does not draw a cached view again when the scene around it changes. Notify that view.
+pub use crate::quality::{Performance, Quality};
 pub use crate::source::Source;
 use crate::{
+    quality::Tuning,
+    source::{painted, Pixmap},
     B, G, I,
-    source::{Pixmap, painted},
 };
 use gpui::{accesskit as ak, *};
 use image::RgbaImage;
 use std::{cell::RefCell, fmt, panic::Location, rc::Rc, sync::Arc};
+use web_time::Instant;
 
 /// Opaque sRGB channels from 0 to 1.
 pub type Rgb = [f32; 3];
@@ -109,6 +112,18 @@ impl Preferences {
     }
 }
 
+impl Global for Performance {}
+impl Performance {
+    /// Redraw existing glass when the application changes its policy.
+    /// This never overrides an accessibility preference or a source refusal.
+    pub fn state(self, cx: &mut App) {
+        if cx.try_global::<Self>() != Some(&self) {
+            cx.set_global(self);
+            cx.refresh_windows();
+        }
+    }
+}
+
 /// The scenes around the element that GPUI prepaints now, the nearest last.
 #[derive(Default)]
 struct Scenes(Vec<(Arc<Source>, Bounds<Pixels>)>);
@@ -135,7 +150,7 @@ pub struct Input {
     /// The box of the part. GPUI has put its edges on device pixels.
     pub size: Size<f32>,
     pub radius: f32,
-    /// Device pixels for each logical pixel.
+    /// Picture samples per logical pixel, after applying the application's quality ceiling.
     pub scale: f32,
     pub variant: Variant,
     pub scheme: Scheme,
@@ -168,7 +183,7 @@ impl Input {
 /// sRGB with straight alpha: opaque in the shape, with alpha for the shadow and rim outside it.
 pub struct Picture {
     pub rgba: RgbaImage,
-    /// Device pixels around the box of the part, on every side.
+    /// Picture samples around the box of the part, on every side.
     pub outset: u32,
 }
 /// The optical model, such as [`lens`](crate::lens::lens).
@@ -222,12 +237,19 @@ pub struct Report {
 pub struct Kept(Rc<RefCell<State>>);
 #[derive(Default)]
 struct State {
-    picture: Option<(Input, Arc<RenderImage>, u32)>,
+    picture: Option<(Input, Arc<RenderImage>, u32, Quality)>,
+    tuning: Tuning,
     refusal: Option<Refusal>,
     report: Option<Report>,
 }
 
 impl Kept {
+    /// Quality of the last picture actually shown, absent on refusal or an empty part.
+    pub fn quality(&self) -> Option<Quality> {
+        let state = self.0.borrow();
+        state.report?.outcome.ok()?;
+        state.picture.as_ref().map(|picture| picture.3)
+    }
     /// What the part showed in the last frame that painted it.
     pub fn report(&self) -> Option<Report> {
         self.0.borrow().report
@@ -322,24 +344,32 @@ impl<E: Element + Styled> Glass<E> {
         let input = self.input(bounds, window, cx);
         let mut state = self.kept.0.borrow_mut();
         state.refusal = input.as_ref().err().copied();
-        let current = |input: &Input| {
-            state
+        let next = if let Some(mut input) = input
+            .ok()
+            .filter(|i| i.size.width > 0. && i.size.height > 0.)
+        {
+            let policy = cx.try_global::<Performance>().copied().unwrap_or_default();
+            let quality = state.tuning.begin(policy);
+            input.scale *= quality.density();
+            if state
                 .picture
                 .as_ref()
-                .is_some_and(|kept| kept.0.same(input))
-        };
-        if input.as_ref().is_ok_and(current) {
-            return;
-        }
-        // An empty box, as in a hidden part, has nothing to draw.
-        let next = input
-            .ok()
-            .filter(|input| input.size.width > 0. && input.size.height > 0.);
-        let next = next.map(|input| {
+                .is_some_and(|kept| kept.3 == quality && kept.0.same(&input))
+            {
+                return;
+            }
+            let start = state.tuning.sampling().then(Instant::now);
             let Picture { rgba, outset } = (self.draw)(&input);
-            (input, painted(rgba), outset)
-        });
-        if let Some((_, old, _)) = std::mem::replace(&mut state.picture, next) {
+            let image = painted(rgba);
+            if let Some(start) = start {
+                state.tuning.record(start.elapsed());
+            }
+            Some((input, image, outset, quality))
+        } else {
+            state.tuning = Tuning::default();
+            None
+        };
+        if let Some((_, old, _, _)) = std::mem::replace(&mut state.picture, next) {
             // GPUI drops it after the last frame that shows it.
             let _ = window.drop_image(old);
         }
@@ -354,7 +384,7 @@ impl<E: Element + Styled> Glass<E> {
                 state.report = None;
                 return;
             }
-            (None, Some((input, image, outset))) => {
+            (None, Some((input, image, outset, _))) => {
                 let area = bounds.dilate(px(*outset as f32 / input.scale));
                 if paint(area, image, window) {
                     self.element.style().background = None;

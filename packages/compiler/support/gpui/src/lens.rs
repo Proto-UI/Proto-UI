@@ -3,10 +3,13 @@
 use crate::{
     glass::*,
     optics::*,
-    source::{Cell, rows},
+    source::{rows, Cell},
 };
 use image::RgbaImage;
-use std::{cell::RefCell, rc::Rc};
+use std::{
+    cell::{OnceCell, RefCell},
+    rc::Rc,
+};
 
 /// The shadow of a shape on a coarse grid, from 0 to 1.
 struct Cover {
@@ -218,8 +221,6 @@ struct Kind {
     radius: f32,
     scale: f32,
     variant: Variant,
-    /// The scheme does not matter for clear glass.
-    dark: bool,
 }
 /// Everything about glass of one kind that no source changes.
 struct Plan {
@@ -232,6 +233,8 @@ struct Plan {
     outset: usize,
     size: [usize; 2],
     pixels: Vec<Pixel>,
+    /// The footprint is fixed. Only the colours under it change as a part moves.
+    samples: OnceCell<Vec<[f32; 2]>>,
     /// The share of the full shadow in every pixel of the picture, or nothing without one.
     cast: Vec<f32>,
     /// The share of the line of frosted glass outside the edge, in the same pixels.
@@ -348,6 +351,7 @@ impl Plan {
             outset,
             size: box_size,
             pixels,
+            samples: OnceCell::new(),
             cast,
             line,
         }
@@ -370,28 +374,35 @@ impl Plan {
 }
 
 /// The mean luma of the source under the shape and a margin around it.
-fn average(input: &Input, side: f32) -> f32 {
-    let shape = Shape {
-        size: [input.size.width, input.size.height],
-        radius: input.radius,
-    };
+fn average(input: &Input, plan: &Plan) -> f32 {
+    let side = plan.side;
     let step = (side / 32.).max(0.5 / input.scale);
-    let margin = GLASS_SMALL_MARGIN * side;
-    let places = |length: f32| {
-        let length = length + 2. * margin;
-        let count = (length / step).ceil();
-        (0..count as usize).map(move |index| (index as f32 + 0.5) * length / count - margin)
-    };
-    let (mut sum, mut inside) = (0., 0.);
-    for y in places(input.size.height) {
-        for x in places(input.size.width) {
-            if shape.edge(x, y).0 >= -margin {
-                sum += luma(input.behind(x, y, step));
-                inside += 1.;
+    let samples = plan.samples.get_or_init(|| {
+        let shape = Shape {
+            size: [input.size.width, input.size.height],
+            radius: input.radius,
+        };
+        let margin = GLASS_SMALL_MARGIN * side;
+        let places = |length: f32| {
+            let length = length + 2. * margin;
+            let count = (length / step).ceil();
+            (0..count as usize).map(move |index| (index as f32 + 0.5) * length / count - margin)
+        };
+        let mut samples = Vec::new();
+        for y in places(input.size.height) {
+            for x in places(input.size.width) {
+                if shape.edge(x, y).0 >= -margin {
+                    samples.push([x, y]);
+                }
             }
         }
+        samples
+    });
+    let mut sum = 0.;
+    for &[x, y] in samples {
+        sum += luma(input.behind(x, y, step));
     }
-    sum / f32::max(inside, 1.)
+    sum / samples.len().max(1) as f32
 }
 
 /// How much black small glass casts at most.
@@ -464,13 +475,12 @@ pub fn lens(input: &Input) -> Picture {
         radius: input.radius,
         scale: input.scale,
         variant: input.variant,
-        dark,
     });
     let plan = &*plan;
     // The most that the shadow takes away, and what it adds of the wide average.
-    let mean = || average(input, plan.side);
+    let mean = || average(input, plan);
     let (colour, most, added) = if let Some(tint) = input.tint {
-        let average = mean();
+        let average = if dark { 0. } else { mean() };
         let (most, wide_share) = if plan.side >= GLASS_TURN_SIDE {
             if dark {
                 (GLASS_SHADOW_COVER_DARK, GLASS_SHADOW_WIDE_DARK)
@@ -519,10 +529,16 @@ pub fn lens(input: &Input) -> Picture {
         let scene = [input.scene.width, input.scene.height];
         input.source.blurred(sigma, scene, area, finest)
     };
-    let local = window(plan.blur, plan.outside, f32::INFINITY);
+    // An opaque tint uses only its fill and rim. Small regular glass casts a black shadow
+    // and uses its scalar mean, so there is no wide texture to sample for that variant.
+    let local = input
+        .tint
+        .is_none()
+        .then(|| window(plan.blur, plan.outside, f32::INFINITY));
     let outset = plan.outset as f32 * step;
     // A part narrower than 8 pt casts too little shadow for a finer average to show.
-    let wide = (regular || frosted).then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
+    let wide = (matches!(colour, Colour::Large { .. }) || added != 0.)
+        .then(|| window(GLASS_WIDE_BLUR * plan.side, outset, 1.));
 
     // Glass keeps the appearance of its scheme, so the rim does too.
     let tint_light = input.tint.map(|fill| tint_rim_light(dark, fill));
@@ -579,21 +595,33 @@ pub fn lens(input: &Input) -> Picture {
         [r, g, b, byte(shadow(cast, line))]
     };
     let [width, height] = plan.size.map(|length| length + 2 * plan.outset);
+    let mut far = vec![[0.; 4]; if wide.is_some() { width } else { 0 }];
+    let left = 0.5 * step - outset + origin[0];
+    let mut scan = wide.as_ref().map(|wide| wide.scan(left, step, width));
+    let solid = if let Colour::Tinted(rgb) = colour {
+        let [r, g, b] = rgb.map(byte);
+        Some([r, g, b, 255])
+    } else {
+        None
+    };
     let pixels = rows(width, height, [0; 4], |row, to| {
         let y = (row as f32 + 0.5) * step - outset + origin[1];
-        let left = 0.5 * step - outset + origin[0];
-        let mut far = Vec::new();
-        let mut cast: &[f32] = &[];
+        let cast = plan
+            .cast
+            .get(row * width..(row + 1) * width)
+            .unwrap_or_default();
         let line = |column: usize| match plan.line.get(row * width + column) {
             Some(line) => *line,
             None => 0.,
         };
-        if let Some(wide) = &wide {
-            far.resize(width, [0.; 4]);
-            wide.row(left, step, y, &mut far);
-            cast = &plan.cast[row * width..][..width];
+        if let Some(scan) = &mut scan {
+            scan(y, &mut far);
             for (column, ((to, cast), wide)) in to.iter_mut().zip(cast).zip(&far).enumerate() {
                 *to = shade(*cast, line(column), wide);
+            }
+        } else {
+            for (to, cast) in to.iter_mut().zip(cast) {
+                to[3] = byte(shadow(*cast, 0.));
             }
         }
         let Some(row) = row
@@ -608,8 +636,17 @@ pub fn lens(input: &Input) -> Picture {
                 continue;
             }
             let column = column + plan.outset;
+            if let Some(fill) = solid {
+                if pixel.share == 1. && pixel.rim == 0. {
+                    to[column] = fill;
+                    continue;
+                }
+            }
             let x = left + column as f32 * step;
             let at = |[across, down]: [f32; 2]| {
+                let Some(local) = local.as_ref() else {
+                    return [0.; 3];
+                };
                 let [r, g, b, _] = local.at(x + across, y + down);
                 [r, g, b]
             };
@@ -617,7 +654,8 @@ pub fn lens(input: &Input) -> Picture {
             let far = far.get(column).copied().unwrap_or_default();
             let mut glass = colour.of(read, [far[0], far[1], far[2]]);
             if pixel.rim > 0. {
-                glass = rim(glass, read, at(pixel.outside), pixel.rim);
+                let outside = if regular { at(pixel.outside) } else { read };
+                glass = rim(glass, read, outside, pixel.rim);
             }
             let mut alpha = pixel.share;
             if alpha < 1. {

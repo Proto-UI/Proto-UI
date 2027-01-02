@@ -20,6 +20,12 @@ uniform float u_lens; // 1 for the lens of a held control, 2 for a thin one, els
 uniform float u_out; // how far a thin lens has come out of its fill
 uniform float u_shade; // share of the shadow that the style does not cover yet
 uniform vec2 u_view; // how many times as far a lens reads from its middle
+// Discrete plans prepared once by the host. The step and weights keep the
+// radius of the lens blur in scene units as the number of taps changes.
+uniform float u_wideCount;
+uniform float u_meanCount;
+uniform float u_step;
+uniform vec4 u_weights;
 uniform sampler2D u_backdrop;
 
 out vec4 color;
@@ -37,8 +43,12 @@ vec3 behind(vec2 place) {
   return texture(u_backdrop, uv).rgb;
 }
 
-/// The same between the pixels. The engine reads the nearest one, which would tear what a lens shows.
+/// Impeller's backdrop supplies nearest neighbours. The Skia image sampler is
+/// already bilinear (FilterQuality.low), so it needs just one read per tap.
 vec3 sharp(vec2 place) {
+#ifdef SKIA_GRAPHICS_BACKEND
+  return behind(place);
+#else
   vec2 at = clamp(u_corner + u_across * place.x + u_down * place.y, vec2(0.5), u_texture - 0.5) - 0.5;
   vec2 low = floor(at), share = at - low;
   vec4 uv = vec4(low + 0.5, min(low + 1.5, u_texture - 0.5)) / u_texture.xyxy;
@@ -47,18 +57,21 @@ vec3 sharp(vec2 place) {
 #endif
   return mix(mix(texture(u_backdrop, uv.xy).rgb, texture(u_backdrop, uv.zy).rgb, share.x),
       mix(texture(u_backdrop, uv.xw).rgb, texture(u_backdrop, uv.zw).rgb, share.x), share.y);
+#endif
 }
 
-/// The very soft average around a place: 24 reads at the middles of equal shares of a Gaussian.
+/// The very soft average around a place, at the middles of equal shares of a Gaussian.
 vec3 wide(vec2 place, float sigma) {
   vec3 sum = vec3(0.0);
   vec2 turn = vec2(1.0, 0.0);
   for (int i = 0; i < 24; i++) {
-    float reach = sigma * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / 24.0));
-    sum += behind(place + turn * reach);
-    turn = mat2(-0.73736888, 0.67549029, -0.67549029, -0.73736888) * turn; // the golden angle
+    if (float(i) < u_wideCount) {
+      float reach = sigma * sqrt(-2.0 * log(1.0 - (float(i) + 0.5) / u_wideCount));
+      sum += behind(place + turn * reach);
+      turn = mat2(-0.73736888, 0.67549029, -0.67549029, -0.73736888) * turn; // the golden angle
+    }
   }
-  return sum / 24.0;
+  return sum / u_wideCount;
 }
 
 /// Mean luma of the backdrop below small glass and a margin around it. Computed once into `mean` in
@@ -67,10 +80,12 @@ float average(float side) {
   float margin = GLASS_SMALL_MARGIN * side;
   float sum = 0.0;
   for (int i = 0; i < 34; i++) {
-    vec2 share = vec2((float(i) + 0.5) / 34.0, fract(float(i) * 0.61803399 + 0.5));
-    sum += luma(behind(share * (u_size + 2.0 * margin) - margin));
+    if (float(i) < u_meanCount) {
+      vec2 share = vec2((float(i) + 0.5) / u_meanCount, fract(float(i) * 0.61803399 + 0.5));
+      sum += luma(behind(share * (u_size + 2.0 * margin) - margin));
+    }
   }
-  return sum / 34.0;
+  return sum / u_meanCount;
 }
 
 vec3 smallColor(vec3 near, float mean) {
@@ -176,19 +191,24 @@ vec2 lensFrom(vec2 from, vec2 sizes) {
   return (from * vec2(mix(1.0, GLASS_LENS_ZOOM, u_out), 1.0) - away * way) * u_view;
 }
 
+float weight(int i) {
+  return i == 0 ? u_weights.x : i == 1 || i == -1 ? u_weights.y
+      : i == 2 || i == -2 ? u_weights.z : u_weights.w;
+}
+
 /// The backdrop under a small blur, whose filter would also blur the sharp middle of the lens.
 vec3 softly(vec2 place) {
   vec3 sum = vec3(0.0);
-  float total = 0.0;
   for (int y = -3; y <= 3; y++) {
     for (int x = -3; x <= 3; x++) {
-      vec2 at = vec2(float(x), float(y));
-      float share = exp(-0.32 * dot(at, at)); // steps of 0.8 sigma
-      sum += share * sharp(place + 0.8 * GLASS_BLUR_LENS * at);
-      total += share;
+      float share = weight(x) * weight(y);
+      if (share > 0.0) {
+        vec2 at = vec2(float(x), float(y));
+        sum += share * sharp(place + u_step * GLASS_BLUR_LENS * at);
+      }
     }
   }
-  return sum / total;
+  return sum;
 }
 
 vec3 thinLens(vec2 from, float depth, vec2 away, float grown) {
