@@ -10,6 +10,7 @@ import {
   asAutocompleteTextarea,
   resolveCompletionTarget,
 } from '../src/autocomplete';
+import { fold, normalizeSelectedValues } from '../src/search-primitives/completion';
 
 type PublicElement = HTMLElement & { getExposes(): Record<string, any> };
 const roots = new Set<HTMLElement>();
@@ -352,6 +353,47 @@ describe('Base Autocomplete completion targets (P-BASE-AUTOCOMPLETE-COMPLETION-T
         '@alice'
       )
     ).toBe('hello @alice team');
+  });
+
+  it('preserves UTF-16 caret units, prefix boundaries, whitespace, and unpaired surrogate data', () => {
+    expect(resolveCompletionTarget('a😀b', 2, 'token', '😀')).toEqual({
+      active: true,
+      start: 2,
+      end: 2,
+      query: '',
+    });
+    expect(resolveCompletionTarget('a😀b', NaN, 'token', '😀')).toEqual({
+      active: true,
+      start: 3,
+      end: 4,
+      query: 'b',
+    });
+    expect(resolveCompletionTarget('😀abc', 1, 'token', ' ', '😀')).toEqual({
+      active: false,
+      start: 1,
+      end: 1,
+      query: '',
+    });
+    expect(resolveCompletionTarget('😀abc', 2, 'token', ' ', '😀')).toEqual({
+      active: true,
+      start: 0,
+      end: 5,
+      query: 'abc',
+    });
+    expect(resolveCompletionTarget('a\u2003b', 2, 'token')).toEqual({
+      active: true,
+      start: 2,
+      end: 3,
+      query: 'b',
+    });
+    expect(applyCompletionText('A😀B', { active: true, start: 2, end: 2, query: '' }, 'X')).toBe(
+      'A\uD83DX\uDE00B'
+    );
+    expect(fold('École Å Ａ')).toBe('ecole a a');
+    expect(normalizeSelectedValues(['', '😀', '😀', 42, null, '\uD83D', '\uD83D'])).toEqual([
+      '😀',
+      '\uD83D',
+    ]);
   });
 
   it('projects aria-autocomplete for completionMode, previews keyboard navigation in both/inline modes, restores query on Escape, and never hijacks on pointer hover or controlled inputValue', async () => {

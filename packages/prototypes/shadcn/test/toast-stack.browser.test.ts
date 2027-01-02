@@ -566,6 +566,7 @@ describe('Shadcn Toast nonzero leave presence', () => {
           page.on('pageerror', (error) => errors.push(String(error)));
           let observation: {
             before: ClosingRow[];
+            midLeave: { time: number; present: boolean };
             frames: Array<{ time: number; rows: ClosingRow[] }>;
           } | null = null;
           try {
@@ -634,18 +635,28 @@ describe('Shadcn Toast nonzero leave presence', () => {
                 for (let i = 0; i < 3; i++) add();
                 const fixture = {
                   before: [] as ReturnType<typeof read>,
+                  midLeave: null as { time: number; present: boolean } | null,
                   frames: [] as Array<{ time: number; rows: ReturnType<typeof read> }>,
                   done: false,
                   begin() {
                     this.before = read();
                     const start = performance.now();
+                    // Arm the probe at the start of the leave. Mounting another real Toast
+                    // can take longer than one animation frame on a busy browser.
+                    setTimeout(() => {
+                      this.midLeave = {
+                        time: performance.now() - start,
+                        present: roots[2].getExposes().isPresent.get(),
+                      };
+                    }, 325);
                     // Both operations use public consumer APIs. No state, geometry,
                     // CSS rank or transition phase is injected by the fixture.
                     roots[2].getExposes().close('programmatic');
                     add();
-                    const record = (time: number) => {
+                    const record = () => {
+                      const time = performance.now() - start;
                       const rows = read();
-                      this.frames.push({ time: time - start, rows });
+                      this.frames.push({ time, rows });
                       if (rows[2]!.present) requestAnimationFrame(record);
                       else this.done = true;
                     };
@@ -658,22 +669,32 @@ describe('Shadcn Toast nonzero leave presence', () => {
             );
             await settle(page);
             await page.evaluate(() => (window as any).closingFixture.begin());
-            await page.waitForFunction(() => (window as any).closingFixture.frames.length >= 3);
+            await page.waitForFunction(() => (window as any).closingFixture.midLeave !== null);
             await page.screenshot({ path: path.join(output, name + '.png') });
             await page.waitForFunction(() => (window as any).closingFixture.done, undefined, {
               timeout: 5000,
             });
             observation = await page.evaluate(() => {
               const fixture = (window as any).closingFixture;
-              return { before: fixture.before, frames: fixture.frames };
+              return { before: fixture.before, midLeave: fixture.midLeave, frames: fixture.frames };
             });
             expect(observation!.before).toHaveLength(3);
             const frames = observation!.frames;
             const leaving = frames.filter((frame) => frame.rows[2]!.present);
+            // Timers and paint are both allowed to run late. Require positive evidence
+            // during the real 500ms leave; a late callback alone never passes.
+            const midLeave = [
+              observation!.midLeave,
+              ...frames.map(({ time, rows }) => ({ time, present: rows[2]!.present })),
+            ].filter(({ time }) => time >= 300 && time < 500);
+            expect(midLeave.length, 'observed the middle of the configured leave').toBeGreaterThan(
+              0
+            );
             expect(
-              leaving.some((frame) => frame.time >= 300),
+              midLeave.every(({ present }) => present),
               'the configured leave presence survives'
             ).toBe(true);
+            expect(leaving.length).toBeGreaterThan(0);
             expect(
               leaving.every(
                 (frame) =>
