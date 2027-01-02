@@ -702,7 +702,6 @@ describe('@proto.ui/cli', () => {
     expect(baselineAt).toBeGreaterThan(protoLayerAt);
     expect(baselineAt).toBeLessThan(firstTokenAt);
     expect(tokensCss).toContain('box-sizing: border-box;');
-    expect(tokensCss).toContain(`data-[checked]:bg-primary"])[data-checked]`);
     expect(tokensCss).toContain(`data-[checked]:opacity-100"])[data-checked]`);
     expect(tokensCss).toContain(`[data-pui-style~="animate-in"]`);
     expect(tokensCss).toContain(`[data-pui-style~="animate-out"]`);

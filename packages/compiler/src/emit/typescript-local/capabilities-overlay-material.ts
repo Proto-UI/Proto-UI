@@ -198,7 +198,9 @@ export function setupOverlayAndComposite(
     ];
     viewGroups.push(
       exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
-      ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
+      ...(portal.beforeAttach
+        ? portal.beforeAttach(id(root), overlayOwner, id(signal), surface)
+        : []),
       exprStmt(
         call(member(surface, 'attach'), [
           geometry,
@@ -263,7 +265,8 @@ export function setupOverlayAndComposite(
         `${unit.description.name} host binding has no composite overlay realization.`,
         [ir.id]
       );
-    const portal = portalHost();
+    const retainClosedContent = presenceCap?.policies?.content === 'retain';
+    const portal = portalHost(retainClosedContent);
     const refresh =
       ctx.overlayRefresh && ctx.overlayRefreshSetup
         ? { setup: ctx.overlayRefreshSetup, trigger: ctx.overlayRefresh }
@@ -311,6 +314,7 @@ export function setupOverlayAndComposite(
                 .filter(({ name }) => !Object.hasOwn(layoutPaths, name))
                 .map((input) => property(input.name, readBehavior(ctx, input.fn, snapshot))),
               property('shown', keepsExpr(snapshot)),
+              ...(retainClosedContent ? [property('retainClosedContent', f.createTrue())] : []),
               ...layerOptions,
               ...layoutOption(overlay),
               ...(positioningCap
@@ -330,7 +334,9 @@ export function setupOverlayAndComposite(
     );
     viewGroups.push(
       exprStmt(call(member(geometry, 'attach'), [id(root), id(signal), id('undefined')])),
-      ...(portal.beforeAttach ? portal.beforeAttach(id(root), overlayOwner, id(signal)) : []),
+      ...(portal.beforeAttach
+        ? portal.beforeAttach(id(root), overlayOwner, id(signal), surface)
+        : []),
       exprStmt(
         call(member(surface, 'attach'), [
           geometry,
@@ -368,7 +374,7 @@ export function setupOverlayAndComposite(
                             property(input.name, readBehavior(ctx, input.fn, snapshot))
                           ),
                           ...Object.entries(presenceCap.policies ?? {})
-                            .filter(([name]) => name !== 'until')
+                            .filter(([name]) => name !== 'until' && name !== 'content')
                             .map(([name, value]) => property(name, f.createStringLiteral(value))),
                         ],
                         true
@@ -385,8 +391,9 @@ export function setupOverlayAndComposite(
         : [])
     );
     body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
-    if (presence && presentInput) ctx.presenceGate = keepsExpr(rendered, effectiveOpen(rendered));
-    else ctx.overlayOpen = () => effectiveOpen(rendered);
+    if (presence && presentInput) {
+      if (!retainClosedContent) ctx.presenceGate = keepsExpr(rendered, effectiveOpen(rendered));
+    } else ctx.overlayOpen = () => effectiveOpen(rendered);
     ctx.overlayWrap = (view) => portal.wrap(view, surface);
   }
 }

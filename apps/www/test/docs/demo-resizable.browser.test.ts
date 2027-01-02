@@ -3,6 +3,8 @@ import { expect, it } from 'vitest';
 import { launchBrowser, openRoute, startServer, stopServer } from '../helpers/browser-harness';
 
 const route = '/en/ui-libraries/liquid-glass/resizable/';
+const group = 'wc-liquid-glass-resizable-root, wc-adapter-liquid-glass-resizable-root';
+const panel = 'wc-liquid-glass-resizable-panel, wc-adapter-liquid-glass-resizable-panel';
 
 it('keeps both nested separators under the pointer through a pause, reversal and release', async () => {
   const url = await startServer(route);
@@ -14,16 +16,18 @@ it('keeps both nested separators under the pointer through a pause, reversal and
     const handles = demo.locator('[role=separator][aria-valuenow]');
     await handles.first().waitFor();
     // 非整数缩放使 Chrome 分别舍入相邻边缘。总布局不变时不应中断接触。
-    await handles.first().evaluate((handle) => {
-      handle.parentElement!.style.transform = 'scale(0.9)';
-    });
+    await handles.first().evaluate((handle, selector) => {
+      const owner = handle.closest<HTMLElement>(selector) ?? handle.parentElement!;
+      owner.style.transform = 'scale(0.9)';
+    }, group);
     for (const index of [0, 1]) {
       const handle = handles.nth(index);
       await handle.scrollIntoViewIfNeeded();
       const horizontal = index === 0;
       const axis = horizontal ? 'x' : 'y';
-      const observations = await handle.evaluateHandle((element) => {
-        const root = element.parentElement!;
+      const observations = await handle.evaluateHandle((element, selector) => {
+        // The compiled WC owns sizesCommit on the public group, not on the inner separator wrapper.
+        const root = element.closest<HTMLElement>(selector) ?? element.parentElement!;
         const commits: number[][] = [];
         const captures: string[] = [];
         root.addEventListener('sizesCommit', (event) => {
@@ -38,23 +42,30 @@ it('keeps both nested separators under the pointer through a pause, reversal and
             transitions.push(event.propertyName);
         });
         return { commits, captures, transitions };
-      });
-      const start = await handle.evaluate((element, horizontal) => {
-        const box = element.getBoundingClientRect();
-        const root = element.parentElement!;
-        const extent = [...root.children].reduce((sum, child) => {
-          if (child === element) return sum;
-          const panel = child.getBoundingClientRect();
-          return sum + (horizontal ? panel.width : panel.height);
-        }, 0);
-        // 先完成初始布局，随后监听真实的 CSS 插值，避免重建装饰节点造成瞬跳。
-        return {
-          x: box.x + box.width / 2,
-          y: box.y + box.height / 2,
-          extent,
-          value: Number(element.getAttribute('aria-valuenow')),
-        };
-      }, horizontal);
+      }, group);
+      const start = await handle.evaluate(
+        (element, { horizontal, group, panel }) => {
+          const box = element.getBoundingClientRect();
+          const owner = element.closest(group);
+          const root = owner ?? element.parentElement!;
+          const siblings = owner
+            ? [...owner.querySelectorAll(panel)].filter((child) => child.closest(group) === owner)
+            : [...root.children];
+          const extent = siblings.reduce((sum, child) => {
+            if (child === element) return sum;
+            const panel = child.getBoundingClientRect();
+            return sum + (horizontal ? panel.width : panel.height);
+          }, 0);
+          // 先完成初始布局，随后监听真实的 CSS 插值，避免重建装饰节点造成瞬跳。
+          return {
+            x: box.x + box.width / 2,
+            y: box.y + box.height / 2,
+            extent,
+            value: Number(element.getAttribute('aria-valuenow')),
+          };
+        },
+        { horizontal, group, panel }
+      );
       const send = (
         type: 'mouseMoved' | 'mousePressed' | 'mouseReleased',
         distance: number,

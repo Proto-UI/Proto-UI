@@ -1,4 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asContextMenuRoot } from '@proto.ui/prototypes-base/context-menu/root/proto';
+import {
+  asContextMenuContent,
+  setupContextMenuContent,
+} from '@proto.ui/prototypes-base/context-menu/content/proto';
+import { asDropdownRoot } from '@proto.ui/prototypes-base/dropdown/root/proto';
+import {
+  asDropdownContent,
+  setupDropdownContent,
+} from '@proto.ui/prototypes-base/dropdown/content/proto';
+import { describe, expect, it, vi } from 'vitest';
 import {
   ANATOMY_GET_PROTO_CAP,
   ANATOMY_INSTANCE_TOKEN_CAP,
@@ -268,3 +280,126 @@ describe('DropdownRoot and ContextMenuRoot unmounted imperative open-state guard
     }
   });
 });
+
+it.each([
+  ['context', asContextMenuRoot, asContextMenuContent],
+  ['dropdown', asDropdownRoot, asDropdownContent],
+] as const)(
+  'lets an authored %s menu skin read its owner and content state',
+  async (name, rootHook, contentHook) => {
+    const owner = definePrototype({
+      name: `test-${name}-menu-owner-skin`,
+      setup(def) {
+        const { open, collectionCount } = rootHook();
+        def.expose.state(
+          'skinOpen',
+          def.derive('skinOpen', (read) => read.get(open))
+        );
+        def.expose.state(
+          'skinCount',
+          def.derive('skinCount', (read) => read.get(collectionCount))
+        );
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const panel = definePrototype({
+      name: `test-${name}-menu-panel-skin`,
+      setup(def) {
+        const { open } = contentHook();
+        def.expose.state(
+          'skinOpen',
+          def.derive('skinOpen', (read) => read.get(open))
+        );
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    AdaptToWebComponent(owner);
+    AdaptToWebComponent(panel);
+    type ElementWithState = HTMLElement & {
+      getExposes(): { skinOpen: { get(): boolean }; skinCount?: { get(): number } };
+    };
+    const root = document.createElement(owner.name) as ElementWithState;
+    const content = document.createElement(panel.name) as ElementWithState;
+    root.append(content);
+    document.body.append(root);
+    try {
+      for (const open of [false, true, false]) {
+        setElementProps(root, { open });
+        await vi.waitFor(() => {
+          expect(root.getExposes().skinOpen.get()).toBe(open);
+          expect(content.getExposes().skinOpen.get()).toBe(open);
+        });
+      }
+      expect(root.getExposes().skinCount?.get()).toBe(0);
+    } finally {
+      root.remove();
+    }
+  }
+);
+
+it.each([
+  ['context', asContextMenuRoot, setupContextMenuContent, 100],
+  ['dropdown', asDropdownRoot, setupDropdownContent, 0],
+] as const)(
+  'uses the authored %s panel timing while allowing an instance to override appear',
+  async (name, ownerHook, setupContent, leave) => {
+    const owner = definePrototype({
+      name: `test-${name}-timed-menu-owner`,
+      setup() {
+        ownerHook();
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const panel = definePrototype({
+      name: `test-${name}-timed-menu-panel`,
+      setup(def) {
+        const panel = setupContent(def, { enterDuration: 150, leaveDuration: leave, appear: true });
+        return (r) => r.el('div', {}, [r.get(panel.side), r.slot()]);
+      },
+    });
+    AdaptToWebComponent(owner);
+    AdaptToWebComponent(panel);
+    type Panel = HTMLElement & { getExposes(): { transitionState: { get(): string } } };
+    vi.useFakeTimers();
+    const root = document.createElement(owner.name);
+    const content = document.createElement(panel.name) as Panel;
+    const control = document.createElement(owner.name);
+    const noAppear = document.createElement(panel.name) as Panel;
+    setElementProps(root, { open: true });
+    setElementProps(control, { open: true });
+    setElementProps(noAppear, { appear: false, side: 'left' });
+    root.append(content);
+    control.append(noAppear);
+    document.body.append(root, control);
+    try {
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noAppear.getExposes().transitionState.get()).toBe('entered');
+      expect(content.textContent).toContain('bottom');
+      expect(noAppear.textContent).toContain('left');
+      setElementProps(noAppear, { appear: false, side: 'right' });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(noAppear.textContent).toContain('right');
+      expect(content.textContent).toContain('bottom');
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(149);
+      expect(content.getExposes().transitionState.get()).toBe('entering');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(content.getExposes().transitionState.get()).toBe('entered');
+      setElementProps(root, { open: false });
+      await Promise.resolve();
+      expect(content.getExposes().transitionState.get()).toBe('leaving');
+      if (leave) {
+        await vi.advanceTimersByTimeAsync(leave - 1);
+        expect(content.getExposes().transitionState.get()).toBe('leaving');
+        await vi.advanceTimersByTimeAsync(1);
+      } else {
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      expect(content.getExposes().transitionState.get()).toBe('closed');
+    } finally {
+      root.remove();
+      control.remove();
+      vi.useRealTimers();
+    }
+  }
+);

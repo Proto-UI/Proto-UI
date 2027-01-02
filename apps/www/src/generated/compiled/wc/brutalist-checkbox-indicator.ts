@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, disposed, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { readCallback, readText } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
@@ -67,7 +67,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["preferenceSource", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["preferenceSource", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -98,10 +98,20 @@ class BrutalistCheckboxIndicator extends HTMLElement {
         this.#sync?.();
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#sync?.();
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: BrutalistCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "preferenceSource"))
             this.preferenceSource = $nextProps["preferenceSource"] as WebPreferenceSource | undefined;
@@ -121,6 +131,13 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#sync?.();
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#sync?.();
             this.#invalidate?.();
         }
@@ -236,6 +253,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
         let $created = false;
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("div");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -255,6 +273,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             const $t: number[] = [];
             $t.push(0, 1, 2, 3, 4, 5);
             if (preference_reducedMotion === "no-preference")
@@ -269,6 +288,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,
                 indeterminate: indeterminate
@@ -343,6 +363,7 @@ class BrutalistCheckboxIndicator extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,

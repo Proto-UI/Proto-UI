@@ -17,13 +17,28 @@ import { createSelectAlignmentController } from './alignment-controller';
 import { createSelectContentId, requestSelectOpen, SELECT_CONTEXT, SELECT_FAMILY } from './shared';
 import type { TransitionState } from '../transition/types';
 
-function setupSelectContent(def: Definition) {
+/**
+ * Install the Base panel in a skin's defineAsHook. Its transition controller stays private to
+ * the hook; placement and timing are defaults for existing inputs, overridable per instance.
+ */
+export function setupSelectContent(
+  def: Definition,
+  defaults: {
+    position: 'popper' | 'item-aligned' | 'auto';
+    overAnchor: boolean;
+    sideOffset?: number;
+    // Explicit authoring-time content policy; defaults and unsupported targets remain unchanged.
+    content?: 'retain';
+    enterDuration: number;
+    leaveDuration: number;
+  }
+) {
   def.anatomy.claim(SELECT_FAMILY, { role: 'content' });
   const props = def.props.define({
     position: {
       type: 'enum',
       options: ['popper', 'item-aligned', 'auto'],
-      default: 'popper',
+      default: defaults.position,
       empty: 'fallback',
     },
     side: {
@@ -38,14 +53,14 @@ function setupSelectContent(def: Definition) {
       default: 'center',
       empty: 'fallback',
     },
-    sideOffset: { type: 'number', default: 4, empty: 'fallback' },
+    sideOffset: { type: 'number', default: defaults.sideOffset ?? 4, empty: 'fallback' },
     alignOffset: { type: 'number', default: 0, empty: 'fallback' },
     avoidCollisions: { type: 'boolean', default: true, empty: 'fallback' },
     collisionPadding: { type: 'number', default: 10, empty: 'fallback' },
-    overAnchor: { type: 'boolean', default: false, empty: 'fallback' },
+    overAnchor: { type: 'boolean', default: defaults.overAnchor, empty: 'fallback' },
     appear: { type: 'boolean', default: false, empty: 'fallback' },
-    enterDuration: { type: 'number', default: 0, empty: 'fallback' },
-    leaveDuration: { type: 'number', default: 0, empty: 'fallback' },
+    enterDuration: { type: 'number', default: defaults.enterDuration, empty: 'fallback' },
+    leaveDuration: { type: 'number', default: defaults.leaveDuration, empty: 'fallback' },
     interrupt: {
       type: 'enum',
       options: ['reverse', 'wait', 'immediate'],
@@ -388,6 +403,7 @@ function setupSelectContent(def: Definition) {
     mode: 'transition',
     duration,
     interrupt: props.interrupt,
+    content: defaults.content,
     onSample: sample,
   });
   def.expose.action(
@@ -508,42 +524,76 @@ function setupSelectContent(def: Definition) {
     placedBy,
     transitionState,
     isPresent,
+    // Requested input facts, not the resolved collision/alignment position.
+    position: props.position,
+    side: props.side,
+    sideOffset: props.sideOffset,
     asTransition: { configure, controls: presence.controls, owner: presence.owner },
+  };
+}
+
+function setupContentHook(def: Definition, content?: 'retain') {
+  return setupSelectContent(def, {
+    position: 'popper',
+    overAnchor: false,
+    enterDuration: 0,
+    leaveDuration: 0,
+    content,
+  });
+}
+
+function projectSelectContentHandle(
+  captured: { getState?(name: string): unknown },
+  result: ReturnType<typeof setupSelectContent>,
+  setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+) {
+  return {
+    ...result,
+    asTransition: {
+      ...result.asTransition,
+      configure(config: PresenceConfigurePatch & { appear?: boolean }) {
+        const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
+        setPropDefaults({
+          ...(typeof appear === 'boolean' ? { appear } : {}),
+          ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
+          ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
+          ...(typeof interrupt === 'string' ? { interrupt } : {}),
+        });
+        result.asTransition.configure(presentation);
+      },
+      presentationOwner: result.asTransition.owner().ref,
+      transitionState: captured.getState?.('transitionState'),
+      isPresent: captured.getState?.('isPresent'),
+    },
   };
 }
 
 export const asSelectContent = defineAsHook({
   name: 'as-select-content',
-  setup: setupSelectContent,
-  projectHandle(captured, result, setPropDefaults) {
-    return {
-      ...result,
-      asTransition: {
-        ...result.asTransition,
-        configure(config: PresenceConfigurePatch & { appear?: boolean }) {
-          const { appear, enterDuration, leaveDuration, interrupt, ...presentation } = config;
-          setPropDefaults({
-            ...(typeof appear === 'boolean' ? { appear } : {}),
-            ...(typeof enterDuration === 'number' ? { enterDuration } : {}),
-            ...(typeof leaveDuration === 'number' ? { leaveDuration } : {}),
-            ...(typeof interrupt === 'string' ? { interrupt } : {}),
-          });
-          result.asTransition.configure(presentation);
-        },
-        presentationOwner: result.asTransition.owner().ref,
-        transitionState: captured.getState?.('transitionState'),
-        isPresent: captured.getState?.('isPresent'),
-      },
-    };
-  },
+  setup: (def) => setupContentHook(def),
+  projectHandle: projectSelectContentHandle,
 });
+
+const asWebRetainedSelectContent = defineAsHook({
+  name: 'as-web-retained-select-content',
+  setup: (def) => setupContentHook(def, 'retain'),
+  projectHandle: projectSelectContentHandle,
+});
+
+function setupContentTemplate(def: Definition, asContent: typeof asSelectContent) {
+  asContent();
+  def.rule({ when: () => true, style: tw('absolute z-40') });
+  // A root without a style is the element of the host. The items stay in place on first opening.
+  return (r: import('@proto.ui/core/authoring').Renderer) => r.el('div', {}, [r.slot()]);
+}
 
 export default definePrototype({
   name: 'base-select-content',
-  setup(def) {
-    asSelectContent();
-    def.rule({ when: () => true, style: tw('absolute z-40') });
-    // A root without a style is the element of the host. The items stay in place on first opening.
-    return (r) => r.el('div', {}, [r.slot()]);
-  },
+  setup: (def) => setupContentTemplate(def, asSelectContent),
+});
+
+// Explicit four-Web entry: native backends still use the original default.
+export const webRetainedSelectContent = definePrototype({
+  name: 'base-select-content-web-retained',
+  setup: (def) => setupContentTemplate(def, asWebRetainedSelectContent),
 });

@@ -1,21 +1,13 @@
-import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
+import { defineAsHook, type AsHook, definePrototype } from '@proto.ui/core/authoring';
+import type { Prototype } from '@proto.ui/core';
 import { setupMenuRoot } from '../menu-primitives/action-menu';
 import { contextMenu } from './command';
-import type {
-  ContextMenuRootProps,
-  ContextMenuRootExposes,
-  ContextMenuRootAsHookContract,
-} from './types';
+import type { ContextMenuRootProps, ContextMenuRootExposes } from './types';
 
-export const asContextMenuRoot = defineAsHook({
+export const asContextMenuRoot: AsHook<ReturnType<typeof setupMenuRoot>> = defineAsHook({
   name: 'as-context-menu-root',
   setup: (def) => setupMenuRoot(def, contextMenu),
-}) as unknown as AsHookCaller<
-  ContextMenuRootProps,
-  ContextMenuRootExposes,
-  ContextMenuRootAsHookContract
->;
+});
 
 const contextMenuRoot = definePrototype({
   name: 'base-context-menu-root',

@@ -327,6 +327,16 @@ pub const GLASS_SHADOW_WIDE_LIGHT: f32 = 0.067;
 pub const GLASS_SHADOW_COVER_DARK: f32 = 0.163;
 /// share of the wide average added under full shadow
 pub const GLASS_SHADOW_WIDE_DARK: f32 = 0.083;
+/// linear sampling density at balanced precision
+pub const GLASS_QUALITY_BALANCED: f32 = 0.75;
+/// linear sampling density at economy precision
+pub const GLASS_QUALITY_ECONOMY: f32 = 0.5;
+/// consecutive over-budget samples before reducing precision
+pub const GLASS_QUALITY_SLOW: f32 = 3.0;
+/// consecutive low-cost samples before recovering one level
+pub const GLASS_QUALITY_FAST: f32 = 45.0;
+/// fraction of the host budget below which recovery counts
+pub const GLASS_QUALITY_HEADROOM: f32 = 0.75;
 
 /// luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation
 pub const GLASS_SMALL_TONE_LIGHT: [f32; 17] = [

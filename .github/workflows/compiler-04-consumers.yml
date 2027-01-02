@@ -18,7 +18,7 @@ concurrency:
 jobs:
   complete-consumers:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     env:
       CANDIDATE_SHA: ${{ inputs.candidate_sha }}
       DRIVER_SHA: ${{ github.workflow_sha }}
@@ -122,6 +122,9 @@ jobs:
           CARGO_BUILD_JOBS: '4'
         run: |
           node driver/scripts/ci/compiler-04-cargo.mjs build candidate "$RUNNER_TEMP/compiler-04-cargo-dependencies"
+          # Without git dependencies Cargo makes no such directory, and the failed step kept the
+          # cache from being saved.
+          mkdir -p ~/.cargo/git
           du -sh ~/.cargo/registry ~/.cargo/git "$CARGO_TARGET_DIR"
       # Saved before the tests, so a red run keeps the cache and no test output enters it.
       - name: Save third-party Cargo dependencies

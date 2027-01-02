@@ -1087,35 +1087,40 @@ function isCopyOrRefType(t: Type | undefined): boolean {
   return t.kind === 'ref' || isCopyType(t);
 }
 
-function collectValueRefs(value: unknown, idx: number): number {
-  if (!value || typeof value !== 'object') return 0;
-  if (Array.isArray(value)) {
-    let n = 0;
-    for (const v of value) n += collectValueRefs(v, idx);
-    return n;
-  }
+/** Visit exactly the helper references carried by a Rust AST value. */
+function visitValueRefs(value: unknown, visit: (idx: number) => boolean): boolean {
+  if (!value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) return value.some((v) => visitValueRefs(v, visit));
   const rec = value as Record<string, unknown>;
-  let n = 0;
   if (rec.kind === 'path' && rec.path && typeof rec.path === 'object') {
     const p = rec.path as { segments?: { name: string }[] };
-    if (p.segments && helperIndexOfPath({ segments: p.segments }) === idx) n += 1;
+    const idx = p.segments && helperIndexOfPath({ segments: p.segments });
+    if (idx !== undefined && visit(idx)) return true;
   }
-  for (const v of Object.values(rec)) n += collectValueRefs(v, idx);
-  return n;
+  return Object.values(rec).some((v) => visitValueRefs(v, visit));
 }
 
-function refsOutsideItems(items: Item[], idx: number, def: FnItem): number {
-  let n = 0;
+/** One index for the current, unchanged item tree; a successful inline invalidates it. */
+function indexValueRefs(items: Item[]): (idx: number, def: FnItem) => number {
+  const counts = new Map<number, number>();
+  // A definition's own references were excluded by identity by refsOutsideItems.
+  const inside = new Map<FnItem, number>();
   const walk = (list: Item[]): void => {
     for (const item of list) {
-      if (item === def) continue;
       if (item.kind === 'impl' || item.kind === 'trait') walk(item.items);
       else if (item.kind === 'mod' && item.items) walk(item.items);
-      else n += collectValueRefs(item, idx);
+      else {
+        const owner = item.kind === 'fn' ? helperIndexOfName(item.name) : undefined;
+        visitValueRefs(item, (idx) => {
+          counts.set(idx, (counts.get(idx) ?? 0) + 1);
+          if (item.kind === 'fn' && idx === owner) inside.set(item, (inside.get(item) ?? 0) + 1);
+          return false;
+        });
+      }
     }
   };
   walk(items);
-  return n;
+  return (idx, def) => (counts.get(idx) ?? 0) - (inside.get(def) ?? 0);
 }
 
 function hasEarlyExit(e: Expr): boolean {
@@ -1128,22 +1133,36 @@ function hasEarlyExit(e: Expr): boolean {
   return found;
 }
 
-function findHelperCallSites(
+type HelperCallSites = { calls: CallExpr[]; other: boolean };
+
+/** Record the call and non-call uses of every helper in the unchanged tree. */
+function indexHelperCallSites(
   items: Item[],
-  idx: number,
-  def: FnItem
-): { calls: CallExpr[]; other: boolean } {
-  const calls: CallExpr[] = [];
-  let other = false;
+  helpers: ReadonlyMap<number, FnItem>
+): ReadonlyMap<number, HelperCallSites> {
+  const sites = new Map<number, HelperCallSites>();
+  const excluded = new Set<number>();
+  const record = (idx: number | undefined): HelperCallSites | undefined => {
+    if (idx === undefined || excluded.has(idx) || !helpers.has(idx)) return undefined;
+    let site = sites.get(idx);
+    if (!site) sites.set(idx, (site = { calls: [], other: false }));
+    return site;
+  };
   const visitExpr = (e: Expr, eligible: boolean): void => {
-    if (e.kind === 'call' && e.fn.kind === 'path' && helperIndexOfPath(e.fn.path) === idx) {
-      if (!eligible) other = true;
-      calls.push(e);
-      for (const a of e.args) visitExpr(a, eligible);
+    const helper = isHelperCall(e);
+    if (helper) {
+      const site = record(helper.index);
+      if (site) {
+        if (!eligible) site.other = true;
+        site.calls.push(helper.call);
+      }
+      // A helper call's path is a call site for that helper, not a separate non-call use.
+      for (const a of helper.call.args) visitExpr(a, eligible);
       return;
     }
-    if (e.kind === 'path' && helperIndexOfPath(e.path) === idx) {
-      other = true;
+    if (e.kind === 'path') {
+      const site = record(helperIndexOfPath(e.path));
+      if (site) site.other = true;
       return;
     }
     // A helper in a match scrutinee can carry an if-expression that rustfmt
@@ -1173,17 +1192,23 @@ function findHelperCallSites(
   };
   const walkItems = (list: Item[]): void => {
     for (const item of list) {
-      if (item === def) continue;
+      const idx = item.kind === 'fn' ? helperIndexOfName(item.name) : undefined;
+      // Skip a definition's subtree only for that exact helper, not for other helpers
+      // referenced from it. Preserve the exclusion through any nested items.
+      const own = idx !== undefined && helpers.get(idx) === item ? idx : undefined;
+      const newlyExcluded = own !== undefined && !excluded.has(own);
+      if (newlyExcluded) excluded.add(own);
       if (item.kind === 'fn' && item.body) {
-        const eligible = item.name !== 'projection' && helperIndexOfName(item.name) === undefined;
+        const eligible = item.name !== 'projection' && idx === undefined;
         visitBlock(item.body, eligible);
       } else if (item.kind === 'const' || item.kind === 'static') visitExpr(item.value, false);
       else if (item.kind === 'impl' || item.kind === 'trait') walkItems(item.items);
       else if (item.kind === 'mod' && item.items) walkItems(item.items);
+      if (newlyExcluded) excluded.delete(own);
     }
   };
   walkItems(items);
-  return { calls, other };
+  return sites;
 }
 
 function substituteHelperParams(body: Expr, args: ReadonlyMap<string, Expr>): Expr {
@@ -1220,11 +1245,13 @@ function inlineSingleUseHelpers(items: Item[]): Item[] {
   let current = items;
   for (let guard = 0; guard < 128; guard++) {
     const helpers = findPureHelpers(current);
+    let references: ReturnType<typeof indexValueRefs> | undefined;
+    let callSites: ReadonlyMap<number, HelperCallSites> | undefined;
     let changed = false;
     for (const [idx, def] of helpers) {
       if (def.generics?.length || !def.body || def.body.stmts.length !== 0 || !def.body.tail)
         continue;
-      if (collectValueRefs(def.body, idx) > 0 || hasEarlyExit(def.body.tail)) continue;
+      if (visitValueRefs(def.body, (ref) => ref === idx) || hasEarlyExit(def.body.tail)) continue;
       const params: string[] = [];
       let ok = true;
       for (const p of def.params) {
@@ -1240,10 +1267,10 @@ function inlineSingleUseHelpers(items: Item[]): Item[] {
         params.push(name);
       }
       if (!ok) continue;
-      const total = refsOutsideItems(current, idx, def);
+      const total = (references ??= indexValueRefs(current))(idx, def);
       if (total !== 1) continue;
-      const sites = findHelperCallSites(current, idx, def);
-      if (sites.other || sites.calls.length !== 1) continue;
+      const sites = (callSites ??= indexHelperCallSites(current, helpers)).get(idx);
+      if (!sites || sites.other || sites.calls.length !== 1) continue;
       const call = sites.calls[0]!;
       if (call.args.length !== params.length || !call.args.every(isPureValueExpr)) continue;
       const map = new Map<string, Expr>();

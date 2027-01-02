@@ -1,61 +1,49 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import type { ShadcnStyleId } from '../style-scope';
-import {
-  asSliderValuesIndicator,
-  type SliderValuesPartExposes,
-} from '@proto.ui/prototypes-base/slider';
-import {
-  setupSliderValuesStyle,
-  VALUES_RANGE,
-  type ShadcnSliderValuesPartProps,
-} from './values-visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesIndicator } from '@proto.ui/prototypes-base/slider/values-indicator/proto';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { setupSliderValuesStyle, VALUES_RANGE } from './values-visual';
 
-export default definePrototype<ShadcnSliderValuesPartProps, SliderValuesPartExposes>({
+export default definePrototype({
   name: 'shadcn-slider-values-indicator',
   setup(def) {
-    const inherited = asSliderValuesIndicator();
-    const state = inherited.stateHandles!;
+    const state = asSliderValuesIndicator();
     const style = setupSliderValuesStyle(def);
-    def.feedback.style.use(
-      tw('pointer-events-none absolute -translate-y-1/2 bg-primary select-none')
-    );
     def.rule({
-      when: (w) => w.state(state.orientation).eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('top-1/2')),
+      when: () => true,
+      style: tw('pointer-events-none absolute -translate-y-1/2 bg-primary select-none'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.direction).eq('ltr'), w.state(state.orientation).eq('horizontal')),
-      intent: (i) => i.feedback.style.use(tw('left-[calc(var(--pui-start-percentage)*1%)]')),
+      when: (read) => read.get(state.orientation) === 'horizontal',
+      style: tw('top-1/2'),
     });
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) =>
-        i.feedback.style.use(
-          tw(
-            'left-1/2 top-auto bottom-[calc(var(--pui-start-percentage)*1%)] -translate-x-1/2 translate-y-0'
-          )
-        ),
+      when: (read) =>
+        read.get(state.direction) === 'ltr' && read.get(state.orientation) === 'horizontal',
+      style: tw('left-[calc(var(--pui-start-percentage)*1%)]'),
     });
-    for (const [id, recipe] of Object.entries(VALUES_RANGE) as [
-      ShadcnStyleId,
-      (typeof VALUES_RANGE)[ShadcnStyleId],
-    ][]) {
+    def.rule({
+      when: (read) => read.get(state.orientation) === 'vertical',
+      style: tw(
+        'left-1/2 top-auto bottom-[calc(var(--pui-start-percentage)*1%)] -translate-x-1/2 translate-y-0'
+      ),
+    });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      const recipe = VALUES_RANGE[profile];
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.state(state.orientation).eq('horizontal')),
-        intent: (i) => i.feedback.style.use(recipe.horizontal),
+        when: (read) => read.get(style) === profile && read.get(state.orientation) === 'horizontal',
+        style: recipe.horizontal,
       });
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.state(state.orientation).eq('vertical')),
-        intent: (i) => i.feedback.style.use(recipe.vertical),
+        when: (read) => read.get(style) === profile && read.get(state.orientation) === 'vertical',
+        style: recipe.vertical,
       });
     }
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.direction).eq('rtl'), w.state(state.orientation).eq('horizontal')),
-      intent: (i) =>
-        i.feedback.style.use(tw('left-auto right-[calc(var(--pui-start-percentage)*1%)]')),
+      when: (read) =>
+        read.get(state.direction) === 'rtl' && read.get(state.orientation) === 'horizontal',
+      style: tw('left-auto right-[calc(var(--pui-start-percentage)*1%)]'),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

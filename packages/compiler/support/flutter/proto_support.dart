@@ -632,6 +632,26 @@ void protoRequest<P extends Object, T>(
   });
 }
 
+/// Whether a retained overlay presents its logical descendants in the native view.
+final class ProtoViewVisibility extends InheritedWidget {
+  const ProtoViewVisibility({
+    super.key,
+    required this.visible,
+    required super.child,
+  });
+  final bool visible;
+
+  static bool of(BuildContext context, {bool listen = false}) =>
+      (listen
+          ? context.dependOnInheritedWidgetOfExactType<ProtoViewVisibility>()
+          : context.getInheritedWidgetOfExactType<ProtoViewVisibility>())
+          ?.visible ??
+      true;
+
+  @override
+  bool updateShouldNotify(ProtoViewVisibility old) => old.visible != visible;
+}
+
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
   static int _families = 0;
@@ -661,50 +681,63 @@ final class ProtoParts<T extends Object> {
     return _partIdentity(part);
   }
 
+  bool get _building => _members.values.any(
+    (member) => (member.at as Element).owner?.debugBuilding ?? false,
+  );
+  static const _wholeTreeRequired =
+      'Related parts were read during a build, before the tree is whole. '
+      'Read them from an event, or after the frame.';
+
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
   /// building has moved the widgets, and not yet the elements.
   List<T> get ordered {
-    assert(
-      !_members.values.any(
-        (member) => (member.at as Element).owner?.debugBuilding ?? false,
-      ),
-      'Related parts were read during a build, before the tree is whole. '
-      'Read them from an event, or after the frame.',
-    );
+    assert(!_building, _wholeTreeRequired);
     if (_members.length < 2) return _members.keys.toList();
-    final parts = <Element, T>{};
-    // The elements above the parts, each with its children on the way to one.
-    final below = <Element, Set<Element>>{};
-    late Element top;
-    for (final MapEntry(key: part, value: member) in _members.entries) {
-      var child = member.at as Element;
-      parts[child] = part;
-      var joined = false;
-      child.visitAncestorElements((element) {
-        final known = below[element];
-        if (known == null) {
-          below[element] = {child};
-        } else {
-          known.add(child);
-        }
-        child = element;
-        return !(joined = known != null);
-      });
-      if (!joined) top = child;
-    }
-    final order = <T>[];
-    void visit(Element element) {
-      if (parts[element] case final part?) order.add(part);
-      final next = below[element];
-      if (next == null) return;
-      if (next.length == 1) return visit(next.single);
-      element.visitChildren((child) {
-        if (next.contains(child)) visit(child);
-      });
-    }
+    return _orderedPartValues(
+      _members.entries.map(
+        (entry) => (at: entry.value.at as Element, value: entry.key),
+      ),
+    );
+  }
 
-    visit(top);
-    return order;
+  /// The union of two distinct roles of the same family, in the current
+  /// Element tree order. Project each nominal role only after the order is
+  /// known: combining their separate ordered lists would lose interleaving.
+  /// Both roles keep their existing membership; this builds no second owner.
+  List<R> orderedTogether<U extends Object, R extends Object>(
+    ProtoParts<U> other,
+    R Function(T) primary,
+    R Function(U) additional,
+  ) {
+    if (identical(this, other)) {
+      throw ArgumentError('Expected distinct anatomy roles.');
+    }
+    assert(!_building && !other._building, _wholeTreeRequired);
+    final Iterable<({Element at, R Function() value})> entries = _members.entries
+        .map(
+          (entry) => (
+            at: entry.value.at as Element,
+            value: () => primary(entry.key),
+          ),
+        )
+        .followedBy(
+          other._members.entries.map(
+            (entry) => (
+              at: entry.value.at as Element,
+              value: () => additional(entry.key),
+            ),
+          ),
+        );
+    if (_members.length + other._members.length < 2) {
+      return [for (final entry in entries) entry.value()];
+    }
+    return [
+      for (final project in _orderedPartValues<R Function()>(
+        entries,
+        distinct: true,
+      ))
+        project(),
+    ];
   }
 
   /// The parts below [ancestor], a part of any role, in tree order.
@@ -750,12 +783,56 @@ final class ProtoParts<T extends Object> {
     scheduleMicrotask(() => _keys = null);
     final keys = <String, int>{};
     for (final member in _members.values) {
+      if (!ProtoViewVisibility.of(member.at)) continue;
       if (member.key?.call() case final key?) {
         keys[key] = (keys[key] ?? 0) + 1;
       }
     }
     return _keys = keys;
   }
+}
+
+/// Order entries by the actual Element tree, not the order of role joins.
+List<T> _orderedPartValues<T extends Object>(
+  Iterable<({Element at, T value})> members, {
+  bool distinct = false,
+}) {
+  final parts = <Element, T>{};
+  // The elements above the parts, each with its children on the way to one.
+  final below = <Element, Set<Element>>{};
+  late Element top;
+  for (final member in members) {
+    var child = member.at;
+    if (distinct && parts.containsKey(child)) {
+      throw StateError('Distinct anatomy parts must have distinct Elements.');
+    }
+    parts[child] = member.value;
+    var joined = false;
+    child.visitAncestorElements((element) {
+      final known = below[element];
+      if (known == null) {
+        below[element] = {child};
+      } else {
+        known.add(child);
+      }
+      child = element;
+      return !(joined = known != null);
+    });
+    if (!joined) top = child;
+  }
+  final order = <T>[];
+  void visit(Element element) {
+    if (parts[element] case final part?) order.add(part);
+    final next = below[element];
+    if (next == null) return;
+    if (next.length == 1) return visit(next.single);
+    element.visitChildren((child) {
+      if (next.contains(child)) visit(child);
+    });
+  }
+
+  visit(top);
+  return order;
 }
 
 /// Provides one root's parts to the components below it.
@@ -860,6 +937,7 @@ class TokenTheme extends InheritedWidget {
     super.key,
     required this.style,
     this.surface,
+    this.ownedDecoration,
     required super.child,
   }) : animated = null;
 
@@ -869,11 +947,17 @@ class TokenTheme extends InheritedWidget {
     super.key,
     required this.animated,
     this.surface,
+    this.ownedDecoration,
     required super.child,
   }) : style = null;
 
   final Widget Function(List<String> tokens, Widget child)? style;
   final TokenSurface? Function(List<String> tokens)? surface;
+
+  /// Resolves the native placement of an authored absolute decorative leaf.
+  /// The child is styled independently of its owner. Return a Positioned
+  /// widget under the generated Stack; the runtime makes its entire child inert.
+  final Positioned Function(List<String> tokens, Widget child)? ownedDecoration;
   final Widget Function(
     List<String> tokens,
     TokenTransition transition,
@@ -890,7 +974,10 @@ class TokenTheme extends InheritedWidget {
 
   @override
   bool updateShouldNotify(TokenTheme old) =>
-      style != old.style || animated != old.animated || surface != old.surface;
+      style != old.style ||
+      animated != old.animated ||
+      surface != old.surface ||
+      ownedDecoration != old.ownedDecoration;
 }
 
 /// The tokens of a part whose fill gives way to glass: those for its place and size, which lie around
@@ -909,6 +996,45 @@ class ProtoPlacedTokens {
   static final _placing = RegExp(
     '${_places.pattern}|^(transition|duration|delay|ease)(-|\$)',
   );
+}
+
+/// Stable empty paint leaf. The absolute layer uses no space in its owning
+/// Stack and neither a theme widget nor its paint may claim focus, semantics
+/// or a pointer event from the real control.
+class ProtoOwnedDecoration extends StatelessWidget {
+  const ProtoOwnedDecoration({super.key, required this.tokens});
+
+  final List<String> tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = TokenTheme.maybeOf(context);
+    final placed = ProtoPlacedTokens(tokens);
+    final child = TokenStyle(
+      tokens: placed.look,
+      child: const SizedBox.shrink(),
+    );
+    final resolver = theme?.ownedDecoration;
+    if (theme != null && resolver == null) {
+      throw FlutterError(
+        'TokenTheme.ownedDecoration must resolve the native geometry of an absolute decorative leaf.',
+      );
+    }
+    final position = resolver?.call(placed.place, child) ??
+        Positioned.fill(child: child);
+    return Positioned(
+      key: position.key,
+      left: position.left,
+      top: position.top,
+      right: position.right,
+      bottom: position.bottom,
+      width: position.width,
+      height: position.height,
+      child: IgnorePointer(
+        child: ExcludeSemantics(child: ExcludeFocus(child: position.child)),
+      ),
+    );
+  }
 }
 
 class TokenStyle extends StatelessWidget {
@@ -3136,12 +3262,13 @@ final class ProtoGeometry extends SingleChildRenderObjectWidget {
   final void Function(ProtoGeometrySample sample)? onSample;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _GeometryBox().._publish(this);
+  RenderObject createRenderObject(BuildContext context) => _GeometryBox()
+    .._publish(this, ProtoViewVisibility.of(context, listen: true));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _GeometryBox)._publish(this);
+      (renderObject as _GeometryBox)
+          ._publish(this, ProtoViewVisibility.of(context, listen: true));
 }
 
 final class _GeometryBox extends RenderProxyBox {
@@ -3149,12 +3276,15 @@ final class _GeometryBox extends RenderProxyBox {
   double _generation = 0, _committed = -1;
   double? _queued;
   final _pending = <double>[];
-  bool _waits = false;
+  bool _waits = false, _visible = true;
 
   /// What the last answered request got.
-  ({double revision, double requested, Size size})? _last;
+  ({double revision, double requested, Size size, bool visible})? _last;
 
-  void _publish(ProtoGeometry view) {
+  Size get _visibleSize => _visible ? size : Size.zero;
+
+  void _publish(ProtoGeometry view, bool visible) {
+    _visible = visible;
     for (final value in [view.revision, view.request]) {
       if (!(value >= 0 && value <= 9007199254740991 && value % 1 == 0)) {
         throw RangeError('Invalid view revision');
@@ -3186,7 +3316,10 @@ final class _GeometryBox extends RenderProxyBox {
   @override
   void performLayout() {
     super.performLayout();
-    if (_last case final last? when last.size != size) _measureLater();
+    if (_last case final last?
+        when last.size != _visibleSize || last.visible != _visible) {
+      _measureLater();
+    }
   }
 
   void _measureLater() {
@@ -3201,7 +3334,8 @@ final class _GeometryBox extends RenderProxyBox {
   }
 
   void _measure() {
-    final view = _view, generation = _generation, size = this.size;
+    final view = _view, generation = _generation, size = _visibleSize;
+    final visible = _visible;
     if (view.revision < _committed) return;
     final revision = _committed = view.revision;
     final ready = [
@@ -3210,21 +3344,25 @@ final class _GeometryBox extends RenderProxyBox {
     ];
     _pending.removeWhere((request) => request <= revision);
     if (_last case final last?
-        when ready.isEmpty && last.revision == revision && last.size != size) {
+        when ready.isEmpty &&
+            last.revision == revision &&
+            (last.size != size || last.visible != visible)) {
       ready.add(last.requested);
     }
     for (final requested in ready) {
       // An answer may have taken the view away.
       if (generation != _generation) return;
       final late = view.exact && requested != revision;
-      if (!late) _last = (revision: revision, requested: requested, size: size);
+      if (!late) {
+        _last = (revision: revision, requested: requested, size: size, visible: visible);
+      }
       view.onSample?.call(
         ProtoGeometrySample(
           generation: generation,
           revision: revision,
           requested: requested,
           status: late ? 'superseded' : 'acknowledged',
-          measurable: !late,
+          measurable: !late && visible,
           width: late ? 0 : size.width,
           height: late ? 0 : size.height,
         ),

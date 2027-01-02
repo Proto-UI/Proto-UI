@@ -327,6 +327,16 @@ export const LIQUID_GLASS_OPTICS = {
   shadowCoverDark: 0.163,
   /** share of the wide average added under full shadow */
   shadowWideDark: 0.083,
+  /** linear sampling density at balanced precision */
+  qualityBalanced: 0.75,
+  /** linear sampling density at economy precision */
+  qualityEconomy: 0.5,
+  /** consecutive over-budget samples before reducing precision */
+  qualitySlow: 3,
+  /** consecutive low-cost samples before recovering one level */
+  qualityFast: 45,
+  /** fraction of the host budget below which recovery counts */
+  qualityHeadroom: 0.75,
   /** luma of small light glass for an average luma of 0, 1/16, ... 1; below turn-light only by extrapolation */
   smallToneLight: [
     0.651, 0.651, 0.6588, 0.6667, 0.6784, 0.7137, 0.7373, 0.7647, 0.8, 0.8431, 0.8745, 0.898,
@@ -336,6 +346,15 @@ export const LIQUID_GLASS_OPTICS = {
   smallToneDark: [
     0.0745, 0.0902, 0.1098, 0.1333, 0.1608, 0.2157, 0.2706, 0.3176, 0.3451, 0.3647, 0.3804, 0.3843,
     0.4, 0.4157, 0.4275, 0.4353, 0.4392,
+  ],
+  /** One axis of the centre-colour Gaussian, from zero to three sigma. */
+  centreWeights: [
+    1, 0.9922179382602435, 0.9692332344763441, 0.9321024923595276, 0.8824969025845955,
+    0.8225775623986646, 0.7548396019890073, 0.6819407511903481, 0.6065306597126334,
+    0.5310959910353452, 0.45783336177161427, 0.3885581275123641, 0.32465246735834974,
+    0.26705183522634335, 0.21626516682988728, 0.17242162389375282, 0.1353352832366127,
+    0.10457900128900145, 0.07955950871822769, 0.059587318761986086, 0.04393693362340742,
+    0.0318947933621571, 0.022794180883612347, 0.01603770927535055, 0.011108996538242306,
   ],
 } as const;
 

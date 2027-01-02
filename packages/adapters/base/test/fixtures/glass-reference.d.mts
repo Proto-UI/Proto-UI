@@ -13,7 +13,7 @@ export type ReferenceImage = Readonly<{
 }>;
 type Difference = Readonly<{ rms: number; most: number }>;
 export function blur(scene: ReferenceScene, sigma: number): Float32Array;
-export function reference(input: {
+type ReferenceInput = {
   scene: ReferenceScene;
   x: number;
   y: number;
@@ -26,7 +26,11 @@ export function reference(input: {
   variant: 'regular' | 'clear' | 'frosted' | 'lens';
   view?: readonly [number, number];
   tint?: readonly [number, number, number];
-}): ReferenceImage;
+};
+export function reference(input: ReferenceInput): ReferenceImage;
+export function referenceForScene(
+  scene: ReferenceScene
+): (frame: Omit<ReferenceInput, 'scene'>) => ReferenceImage;
 export function difference(
   image: ArrayLike<number>,
   reference: Pick<ReferenceImage, 'colours' | 'depths'>

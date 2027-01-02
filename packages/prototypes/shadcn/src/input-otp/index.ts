@@ -1,15 +1,42 @@
 import type { Prototype } from '@proto.ui/core';
-import type { InputOtpSeparatorExposes } from '@proto.ui/prototypes-base/input-otp';
+import type {
+  InputOtpControlExposes,
+  InputOtpInputExposes,
+  InputOtpRootExposes,
+  InputOtpSeparatorExposes,
+  InputOtpSlotExposes,
+} from '@proto.ui/prototypes-base/input-otp';
+import inputOtpControlProto from './control.proto';
+import inputOtpInputProto from './input.proto';
+import inputOtpRootProto from './root.proto';
+import inputOtpSlotProto from './slot.proto';
 import inputOtpSeparatorProto from './separator.proto';
-import type { ShadcnInputOtpSeparatorProps } from './types';
+import type {
+  ShadcnInputOtpInputProps,
+  ShadcnInputOtpRootProps,
+  ShadcnInputOtpSeparatorProps,
+  ShadcnInputOtpSlotProps,
+} from './types';
 
-export { default as inputOtpRoot } from './root.proto';
-export { default as inputOtpInput } from './input.proto';
-export { default as inputOtpSlot } from './slot.proto';
+export const inputOtpRoot = inputOtpRootProto as unknown as Prototype<
+  ShadcnInputOtpRootProps,
+  InputOtpRootExposes
+>;
+export const inputOtpInput = inputOtpInputProto as unknown as Prototype<
+  ShadcnInputOtpInputProps,
+  InputOtpInputExposes
+>;
+export const inputOtpSlot = inputOtpSlotProto as unknown as Prototype<
+  ShadcnInputOtpSlotProps,
+  InputOtpSlotExposes
+>;
+export const inputOtpControl = inputOtpControlProto as unknown as Prototype<
+  ShadcnInputOtpInputProps,
+  InputOtpControlExposes
+>;
 export const inputOtpSeparator: Prototype<ShadcnInputOtpSeparatorProps, InputOtpSeparatorExposes> =
   inputOtpSeparatorProto as Prototype<ShadcnInputOtpSeparatorProps, InputOtpSeparatorExposes>;
 export type * from '@proto.ui/prototypes-base/input-otp';
-export { default as inputOtpControl } from './control.proto';
 export type {
   ShadcnInputOtpRootProps,
   ShadcnInputOtpInputProps,

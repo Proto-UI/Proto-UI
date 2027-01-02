@@ -489,3 +489,18 @@ const glassShadowCoverDark = 0.163;
 
 /// share of the wide average added under full shadow
 const glassShadowWideDark = 0.083;
+
+/// linear sampling density at balanced precision
+const glassQualityBalanced = 0.75;
+
+/// linear sampling density at economy precision
+const glassQualityEconomy = 0.5;
+
+/// consecutive over-budget samples before reducing precision
+const glassQualitySlow = 3.0;
+
+/// consecutive low-cost samples before recovering one level
+const glassQualityFast = 45.0;
+
+/// fraction of the host budget below which recovery counts
+const glassQualityHeadroom = 0.75;

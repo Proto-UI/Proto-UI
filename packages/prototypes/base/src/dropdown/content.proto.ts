@@ -1,23 +1,29 @@
-import { defineAsHook, definePrototype, tw } from '@proto.ui/core/authoring';
-import type { AsHookCaller, Prototype } from '@proto.ui/core';
-import { setupMenuContent } from '../menu-primitives/menu-content';
+import type { OverlayTiming } from '../behaviors/overlay-presence';
+import {
+  defineAsHook,
+  type AsHook,
+  type Definition,
+  definePrototype,
+  tw,
+} from '@proto.ui/core/authoring';
+import type { Prototype } from '@proto.ui/core';
+import { setupMenuContent, type MenuPanelDefaults } from '../menu-primitives/menu-content';
 import { dropdownMenu } from './command';
-import type {
-  DropdownContentProps,
-  DropdownContentExposes,
-  DropdownContentAsHookContract,
-  DropdownContentHandles,
-} from './types';
+import type { DropdownContentProps, DropdownContentExposes } from './types';
 
-export const asDropdownContent = defineAsHook({
+/** A skin chooses defaults for the same panel's presence and positioning. */
+export function setupDropdownContent(
+  def: Definition,
+  timing: OverlayTiming,
+  defaults?: MenuPanelDefaults
+) {
+  return setupMenuContent(def, dropdownMenu, timing, defaults);
+}
+
+export const asDropdownContent: AsHook<ReturnType<typeof setupMenuContent>> = defineAsHook({
   name: 'as-dropdown-content',
   setup: (def) => setupMenuContent(def, dropdownMenu),
-}) as unknown as AsHookCaller<
-  DropdownContentProps,
-  DropdownContentExposes,
-  DropdownContentAsHookContract,
-  DropdownContentHandles
->;
+});
 
 const dropdownContent = definePrototype({
   name: 'base-dropdown-content',

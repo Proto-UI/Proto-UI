@@ -117,6 +117,9 @@ function shadcnStyleSelection(styleProfile_2: string, shadcn_style_scope_04: Dat
     }
     return "new-york-v4";
 }
+function checkboxPaleRing(styleProfile_2: string, shadcn_style_scope_04: Data8): boolean {
+    return shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "mira" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "sera" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "luma" || shadcnStyleSelection(styleProfile_2, shadcn_style_scope_04) === "rhea";
+}
 export interface ShadcnCheckboxRootProjection {
     readonly checked: boolean;
     readonly disabled: boolean;
@@ -132,7 +135,7 @@ export interface ShadcnCheckboxRootHandle extends ShadcnCheckboxRootProjection {
     resetValue(): ActionDispatch<boolean>;
     focusSelf(options?: FocusRequestOptions): void;
 }
-const $tokens = ["shrink-0", "outline-none", "select-none", "flex", "size-4.5", "items-center", "justify-center", "rounded-none", "border", "border-input", "bg-transparent", "transition-shadow", "size-4", "rounded-[5px]", "border-transparent", "bg-input/90", "rounded-[4px]", "transition-colors", "rounded-[6px]", "shadow-xs", "bg-input/50", "border-input/50", "bg-input/30", "bg-primary", "text-primary-foreground", "border-primary", "border-ring", "ring-ring/30", "ring-3", "ring-2", "ring-ring/50", "ring-1", "ring-[3px]", "cursor-not-allowed", "opacity-50"];
+const $tokens = ["shrink-0", "outline-none", "select-none", "flex", "size-4.5", "items-center", "justify-center", "rounded-none", "border", "border-input", "bg-transparent", "transition-shadow", "size-4", "rounded-[5px]", "border-transparent", "bg-input/90", "rounded-[4px]", "transition-colors", "rounded-[6px]", "shadow-xs", "bg-input/50", "border-input/50", "bg-input/30", "bg-primary", "text-primary-foreground", "border-primary", "border-ring", "ring-3", "ring-2", "ring-1", "ring-[3px]", "ring-ring/50", "ring-ring/30", "cursor-not-allowed", "opacity-50"];
 const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 7, 9, 10, 7, 11, 7, 13, 10, 9, 10, 10, 14, 9, 9, 15, 16, 17, 18, 19, 20, 21, 22];
 type ShadcnCheckboxRootView = {
     readonly root: HTMLElement;
@@ -923,15 +926,19 @@ class ShadcnCheckboxRoot extends HTMLElement {
                 $t.push(23, 24, 25);
             if (focusVisible) {
                 if ($s === "new-york-v4" || $s === "vega" || $s === "nova")
-                    $t.push(26, 30, 28);
+                    $t.push(26, 27);
                 else if ($s === "maia")
-                    $t.push(26, 30, 32);
+                    $t.push(26, 30);
                 else if ($s === "lyra")
-                    $t.push(26, 30, 31);
+                    $t.push(26, 29);
                 else if ($s === "mira" || $s === "sera")
-                    $t.push(26, 27, 29);
+                    $t.push(26, 28);
                 else if ($s === "luma" || $s === "rhea")
-                    $t.push(26, 27, 28);
+                    $t.push(26, 27);
+                if (checkboxPaleRing($renderInputs.styleProfile, $ctx()))
+                    $t.push(32);
+                else
+                    $t.push(31);
             }
             if (disabled)
                 $t.push(33, 34);

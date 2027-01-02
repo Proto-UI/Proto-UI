@@ -185,7 +185,7 @@ export function setupSearchRoot(def: Definition, env: SearchFamilyEnv) {
   const visibleItems = (run: ActionContext, items: SearchItem[], span = resolveSpan(run)) => {
     if (!span.active) return [];
     const q = fold(span.query.trim());
-    if (!run.get(props.filter) || !q) return items;
+    if (!run.get(props.filter) || q === '') return items;
     return items.filter((item) =>
       fold(
         isAutocomplete

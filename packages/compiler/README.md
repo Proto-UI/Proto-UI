@@ -50,6 +50,26 @@ if (result.status === 'produced') {
 
 `createProtoProgram` resolves the nearest `tsconfig.json`, imports, reexports and project `paths`. Supply `currentDirectory`, `project` or `sourceOverrides` when needed. The controlled `@proto.ui/core/authoring` prelude is selected only when a project mapping does not already match. An unresolved explicit mapping remains an error in the source closure.
 
+## Compile checked IR in a browser
+
+`@proto.ui/compiler/browser` accepts a `ComponentIR` produced by the source compiler and runs the same checked middle end and native target printers in a browser. Its entry and selected printer load on demand; importing the entry does not load the six printers. It requires no Node filesystem, path, VM or crypto polyfill.
+
+```ts
+import type { ComponentIR, ProtoTarget } from '@proto.ui/compiler/browser';
+
+async function compilePreview(component: ComponentIR, target: ProtoTarget) {
+  const { compileComponent } = await import('@proto.ui/compiler/browser');
+  const { code, warnings } = await compileComponent({ component, target });
+  return { code, warnings };
+}
+```
+
+The request's optional `options` accepts an extern binding document, `minimumReact`, `trustedHostTypes`, shared declarations and shared pure functions. The result retains accepted host limitations in `warnings`; invalid IR and unsupported operations throw the same located `ComponentIRDiagnostic` as native compilation. Display warnings alongside the generated code.
+
+For a family of sibling components, use `compileComponents({ inputs, target })`. Each input supplies its checked `component` and the optional declaration map from the same source-compilation batch. Declaration filenames are canonical source identities, not browser filesystem paths. The result contains the parts and the shared declaration and pure-function modules. Module names use SHA-256 in a secure browser context. An inconsistent shared declaration is a diagnostic rather than an arbitrary choice of one component's definition.
+
+This entry emits native source for React, Vue 3, Vue 2, Web Components, GPUI and Flutter. It does not execute generated Rust or Dart, or evaluate TypeScript author modules. Source-to-IR production still uses the Node frontend and its bounded setup realm. [The browser regression](test/browser.node-test.mjs) builds a browser bundle, checks lazy target requests and compares all six outputs with the Node path in Chromium without Node globals.
+
 ## Persistent compile cache
 
 `compile` accepts `--cache-dir <dir>` (or `PROTO_COMPILER_CACHE_DIR`); `--cache-dir` wins when both are set. The cache is opt-in so temporary-directory tests and one-off compilations do not create state. A warm invocation validates the recorded observations and writes the cached output without constructing a TypeScript Program, importing the producer/emitter or loading `typescript`.
@@ -220,7 +240,7 @@ Static `COMPILER_STATUS.frontend` remains `partial` with `analysisComplete: fals
 
 `sourceClosure.digest` binds source bytes, dependency resolution and configuration probes. `analysisConfigurationHash` also includes selected analysis configuration. These identities help compare input snapshots; they do not replace behavioral conformance evidence.
 
-The `compile` exit codes are 0 for successful emission, 1 for invalid source/IR or a compilation error, 2 for unavailable source/target support or an unbound extern, and 64 for invalid invocation. The package root and `/browser` expose lightweight `COMPILER_STATUS` metadata, not a browser compiler service.
+The `compile` exit codes are 0 for successful emission, 1 for invalid source/IR or a compilation error, 2 for unavailable source/target support or an unbound extern, and 64 for invalid invocation. The package root and `/browser` expose `COMPILER_STATUS` metadata. The [browser entry](#compile-checked-ir-in-a-browser) also compiles checked IR.
 
 ## Verification
 
@@ -238,3 +258,7 @@ node --test packages/compiler/test/slim-budget.node-test.mjs
 The established consumer suites cover source-to-host execution and require their actual browser/native environments. `PUI_CHROMIUM_EXECUTABLE` selects Chromium; `PUI_FLUTTER` enables optional Flutter SDK checks. A skipped SDK test is not native acceptance.
 
 The source inventory reports bytes and file count without ceilings. Compiler source follows normal formatting. Generated artifact size and runtime costs need equivalent handwritten host baselines; they are separate from the number of characters in compiler source.
+
+### Live glass
+
+[Host precision and automatic tuning](../../internal/models/liquid-glass/sampling.md) apply after the host accepts a material. The same compiled part runs at each precision. Native hosts use `glass::Performance` on GPUI or `ProtoGlassPerformance` on Flutter. The Web preview and its native frames share the precision and tuning controls. Leave tuning disabled for pixel comparisons.

@@ -102,6 +102,16 @@ export function bindSurfaceClass(state: WcHostState): ts.Expression {
     optional: true,
     type: f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
   });
+  state.callerSurfaceStyle = registerInput(state, {
+    name: 'surfaceStyle',
+    optional: true,
+    type: typeRef('Readonly', [
+      typeRef('Record', [
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+      ]),
+    ]),
+  });
   return f.createBinaryExpression(
     raw,
     ts.SyntaxKind.QuestionQuestionToken,
@@ -181,13 +191,19 @@ export function createViewCommit(state: WcHostState): NonNullable<LocalHost['vie
   };
 }
 
-export function bindPortal(state: WcHostState): ReturnType<NonNullable<LocalHost['portal']>> {
+export function bindPortal(
+  state: WcHostState,
+  retainClosedContent = false
+): ReturnType<NonNullable<LocalHost['portal']>> {
   const ownerHost = capturedHost(state);
   const bridge = id(state.imports.add('@proto.ui/compiler/support/overlay', 'bridgePortal'));
   return {
     setup: [],
     owner: () => ownerHost,
-    beforeAttach: (rootEl, ownerEl, signal) => [stmt(call(bridge, [rootEl, ownerEl, signal]))],
+    beforeAttach: (rootEl, ownerEl, signal, overlay) => [
+      stmt(call(bridge, [rootEl, ownerEl, signal])),
+      ...(retainClosedContent ? [stmt(call(member(overlay, 'wrapRoot'), [ownerEl, rootEl]))] : []),
+    ],
     wrap: (view) => view,
   };
 }

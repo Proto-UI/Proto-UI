@@ -655,6 +655,105 @@ test('GPUI 短路分支只复用已无条件求值的纯调用', () => {
   assert.equal(body('effect').tail.right.right.kind, 'call');
 });
 
+test('GPUI single-use helper references remain scoped and refresh after an inline', () => {
+  const read = (idx, value) => call(`Self::__pui_fn_${idx}`, value);
+  const helper = (idx, expr) =>
+    fnItem(`__pui_fn_${idx}`, [param('value', i64)], i64, block([], expr), { vis: undefined });
+  const probe = (name, expr) => fnItem(name, [], i64, block([], expr));
+  const v = ref('value');
+  const items = optimizeGpuiPureItems([
+    {
+      kind: 'impl',
+      self: ty('First'),
+      items: [
+        helper(0, read(1, bin('+', v, int(1)))),
+        helper(1, bin('*', v, int(2))),
+        // Two calls, one recursion, a non-call use, a projection, and a match scrutinee.
+        helper(2, bin('+', v, int(7))),
+        helper(3, {
+          kind: 'if',
+          cond: bin('==', v, int(0)),
+          then: block([], int(0)),
+          else: block([], read(3, bin('-', v, int(1)))),
+        }),
+        helper(4, bin('+', v, int(4))),
+        helper(5, bin('+', v, int(5))),
+        helper(6, bin('+', v, int(6))),
+        probe('chain', read(0, int(3))),
+        probe('repeat', bin('+', read(2, int(1)), read(2, int(2)))),
+        probe('recursive', read(3, int(2))),
+        fnItem(
+          'indirect',
+          [],
+          i64,
+          block([letStmt('f', ref('Self::__pui_fn_4'))], call('f', int(1)))
+        ),
+        probe('projection', read(5, int(1))),
+        probe('scrutinee', {
+          kind: 'match',
+          on: read(6, int(1)),
+          arms: [{ pat: { kind: 'wild' }, body: int(0) }],
+        }),
+      ],
+    },
+    {
+      kind: 'impl',
+      self: ty('Second'),
+      items: [helper(2, bin('+', v, int(11))), probe('single', read(2, int(4)))],
+    },
+  ]);
+  const [first, second] = items;
+  const names = (entry) => entry.items.map((item) => item.name);
+  const tail = (entry, name) => entry.items.find((item) => item.name === name).body.tail;
+  // Inlining the first helper makes its formerly ineligible inner call usable. The
+  // reference index must be rebuilt, not reused across that rewrite.
+  assert.equal(evaluate(tail(first, 'chain')), 8);
+  assert.ok(!names(first).includes('__pui_fn_0') && !names(first).includes('__pui_fn_1'));
+  for (let idx = 2; idx <= 6; idx++) assert.ok(names(first).includes(`__pui_fn_${idx}`));
+  assert.equal(evaluate(tail(second, 'single')), 15);
+  assert.ok(!names(second).includes('__pui_fn_2'));
+});
+
+test('GPUI indexed call sites preserve nested helper calls and non-call or ineligible uses', () => {
+  const read = (idx, ...args) => call(`Self::__pui_fn_${idx}`, ...args);
+  const v = ref('value');
+  const helper = (idx, expr) =>
+    fnItem(`__pui_fn_${idx}`, [param('value', i64)], i64, block([], expr), { vis: undefined });
+  const double = helper(1, bin('*', v, int(2)));
+  const increment = helper(0, bin('+', v, int(1)));
+  const pointer = helper(2, bin('+', v, int(7)));
+  const inner = helper(4, bin('+', v, int(4)));
+  const functionType = { kind: 'fn', params: [i64], ret: i64 };
+  const apply = fnItem(
+    '__pui_fn_3',
+    [param('f', functionType), param('value', i64)],
+    i64,
+    block([], call('f', read(4, v))),
+    { vis: undefined }
+  );
+  const [result] = optimizeGpuiPureItems([
+    {
+      kind: 'impl',
+      self: ty('Nested'),
+      items: [
+        increment,
+        double,
+        pointer,
+        apply,
+        inner,
+        fnItem('nested', [], i64, block([], read(1, read(0, int(3))))),
+        fnItem('pointer_argument', [], i64, block([], read(3, ref('Self::__pui_fn_2'), int(1)))),
+      ],
+    },
+  ]);
+  assert.equal(evaluate(result.items.find((item) => item.name === 'nested').body.tail), 8);
+  const names = result.items.map((item) => item.name);
+  assert.ok(!names.includes('__pui_fn_0') && !names.includes('__pui_fn_1'));
+  // The function-valued argument is a non-call use; the fourth helper is called
+  // within the non-inlineable third helper, not from an eligible public body.
+  for (const idx of [2, 3, 4]) assert.ok(names.includes(`__pui_fn_${idx}`));
+});
+
 test('GPUI keeps reads separate across mutations in call arguments', (t) => {
   const tools = resolveRustTools(t, ['rustc'], 'cannot execute the optimized GPUI reads');
   if (!tools) return;

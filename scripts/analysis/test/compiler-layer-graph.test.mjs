@@ -714,7 +714,22 @@ test('explicit documented rules cover decomposed compiler directories and reclas
     subLayer: 'validation',
     rule: 'semantic-validation',
   });
-  for (const p of ['multi-part.ts', 'shared-functions.ts']) {
+  assert.deepEqual(getLayerAssignment('browser.ts'), {
+    layer: 'entry',
+    subLayer: 'public-api',
+    rule: 'entry-public-api',
+  });
+  assert.deepEqual(getLayerAssignment('source-map.ts'), {
+    layer: 'ir',
+    subLayer: 'shared-schema',
+    rule: 'ir-shared-schema',
+  });
+  for (const p of [
+    'target-emit-bindings.ts',
+    'multi-part.ts',
+    'multi-part-planner.ts',
+    'shared-functions.ts',
+  ]) {
     assert.deepEqual(getLayerAssignment(p), {
       layer: 'backend',
       subLayer: 'targets',

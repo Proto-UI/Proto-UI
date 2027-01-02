@@ -1,15 +1,16 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback } from "@proto.ui/compiler/support/actions";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useCleanupState, useViewCleanup } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
-import { createElement, useInsertionEffect, useRef, useState } from "react";
+import { createElement, useRef, useState } from "react";
 export interface LifecycleProps {
     readonly className?: string;
 }
 function Lifecycle(props: LifecycleProps) {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(close(dispatchViewCleanup))));
-    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    useViewCleanup($bindView);
     const $owner = usePublishedInputs(undefined);
-    const [closed, set_closed] = useState<boolean>(() => false);
+    const [closed, set_closed] = useCleanupState<boolean>(() => false);
     const closedRef = useRef(closed);
     function close($dispatch = dispatchAction): ActionDispatch<void> {
         return $dispatch($owner, () => {

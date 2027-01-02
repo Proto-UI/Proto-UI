@@ -359,6 +359,7 @@ export async function renderDemoWc(
         if (instance) {
           cleanupSteps.push(() => disposeShadcnStyleScopeBridge(instance));
           cleanupSteps.push(() => disposeCardDensityBridge(instance));
+          cleanupSteps.push(() => clearCompiledPreviewWcSurface(instance));
           cleanupSteps.push(() => instance.remove());
         }
       }

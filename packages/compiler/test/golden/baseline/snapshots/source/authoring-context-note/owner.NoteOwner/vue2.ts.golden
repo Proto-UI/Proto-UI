@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, deferAction, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
-import { readText } from "@proto.ui/compiler/support/values";
+import { readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type VNode, type VueConstructor } from "vue";
 const SPAN = Symbol("span");
 export { SPAN as SPAN };
@@ -40,7 +40,7 @@ const NoteOwner = Vue.extend({
                 let to_2: string = stateCell.value["st_to:3"];
                 from_2 = next;
                 to_2 = next;
-                stateCell.value = Object.freeze({ "st_from:1": from_2, "st_to:3": to_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_from:1": from_2, "st_to:3": to_2 }));
                 return;
             });
         }

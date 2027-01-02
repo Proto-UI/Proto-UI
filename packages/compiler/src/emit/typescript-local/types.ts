@@ -102,6 +102,8 @@ export interface LocalHostContext extends DeclarationContext {
   hasEvents: boolean;
   hasOwner: boolean;
   needsRetentionMarker: boolean;
+  /** Authored teardown may synchronously write retained data during host retirement. */
+  hasAuthoredRetirement: boolean;
   projectsInputs: boolean;
   providesInputs?: boolean;
   readonly hasFallback: boolean;
@@ -191,7 +193,8 @@ export interface NativePortalView {
   beforeAttach?(
     root: ts.Expression,
     owner: ts.Expression,
-    signal: ts.Expression
+    signal: ts.Expression,
+    overlay: ts.Expression
   ): readonly ts.Statement[];
   wrap(view: ts.Expression, overlay: ts.Expression): ts.Expression;
 }
@@ -286,6 +289,8 @@ export interface LocalHost {
     whenTrue: readonly ts.Expression[],
     whenFalse: readonly ts.Expression[]
   ): ts.Expression;
+  /** Native HTML boolean attribute value for a compiler-owned inert decoration. */
+  decorationInert?(): ts.Expression;
   /** React resets an unmanaged textarea's defaultValue on every commit; pass the current input. */
   textareaDefaultValue?: boolean;
   flattenSlots?: boolean;
@@ -318,7 +323,7 @@ export interface LocalHost {
     beforePaint: readonly ts.Statement[];
     afterLayout: readonly ts.Statement[];
   }): readonly ts.Statement[];
-  portal?(): NativePortalView;
+  portal?(retainClosedContent?: boolean): NativePortalView;
   viewCommit?: NativeViewCommit;
   /** Run `effect` before the first view binding and again after a dependency changes. */
   sync(

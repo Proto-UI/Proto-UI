@@ -1034,3 +1034,21 @@ class TxState {
 `
   );
 });
+
+test('Dart string literals and import URIs retain exact escaping', () => {
+  const cases = [
+    ['', "''"],
+    ['plain-样式 [&] extra', "'plain-样式 [&] extra'"],
+    ['a\'double"\\$\n\u0000', String.raw`'a\'double"\\\$\n\u0000'`],
+    ['\u202a\u202e\u2066\u2069', String.raw`'\u202A\u202E\u2066\u2069'`],
+    ['\ud800', String.raw`'\ud800'`],
+    ['🌈', "'🌈'"],
+  ];
+  for (const [value, expected] of cases) {
+    const lib = {
+      imports: [{ uri: value }],
+      decls: [{ kind: 'const', name: 'value', init: { kind: 'string', value } }],
+    };
+    assert.equal(printLibrary(lib), `import ${expected};\n\nconst value = ${expected};\n`);
+  }
+});

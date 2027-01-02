@@ -4,6 +4,20 @@
     {
       "committed": true,
       "manualEdit": false,
+      "id": "compiler-html-element-members",
+      "paths": ["packages/compiler/src/hosts/web-components/html-element-members.generated.ts"],
+      "command": "node scripts/build/generate-html-element-members.mjs",
+      "inputs": [
+        "packages/compiler/src/support/typescript-lib-members.ts",
+        "TypeScript lib.dom.d.ts and lib.es2022.d.ts"
+      ],
+      "version": "TypeScript pinned in packages/compiler/package.json",
+      "checkCommand": "node --test packages/compiler/test/browser.node-test.mjs",
+      "checkKind": "invariant-test"
+    },
+    {
+      "committed": true,
+      "manualEdit": false,
       "id": "compiler-golden-manifest",
       "paths": ["packages/compiler/test/golden/manifest.mjs"],
       "command": "node packages/compiler/test/golden/tools/inventory.mjs generate \"$GOLDEN_INVENTORY\"",
@@ -891,6 +905,9 @@
         "packages/compiler/test/fixtures/installed-consumer.mjs",
         "packages/compiler/test/fixtures/ledger-trace.json",
         "packages/compiler/test/fixtures/load-generated.mjs",
+        "packages/compiler/test/fixtures/mixed-table-grid.mjs",
+        "packages/compiler/test/fixtures/mixed-table-grid.proto.ts",
+        "packages/compiler/test/fixtures/native-gap.mjs",
         "packages/compiler/test/fixtures/native-inputs.mjs",
         "packages/compiler/test/fixtures/native-lifecycle.mjs",
         "packages/compiler/test/fixtures/native-observers.mjs",
@@ -898,6 +915,8 @@
         "packages/compiler/test/fixtures/open-vue-consumer.mjs",
         "packages/compiler/test/fixtures/operation-sequences.mjs",
         "packages/compiler/test/fixtures/ordered-ledger-host.mjs",
+        "packages/compiler/test/fixtures/part-group-relations.mjs",
+        "packages/compiler/test/fixtures/owned-decoration-source.mjs",
         "packages/compiler/test/fixtures/preference-source.mjs",
         "packages/compiler/test/fixtures/public-action-values.mjs",
         "packages/compiler/test/fixtures/reference-authoring.mjs",
@@ -907,6 +926,7 @@
         "packages/compiler/test/fixtures/style-rule-source.mjs",
         "packages/compiler/test/fixtures/switch-programs.mjs",
         "packages/compiler/test/fixtures/tabs-replay.json",
+        "packages/compiler/test/fixtures/table-validity.mjs",
         "packages/compiler/test/fixtures/typecheck-native.mjs",
         "packages/compiler/test/fixtures/vue-backend-programs.ts",
         "packages/compiler/test/fixtures/web-hosts.mjs"

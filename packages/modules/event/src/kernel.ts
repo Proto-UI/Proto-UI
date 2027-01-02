@@ -16,11 +16,11 @@ type Reg = {
   boundTarget?: EventTarget;
 };
 
-function isPlainObject(x: any): x is Record<string, any> {
+function isPlainObject(x: unknown): x is Record<string, unknown> {
   return !!x && typeof x === 'object' && (x.constructor === Object || x.constructor == null);
 }
 
-function sameOptions(a: any, b: any) {
+function sameOptions(a: unknown, b: unknown) {
   if (Object.is(a, b)) return true;
   if (a == null || b == null) return false;
 
@@ -40,7 +40,7 @@ function sameOptions(a: any, b: any) {
   return false;
 }
 
-function matchReg(r: Reg, kind: TargetKind, type: EventTypeV0, options?: any) {
+function matchReg(r: Reg, kind: TargetKind, type: EventTypeV0, options?: HostEventListenerOptions) {
   return r.kind === kind && r.type === type && sameOptions(r.options, options);
 }
 
@@ -53,25 +53,31 @@ export class EventKernel {
     return `ev_${this.seq}`;
   }
 
-  on(kind: TargetKind, type: EventTypeV0, options?: any) {
+  on(kind: TargetKind, type: EventTypeV0, options?: HostEventListenerOptions) {
     const id = this.nextId();
     this.regs.push({ id, kind, type, options });
     return id;
   }
 
-  offById(id: string) {
-    for (let i = this.regs.length - 1; i >= 0; i--) {
-      const r = this.regs[i]!;
-      if (r.id !== id) continue;
-
-      if (r.wrapper && r.boundTarget) {
-        r.deactivate?.();
-        r.boundTarget.removeEventListener(r.type as any, r.wrapper as any, r.options as any);
-      }
-
-      this.regs.splice(i, 1);
-      return true;
+  // Retire the logical registration first. Even if the host rejects physical removal,
+  // its callback is inert, the id is gone, and a reentrant off cannot see it again.
+  private offAt(index: number) {
+    const r = this.regs.splice(index, 1)[0]!;
+    if (r.wrapper && r.boundTarget) {
+      const target = r.boundTarget;
+      const wrapper = r.wrapper;
+      r.deactivate?.();
+      r.wrapper = undefined;
+      r.deactivate = undefined;
+      r.boundTarget = undefined;
+      target.removeEventListener(r.type, wrapper, r.options);
     }
+    return true;
+  }
+
+  offById(id: string) {
+    for (let i = this.regs.length - 1; i >= 0; i--)
+      if (this.regs[i]!.id === id) return this.offAt(i);
     return false;
   }
 
@@ -79,19 +85,9 @@ export class EventKernel {
    * Remove ONE matching registration (latest-first), by (kind,type,options).
    * This is optional but often convenient for runtime facade.
    */
-  offLatest(kind: TargetKind, type: EventTypeV0, options?: any) {
-    for (let i = this.regs.length - 1; i >= 0; i--) {
-      const r = this.regs[i]!;
-      if (!matchReg(r, kind, type, options)) continue;
-
-      if (r.wrapper && r.boundTarget) {
-        r.deactivate?.();
-        r.boundTarget.removeEventListener(r.type as any, r.wrapper as any, r.options as any);
-      }
-
-      this.regs.splice(i, 1);
-      return true;
-    }
+  offLatest(kind: TargetKind, type: EventTypeV0, options?: HostEventListenerOptions) {
+    for (let i = this.regs.length - 1; i >= 0; i--)
+      if (matchReg(this.regs[i]!, kind, type, options)) return this.offAt(i);
     return false;
   }
 
@@ -132,47 +128,36 @@ export class EventKernel {
       pending.push({ registration: r, target, wrapper, deactivate });
     }
 
-    // HC-EVENT-0001 / #466 third pass: installation is transactional across
-    // attachment failures, not only target-resolution failures. If any
-    // addEventListener throws, every attachment made for this plan is rolled
-    // back before the error propagates, so no partial listener set survives.
-    const attached: Array<{
-      registration: Reg;
-      target: EventTarget;
-      wrapper: (event: unknown) => void;
-      deactivate: () => void;
-    }> = [];
+    // HC-EVENT-0001 / #466: the whole attachment plan is transactional,
+    // including a host call that throws after installing its own callback.
+    const attempted: typeof pending = [];
 
     try {
-      for (const { registration, target, wrapper, deactivate } of pending) {
-        target.addEventListener(
-          registration.type as any,
-          wrapper as any,
-          registration.options as any
-        );
-
-        attached.push({ registration, target, wrapper, deactivate });
+      for (const binding of pending) {
+        const { registration, target, wrapper, deactivate } = binding;
+        attempted.push(binding);
+        target.addEventListener(registration.type, wrapper, registration.options);
         registration.wrapper = wrapper;
         registration.deactivate = deactivate;
         registration.boundTarget = target;
       }
     } catch (error) {
-      for (const { registration, target, wrapper, deactivate } of attached) {
-        // Fail closed before attempting physical removal. If removal throws,
-        // a surviving host callback is inert and cannot dispatch.
+      // Make the whole failed batch inert before any host removal, which can itself
+      // synchronously deliver events. Leave previously bound registrations alone.
+      for (const { registration, wrapper, deactivate } of attempted) {
         deactivate();
+        if (registration.wrapper === wrapper) {
+          registration.wrapper = undefined;
+          registration.deactivate = undefined;
+          registration.boundTarget = undefined;
+        }
+      }
+      for (const { registration, target, wrapper } of attempted) {
         try {
-          target.removeEventListener(
-            registration.type as any,
-            wrapper as any,
-            registration.options as any
-          );
+          target.removeEventListener(registration.type, wrapper, registration.options);
         } catch {
           // Removal failure during rollback must not mask the original error.
         }
-        registration.wrapper = undefined;
-        registration.deactivate = undefined;
-        registration.boundTarget = undefined;
       }
       throw error;
     }
@@ -190,7 +175,7 @@ export class EventKernel {
       r.deactivate = undefined;
       r.boundTarget = undefined;
       try {
-        target.removeEventListener(r.type as any, wrapper as any, r.options as any);
+        target.removeEventListener(r.type, wrapper, r.options);
       } catch (error) {
         if (!failed) {
           failed = true;

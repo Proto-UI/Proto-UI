@@ -40334,10 +40334,19 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'resizableRoot',
     'stylePreset': 'duostrap',
     'primarySource': {
-      'fileName': 'resizable.proto.ts',
-      'sourcePath': 'packages/prototypes/duostrap/src/resizable/resizable.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/duostrap/src/resizable/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'panel.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/resizable/panel.proto.ts',
+      },
+      {
+        'fileName': 'handle.proto.ts',
+        'sourcePath': 'packages/prototypes/duostrap/src/resizable/handle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'resizableRoot',
@@ -55917,10 +55926,19 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'resizableRoot',
     'stylePreset': 'liquid-glass',
     'primarySource': {
-      'fileName': 'resizable.proto.ts',
-      'sourcePath': 'packages/prototypes/liquid-glass/src/resizable/resizable.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/liquid-glass/src/resizable/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'panel.proto.ts',
+        'sourcePath': 'packages/prototypes/liquid-glass/src/resizable/panel.proto.ts',
+      },
+      {
+        'fileName': 'handle.proto.ts',
+        'sourcePath': 'packages/prototypes/liquid-glass/src/resizable/handle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'resizableRoot',
@@ -63233,10 +63251,18 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'carouselRoot',
     'stylePreset': 'shadcn',
     'primarySource': {
-      'fileName': 'carousel.proto.ts',
-      'sourcePath': 'packages/prototypes/shadcn/src/carousel/carousel.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/shadcn/src/carousel/root.proto.ts',
     },
     'extraSources': [
+      {
+        'fileName': 'viewport.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/carousel/viewport.proto.ts',
+      },
+      {
+        'fileName': 'slide.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/carousel/slide.proto.ts',
+      },
       {
         'fileName': 'previous.proto.ts',
         'sourcePath': 'packages/prototypes/shadcn/src/carousel/previous.proto.ts',
@@ -72148,10 +72174,19 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'resizableRoot',
     'stylePreset': 'shadcn',
     'primarySource': {
-      'fileName': 'resizable.proto.ts',
-      'sourcePath': 'packages/prototypes/shadcn/src/resizable/resizable.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/shadcn/src/resizable/root.proto.ts',
     },
-    'extraSources': [],
+    'extraSources': [
+      {
+        'fileName': 'panel.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/resizable/panel.proto.ts',
+      },
+      {
+        'fileName': 'handle.proto.ts',
+        'sourcePath': 'packages/prototypes/shadcn/src/resizable/handle.proto.ts',
+      },
+    ],
     'items': [
       {
         'prototypeImport': 'resizableRoot',

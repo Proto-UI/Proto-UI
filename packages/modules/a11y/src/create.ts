@@ -5,6 +5,7 @@ import type {
   A11yActionKey,
   A11yActionSpec,
   A11yPartRelationTarget,
+  A11yPartGroupRelationTarget,
   A11yPartKey,
   AnatomyFamily,
   A11yRelationKey,
@@ -353,16 +354,19 @@ class A11yModuleImpl extends ModuleBase {
     const relationships = [];
     for (const [relation, { spec }] of this.ir.relations) {
       if (!isPartTarget(spec.target)) continue;
-      const { family, role, key } = spec.target;
+      const target = spec.target;
+      const { family, role } = target;
       families.add(family);
-      observeKey(key);
+      if (target.kind === 'part') observeKey(target.key);
       relationships.push({
         family,
         scope: this.anatomyPort?.resolveDomainScope(family) ?? null,
         role: this.anatomyPort?.resolveSelfRole(family) ?? null,
         relation,
         targetRole: role,
-        key: resolvePartKey(key),
+        ...(target.kind === 'partGroup'
+          ? { keys: target.keys, ...(target.includeSelf ? { includeSelf: true as const } : {}) }
+          : { key: resolvePartKey(target.key) }),
       });
     }
     if (!families.size && !this.partOwner) return;
@@ -413,6 +417,21 @@ class A11yModuleImpl extends ModuleBase {
   }
 
   private commitRelation(key: A11yRelationKey, spec: A11yRelationSpec): void {
+    if (
+      isPartTarget(spec.target) &&
+      spec.target.kind === 'partGroup' &&
+      key !== 'labelledBy' &&
+      key !== 'describedBy' &&
+      key !== 'controls'
+    )
+      throw new Error('[A11y] an ordered part group requires a list-valued relation');
+    if (
+      isPartTarget(spec.target) &&
+      spec.target.kind === 'partGroup' &&
+      spec.target.includeSelf !== undefined &&
+      (spec.target.includeSelf !== true || key !== 'labelledBy')
+    )
+      throw new Error('[A11y] only an ordered label group may append its source');
     this.ir.relations.set(key, { key, spec: normalizeRelationSpec(spec) });
     if (this.stateWatchesInstalled) this.watchRelation(key);
     this.applyProjection();
@@ -509,11 +528,17 @@ class A11yModuleImpl extends ModuleBase {
       if (binding.spec.mode === 'append') relationModes[key] = 'append';
     }
     const partRelationships = this.partOwner?.getRelationships();
+    const groups = new Map<A11yRelationKey, (A11ySemanticObjectRef | null)[]>();
     for (const relationship of partRelationships ?? []) {
-      relations[relationship.relation] = Object.freeze(
-        relationship.target ? [relationship.target] : []
+      const existing = groups.get(relationship.relation);
+      if (existing) existing.push(relationship.target);
+      else groups.set(relationship.relation, [relationship.target]);
+    }
+    for (const [relation, refs] of groups) {
+      relations[relation] = Object.freeze(
+        refs.every((ref): ref is A11ySemanticObjectRef => ref !== null) ? refs : []
       );
-      relationModes[relationship.relation] = 'append';
+      relationModes[relation] = 'append';
     }
     if (this.controlLabelName && !this.hasAuthoredControlLabelName()) {
       relations.labelledBy = Object.freeze([this.controlLabelName.target]);
@@ -613,8 +638,15 @@ class A11yModuleImpl extends ModuleBase {
   }
 }
 
-function isPartTarget(value: unknown): value is A11yPartRelationTarget {
-  return !!value && typeof value === 'object' && 'kind' in value && value.kind === 'part';
+function isPartTarget(
+  value: unknown
+): value is A11yPartRelationTarget | A11yPartGroupRelationTarget {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'kind' in value &&
+    (value.kind === 'part' || value.kind === 'partGroup')
+  );
 }
 
 function validatePartKey(key: A11yPartKey): void {
@@ -694,14 +726,27 @@ function resolveTextAlternative(
 function normalizeRelationSpec(spec: A11yRelationSpec): A11yRelationSpec {
   const { target } = spec;
   if (isPartTarget(target)) {
-    validatePartKey(target.key);
+    if (target.kind === 'part') validatePartKey(target.key);
+    else if (
+      !Array.isArray(target.keys) ||
+      ![...target.keys].every((key) => typeof key === 'string')
+    )
+      throw new TypeError('[A11y] ordered part keys must be a dense text list');
     if (!target.family || !Object.hasOwn(target.family.decl.roles, target.role)) {
       throw new TypeError('[A11y] part relation requires a declared Anatomy role');
     }
     if (spec.mode === 'replace') {
       throw new TypeError('[A11y] part relationships append owned tokens');
     }
-    return { ...spec, mode: 'append', target: Object.freeze({ ...target }) };
+    return {
+      ...spec,
+      mode: 'append',
+      target: Object.freeze(
+        target.kind === 'partGroup'
+          ? { ...target, keys: Object.freeze([...target.keys]) }
+          : { ...target }
+      ),
+    };
   }
   if (Array.isArray(target)) {
     const refs = [];

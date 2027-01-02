@@ -21,13 +21,21 @@ external void reportMaterial(String state);
 external void recordFlutterFrame(double milliseconds);
 
 final palette = jsonDecode(const String.fromEnvironment('PALETTE'));
-final level = ValueNotifier<String>('full');
+final settings = ValueNotifier((
+  mode: 'full',
+  quality: ProtoGlassQuality.full,
+  adaptive: false,
+));
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   observeGlass(
-    ((String value) {
-      level.value = value;
+    ((String mode, String quality, bool adaptive) {
+      settings.value = (
+        mode: mode,
+        quality: ProtoGlassQuality.values.byName(quality),
+        adaptive: adaptive && mode != 'off',
+      );
     }).toJS,
   );
   try {
@@ -95,8 +103,12 @@ class _GlassDemoState extends State<GlassDemo> {
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: level,
-    builder: (context, mode, _) => _scene(context, mode),
+    valueListenable: settings,
+    builder: (context, value, _) => ProtoGlassPerformance(
+      quality: value.quality,
+      adaptive: value.adaptive,
+      child: _scene(context, value.mode),
+    ),
   );
 
   Widget _scene(BuildContext context, String mode) {

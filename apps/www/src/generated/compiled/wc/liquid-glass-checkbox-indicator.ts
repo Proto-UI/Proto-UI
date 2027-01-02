@@ -4,7 +4,7 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { readCallback } from "@proto.ui/compiler/support/values";
 interface Base_checkboxParts {
     readonly root: {
@@ -64,7 +64,7 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #in_styleProjection: ((projection: LiquidGlassCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -83,9 +83,18 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         styleProjection: ((projection: LiquidGlassCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: LiquidGlassCheckboxIndicatorProjection) => Partial<CSSStyleDeclaration>) | undefined;
@@ -97,6 +106,12 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -181,6 +196,7 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
         let $created = false;
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("div");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -200,9 +216,11 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             _root.setAttribute("data-pui-style", "flex size-[16px] shrink-0 items-center justify-center");
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCheckboxIndicator.styleProjection")?.(Object.freeze({
                 checked: checked,
                 indeterminate: indeterminate
@@ -277,6 +295,7 @@ class LiquidGlassCheckboxIndicator extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,

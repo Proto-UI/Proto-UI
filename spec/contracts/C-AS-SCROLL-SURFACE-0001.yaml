@@ -55,6 +55,7 @@ criteria:
       zh-CN: >-
         0.4 的 `def.view.scroll` 在 `mode` 为 `horizontal`、`vertical` 或给出其中之一的 handle 时，返回与 `both` 相同的只读事实，不滚动的轴保持初始事实（位置 0、可见比例 1、两端都不可滚）。位置是逻辑值：0 是文字开始的一端，从右到左时在右边；1 是末端。它另给出 action 中使用的 `moveTo(position, smooth)`：位置收在 0 到 1 之间，同一位置可以再次请求，最后一次请求有效，用户滚动会结束平滑移动。`smooth` 为 false 时立即到达；用户偏好减少动态效果时，平滑移动也立即到达。移动沿该 action 的写入生效后 `mode` 给出的轴进行，因此一个 action 可以先选轴再移动。首次布局前的请求等待布局。`mode` 改变时，进行中的移动结束，等待中的请求作废，不会改走新轴；改变 `mode` 的同一 action 发出的请求保留。表面卸载后请求不起作用，等待中的请求作废。
 
+
       en: >-
         In 0.4, `def.view.scroll` with a `mode` of `horizontal`, `vertical` or a handle that gives one of them returns the same read-only facts as `both`. The axis that does not scroll keeps its first facts: position 0, visible ratio 1 and nothing before or after. A position is logical: 0 is the end where the text begins, which is the right one from right to left, and 1 is the other end. The surface also gives actions `moveTo(position, smooth)`. The position is kept between 0 and 1, the same place may be asked for again, the last request wins and a person who scrolls ends a smooth move. Without `smooth` the surface is there at once, and a smooth move is made at once when the user prefers reduced motion. A move goes along the axis that `mode` gives after the writes of its action, so one action can choose the axis and then move. A request before the first layout waits for it. When `mode` changes, a move ends and a waiting request is dropped. It does not go along the new axis. A request of the action that changes `mode` stays. After the surface is gone a request does nothing, and a waiting one is dropped.
   - id: C-AS-SCROLL-SURFACE-0001-FOLLOW
@@ -63,6 +64,19 @@ criteria:
         0.4 的单轴 `def.view.scroll` 在 `mode` 是字面值时可以带 `follow: 'end'`。这样的表面首次布局后位于末端，内容增长或自身尺寸改变后仍留在末端。它另给出只读事实 `atEnd`（距末端不超过一个像素）和 `following`，两者起初都为 true，以及 action `toEnd()` 和 `pauseFollowing()`。离开末端就停止跟随，不论是用户滚动还是 `moveTo`；再次到达末端就恢复跟随。布局变化不算离开。`pauseFollowing()` 停止跟随但不移动表面，此后只有用户滚动到末端或 `toEnd()` 才恢复，`moveTo` 和布局变化都不恢复。`toEnd()` 不经动画到达末端并恢复跟随，同一 action 增加的内容也在其内。首次布局前的请求同样有效：`moveTo` 与 `pauseFollowing()` 使表面不去末端。表面卸载后请求不起作用，新的视图重新开始跟随。没有 `follow` 时不提供这些事实和 action。
       en: >-
         In 0.4, `def.view.scroll` with one axis whose `mode` is a literal takes `follow: 'end'`. Such a surface is at its end after the first layout, and stays there when its content grows or its own size changes. It also gives the read-only facts `atEnd`, which is true within one pixel of the end, and `following`, both true at first, and the actions `toEnd()` and `pauseFollowing()`. A surface that leaves its end stops following, whether a person or `moveTo` leads it away, and follows again once it reaches its end. A change of the layout is not a departure. `pauseFollowing()` stops it without a move. After that only a person who scrolls to the end or `toEnd()` resumes it, not `moveTo` and not the layout. `toEnd()` goes to the end without an animation and resumes, and content that the same action adds is included. Requests before the first layout count too: with `moveTo` or `pauseFollowing()` the surface does not go to its end. After the surface is gone a request does nothing, and a new view begins to follow anew. Without `follow` the surface has none of these facts and actions.
+
+  - id: C-AS-SCROLL-SURFACE-0001-SINGLE-PROJECTION
+    text:
+      zh-CN: 单轴表面可以在建立时声明 auto、system 或 composed。省略时仍请求系统滚动条；composed 隐藏系统滚动条，不关闭原生滚动或改变其轴。轴改变时保留该策略。双轴专有的 chrome 绑定不因此开放。
+      en: A single-axis surface may request auto, system or composed projection at setup. Omission keeps its system preference. Composed projection suppresses system scrollbar chrome, not native scrolling. The preference survives an axis change. Chrome bindings remain dual-axis only.
+  - id: C-AS-SCROLL-SURFACE-0001-FOLLOW
+    text:
+      zh-CN: >-
+        0.4 的单轴 `def.view.scroll` 在 `mode` 是字面值时可以带 `follow: 'end'`。这样的表面首次布局后位于末端，内容增长或自身尺寸改变后仍留在末端。它另给出只读事实 `atEnd`（距末端不超过一个像素）和 `following`，两者起初都为 true，以及 action `toEnd()` 和 `pauseFollowing()`。离开末端就停止跟随，不论是用户滚动还是 `moveTo`；再次到达末端就恢复跟随。布局变化不算离开。`pauseFollowing()` 停止跟随但不移动表面，此后只有用户滚动到末端或 `toEnd()` 才恢复，`moveTo` 和布局变化都不恢复。`toEnd()` 不经动画到达末端并恢复跟随，同一 action 增加的内容也在其内。首次布局前的请求同样有效：`moveTo` 与 `pauseFollowing()` 使表面不去末端。表面卸载后请求不起作用，新的视图重新开始跟随。没有 `follow` 时不提供这些事实和 action。
+
+      en: >-
+        In 0.4, `def.view.scroll` with one axis whose `mode` is a literal takes `follow: 'end'`. Such a surface is at its end after the first layout, and stays there when its content grows or its own size changes. It also gives the read-only facts `atEnd`, which is true within one pixel of the end, and `following`, both true at first, and the actions `toEnd()` and `pauseFollowing()`. A surface that leaves its end stops following, whether a person or `moveTo` leads it away, and follows again once it reaches its end. A change of the layout is not a departure. `pauseFollowing()` stops it without a move. After that only a person who scrolls to the end or `toEnd()` resumes it, not `moveTo` and not the layout. `toEnd()` goes to the end without an animation and resumes, and content that the same action adds is included. Requests before the first layout count too: with `moveTo` or `pauseFollowing()` the surface does not go to its end. After the surface is gone a request does nothing, and a new view begins to follow anew. Without `follow` the surface has none of these facts and actions.
+
 
 sources:
   - path: internal/records/2026-07-29-scroll-area-boundary-and-host-projection.zh-CN.md

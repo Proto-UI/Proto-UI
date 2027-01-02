@@ -9,7 +9,7 @@ import {
 const ENGINE_KEY = 'preview-engine';
 const CHANGE = 'proto-preview:settings';
 
-type Setting = 'controlProfile' | 'glassLevel';
+type Setting = 'controlProfile' | 'glassLevel' | 'glassQuality' | 'glassAdaptive';
 
 function read(key: string) {
   try {
@@ -136,6 +136,15 @@ export function createPreviewSettings(
       ['auto', text('Full', '完整')],
       ['light', text('Saver', '省电')],
       ['off', text('Off', '关闭')],
+    ]);
+    void look('glassQuality', true, text('Resolution', '采样精度'), [
+      ['auto', text('Full', '原始')],
+      ['balanced', text('Balanced', '均衡')],
+      ['economy', text('Low', '低')],
+    ]);
+    void look('glassAdaptive', true, text('Tuning', '调节'), [
+      ['auto', text('Fixed', '固定')],
+      ['on', text('Adaptive', '自适应')],
     ]);
   }
 

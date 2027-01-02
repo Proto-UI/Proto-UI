@@ -179,6 +179,13 @@ function scanBehaviorRaw(
                 ? raw.capOps
                 : raw.calls;
         bucket.add(stmt.effect === 'cap' ? `${stmt.cap ?? 'cap'}.${stmt.op ?? stmt.fn}` : stmt.fn);
+        if (
+          stmt.cap === 'scroll' &&
+          stmt.op === 'reveal' &&
+          stmt.args[0]?.kind === 'lit' &&
+          stmt.args[0].value.kind === 'text'
+        )
+          raw.capOps.add(`anatomy:${stmt.args[0].value.value}`);
         stmt.args.forEach(scanExpr);
       }
       if (stmt.kind === 'if') {

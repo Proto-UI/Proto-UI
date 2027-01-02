@@ -113,6 +113,7 @@
       "default": "./dist/dropdown/index.js"
     },
     "./select": {
+      "proto": "./src/select/index.ts",
       "types": "./dist/select/index.d.ts",
       "import": "./dist/select/index.js",
       "default": "./dist/select/index.js"
@@ -300,6 +301,7 @@
       "default": "./dist/context-menu/index.js"
     },
     "./slider": {
+      "proto": "./src/slider/index.ts",
       "types": "./dist/slider/index.d.ts",
       "import": "./dist/slider/index.js",
       "default": "./dist/slider/index.js"
@@ -309,12 +311,49 @@
       "import": "./dist/number-field/index.js",
       "default": "./dist/number-field/index.js"
     },
+    "./number-field/root/proto": {
+      "proto": "./src/number-field/root.proto.ts",
+      "types": "./dist/number-field/root.proto.d.ts",
+      "import": "./dist/number-field/root.proto.js",
+      "default": "./dist/number-field/root.proto.js"
+    },
+    "./number-field/label/proto": {
+      "proto": "./src/number-field/label.proto.ts",
+      "types": "./dist/number-field/label.proto.d.ts",
+      "import": "./dist/number-field/label.proto.js",
+      "default": "./dist/number-field/label.proto.js"
+    },
+    "./number-field/input/proto": {
+      "proto": "./src/number-field/input.proto.ts",
+      "types": "./dist/number-field/input.proto.d.ts",
+      "import": "./dist/number-field/input.proto.js",
+      "default": "./dist/number-field/input.proto.js"
+    },
+    "./number-field/control/proto": {
+      "proto": "./src/number-field/control.proto.ts",
+      "types": "./dist/number-field/control.proto.d.ts",
+      "import": "./dist/number-field/control.proto.js",
+      "default": "./dist/number-field/control.proto.js"
+    },
+    "./number-field/increment/proto": {
+      "proto": "./src/number-field/increment.proto.ts",
+      "types": "./dist/number-field/increment.proto.d.ts",
+      "import": "./dist/number-field/increment.proto.js",
+      "default": "./dist/number-field/increment.proto.js"
+    },
+    "./number-field/decrement/proto": {
+      "proto": "./src/number-field/decrement.proto.ts",
+      "types": "./dist/number-field/decrement.proto.d.ts",
+      "import": "./dist/number-field/decrement.proto.js",
+      "default": "./dist/number-field/decrement.proto.js"
+    },
     "./input-otp": {
       "types": "./dist/input-otp/index.d.ts",
       "import": "./dist/input-otp/index.js",
       "default": "./dist/input-otp/index.js"
     },
     "./tree": {
+      "proto": "./src/tree/index.ts",
       "types": "./dist/tree/index.d.ts",
       "import": "./dist/tree/index.js",
       "default": "./dist/tree/index.js"
@@ -329,7 +368,14 @@
       "import": "./dist/resizable/index.js",
       "default": "./dist/resizable/index.js"
     },
+    "./resizable/proto": {
+      "proto": "./src/resizable/resizable.proto.ts",
+      "types": "./dist/resizable/resizable.proto.d.ts",
+      "import": "./dist/resizable/resizable.proto.js",
+      "default": "./dist/resizable/resizable.proto.js"
+    },
     "./carousel": {
+      "proto": "./src/carousel/index.ts",
       "types": "./dist/carousel/index.d.ts",
       "import": "./dist/carousel/index.js",
       "default": "./dist/carousel/index.js"
@@ -387,15 +433,56 @@
     "dist/",
     "README.md",
     "THIRD_PARTY_NOTICES.md",
+    "src/carousel/carousel.proto.ts",
+    "src/carousel/index.ts",
+    "src/carousel/navigation-04.ts",
+    "src/carousel/next.proto.ts",
+    "src/carousel/previous.proto.ts",
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
+    "src/number-field/control.proto.ts",
+    "src/number-field/decrement.proto.ts",
+    "src/number-field/increment.proto.ts",
+    "src/number-field/input.proto.ts",
+    "src/number-field/label.proto.ts",
+    "src/number-field/root.proto.ts",
+    "src/number-field/step-visual.ts",
+    "src/resizable/resizable.proto.ts",
+    "src/select/content.proto.ts",
+    "src/select/index.ts",
+    "src/select/item.proto.ts",
+    "src/select/root.proto.ts",
+    "src/select/trigger.proto.ts",
+    "src/select/types.ts",
+    "src/select/value.proto.ts",
+    "src/slider/field-thumb.proto.ts",
+    "src/slider/index.ts",
+    "src/slider/indicator.proto.ts",
+    "src/slider/label.proto.ts",
+    "src/slider/root.proto.ts",
+    "src/slider/thumb.proto.ts",
+    "src/slider/track.proto.ts",
+    "src/slider/value.proto.ts",
+    "src/slider/values-indicator.proto.ts",
+    "src/slider/values-label.proto.ts",
+    "src/slider/values-root.proto.ts",
+    "src/slider/values-thumb.proto.ts",
+    "src/slider/values-track.proto.ts",
+    "src/slider/values-value.proto.ts",
     "src/style.ts",
     "src/tabs/content.proto.ts",
     "src/tabs/list.proto.ts",
     "src/tabs/root.proto.ts",
     "src/tabs/trigger.proto.ts",
-    "src/tabs/variant-context.ts"
+    "src/tabs/variant-context.ts",
+    "src/tree/arrow.ts",
+    "src/tree/group.proto.ts",
+    "src/tree/index.ts",
+    "src/tree/item.proto.ts",
+    "src/tree/root.proto.ts",
+    "src/tree/toggle.proto.ts",
+    "src/tree/types.ts"
   ],
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/prototypes-brutalist",

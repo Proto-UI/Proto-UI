@@ -119,6 +119,13 @@ Review also catches semantic decisions outside those counted searches: rebuildin
 
 The former GPUI lowercase-only folding is replaced by the full rule; the former Flutter emit-before-write behavior is replaced by shared commits.
 
+## R5: native capability evidence is not a successful rejection
+
+- **Roster:** Derive target cohorts from `PROTO_TARGETS` (`WEB_TARGETS` and `NATIVE_TARGETS`) and select capability admission through `TargetCapabilities`. `R5-target-support-debt` ratchets inline target rosters and missing-support message assertions. The measured baseline is source-shape debt, not a coverage matrix; never increase it.
+- **Feature cases:** Execute valid portable behavior on supported targets. A target not yet implemented is incomplete, with an explicit tracked skip, not a passed throw assertion.
+- **Diagnostic cases:** Verify rejection separately through structured `code`, `category`, `capabilityKey`, and the actual `trackingRef` for a known gap. Rejection is not implementation evidence.
+- **Browser cases:** Use the shared browser fixture's `withChromium` or `withPage`, without treating Web execution as a native SDK test.
+
 ## Edge catalogue
 
 For a changed reader, binder or call path, exercise the applicable forms below. Each case states whether its source matches, is explicitly declined or remains debt.

@@ -18,6 +18,7 @@ import {
 } from '../ir.ts';
 import type { LoweredUnit } from '../middle.ts';
 import { endsUnseen, holdsFocus } from '../middle/body-facts.ts';
+import { pureReturnExpr, styleRulesForTarget } from '../middle/style-rules.ts';
 import type { SharedModules } from '../shared-declarations.ts';
 import { isOwnStyleVariable, refuseStyleVariables } from '../style-variables.ts';
 import { planSvg, type SvgDrawing } from '../svg-drawing.ts';
@@ -44,6 +45,7 @@ import {
   type FlutterExternBindings,
 } from './extern-bindings.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
+import { anatomyTableGap } from '../target-description.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
 import { namesRole } from '../ir/plain-roles.ts';
@@ -101,6 +103,52 @@ function presencePathIssue(path: PresencePath): string | undefined {
     else lengths.push(...translate);
   }
   if (lengths.some(({ rootText }) => rootText)) return 'has no root text size for a path';
+}
+
+/** The first native owned-target slice has stable, absolute layers at the edges of an
+ * ordinary content group. The theme resolves geometry; no layout or portal is guessed. */
+function checkOwnedDecorationLayers(body: ComponentBody): void {
+  if (body.view.kind !== 'element') return;
+  const children = body.view.children;
+  const isDecoration = (node: ViewNode) => node.kind === 'element' && node.decoration !== undefined;
+  const layers = children.filter(isDecoration);
+  if (!layers.length) return;
+  const fail = (node: ViewNode, reason: string): never =>
+    reject('host-lowering', node.source, reason, [body.id], 'backend-missing', {
+      capabilityKey: 'style-rule',
+      criterion: ['C-FEEDBACK-STYLE-OWNED-TARGET-0001-SUPPORT'],
+      trackingRef: 'https://github.com/Proto-UI/Proto-UI/issues/3279',
+    });
+  const firstContent = children.findIndex((node) => !isDecoration(node));
+  const lastContent = children.findLastIndex((node) => !isDecoration(node));
+  if (
+    firstContent < 0 ||
+    children.slice(firstContent, lastContent + 1).some(isDecoration) ||
+    body.capabilities.some((cap) => cap.kind === 'overlay' || cap.kind === 'material-rule')
+  )
+    fail(layers[0]!, 'Flutter owned decoration needs an ordinary contiguous content group.');
+  const fn = new Map(body.behaviors.map((behavior) => [behavior.binding.id, behavior]));
+  for (const layer of layers) {
+    if (layer.kind !== 'element') continue;
+    let absolute = false;
+    for (const rule of styleRulesForTarget(body.capabilities, layer.decoration)) {
+      const style = pureReturnExpr(fn.get(rule.inputs.find((input) => input.name === 'style')!.fn));
+      const guard = pureReturnExpr(fn.get(rule.inputs.find((input) => input.name === 'when')!.fn));
+      if (style?.kind !== 'lit' || style.value.kind !== 'tokens')
+        return fail(layer, 'Flutter owned decoration needs a fixed positioning mode.');
+      const tokens = style.value.values;
+      if (tokens.some((token) => /^(?:static|relative|fixed|sticky)$/.test(token)))
+        fail(layer, 'Flutter owned decoration cannot switch into a different layout mode.');
+      if (
+        guard?.kind === 'lit' &&
+        guard.value.kind === 'bool' &&
+        guard.value.value &&
+        tokens.includes('absolute')
+      )
+        absolute = true;
+    }
+    if (!absolute) fail(layer, 'Flutter owned decoration needs an unconditional absolute layer.');
+  }
 }
 
 export function admitFlutter(
@@ -263,7 +311,9 @@ export function admitFlutter(
           'host-lowering',
           site.source ?? body.source,
           `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
-          [body.id]
+          [body.id],
+          'backend-missing',
+          site.cap === 'anatomy' ? anatomyTableGap(unit.description, site.op) : undefined
         );
       }
       walkStmts(fn.body, (stmt) => {
@@ -574,11 +624,8 @@ export function admitFlutter(
       }
     };
     planGeometry(body.view);
+    checkOwnedDecorationLayers(body);
     for (const node of viewNodes(body.view)) {
-      if (node.kind === 'element' && node.decoration)
-        reject('host-lowering', node.source, 'Flutter does not support owned decorations.', [
-          body.id,
-        ]);
       if (node.kind === 'element' && node.tabIndex !== undefined) {
         reject('host-lowering', node.source, 'Focus tabIndex is not supported on Flutter.', [
           body.id,

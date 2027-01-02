@@ -8,6 +8,7 @@ import {
   isWebComponentOwnedRelocating,
 } from './owned-relocation';
 import type { EventPort } from '@proto.ui/module-event';
+import type { WindowRenderer, WindowScrollBinding } from './runtime/window-owner';
 import type { WebResidentMotionOptions } from '@proto.ui/adapter-base';
 import {
   NATIVE_LINK_DECLARATION,
@@ -288,6 +289,17 @@ function createElementClass<TProto extends Prototype<any, any>>(
   class ProtoElement extends HTMLElement {
     private readonly _config: ElementConfig<TProto>;
     private _mountedOnce = false;
+    private _renderItem?: WindowRenderer;
+    get renderItem() {
+      return this._renderItem;
+    }
+    set renderItem(renderer: WindowRenderer | undefined) {
+      if (renderer !== undefined && typeof renderer !== 'function')
+        throw new TypeError('[WC Adapter] renderItem requires a function');
+      if (this._renderItem === renderer) return;
+      this._renderItem = renderer;
+      this._controller?.update();
+    }
     private _runtimeGeneration = 0;
     private _instanceToken: LogicalInstanceToken;
     private _invokeUnmounted: (() => void | Promise<void>) | null = null;
@@ -869,9 +881,21 @@ function createElementClass<TProto extends Prototype<any, any>>(
         thisEl.replaceChildren(...externalChildren);
       };
 
+      let windowBinding: WindowScrollBinding | undefined;
+      const windowBindingListeners = new Set<() => void>();
       const createHostSession = (wiring: ReturnType<typeof createHostWiring>) =>
         createWebComponentHostSession({
           proto: runtimeProto,
+          window: {
+            binding: () => windowBinding,
+            renderer: () => this._renderItem,
+            subscribe(listener) {
+              windowBindingListeners.add(listener);
+              return () => {
+                windowBindingListeners.delete(listener);
+              };
+            },
+          },
           createChild: (child) => createAuthoredChild(child, opt),
           tagName,
           shadow,
@@ -1356,6 +1380,10 @@ function createElementClass<TProto extends Prototype<any, any>>(
               overlayModal: this._overlayModal,
               exposeStateWebMode,
               scrollProjection,
+              onWindowScrollBinding(binding) {
+                windowBinding = binding;
+                for (const listener of windowBindingListeners) listener();
+              },
               setExposes,
               runInCallbackScope,
               isViewReady: () =>

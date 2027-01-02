@@ -15,7 +15,7 @@ import {
   type GeneratedSpanMark,
   type NodeOrigin,
   type SourceMapEmitOptions,
-} from '../sourcemap.ts';
+} from '../source-map.ts';
 
 const nodeOrigins = new WeakMap<ts.Node, NodeOrigin>();
 

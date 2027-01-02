@@ -39,7 +39,7 @@ export function setupSearchPresence(def: Definition, open: DerivedHandle<boolean
     return {
       bind(next: Source) {
         requireSetup();
-        if (source) {
+        if (source !== undefined) {
           if (next.context === source.context && next.field === source.field) return;
           throw new Error('SearchContent open source is already bound');
         }

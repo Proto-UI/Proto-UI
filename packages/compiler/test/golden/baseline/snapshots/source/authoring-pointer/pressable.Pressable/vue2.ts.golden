@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { bindPress, bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
     readonly pressed: boolean;
@@ -77,7 +77,7 @@ const Pressable = Vue.extend({
                 if ($inputs.disabled) {
                     return;
                 }
-                stateCell.value = Object.freeze({ "st_hovered:1": true, "st_pressed:3": stateCell.value["st_pressed:3"], "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_hovered:1": true, "st_pressed:3": stateCell.value["st_pressed:3"], "st_commits:9": stateCell.value["st_commits:9"] }));
                 return;
             });
         }
@@ -89,7 +89,7 @@ const Pressable = Vue.extend({
                 hovered_2 = false;
                 pressed_2 = false;
                 const operand = Object.freeze({ pressed: abandoned });
-                stateCell.value = Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] }));
                 return sendSignals($owner, () => {
                     $vm.$emit("left", operand);
                 });
@@ -108,13 +108,13 @@ const Pressable = Vue.extend({
                 if ($inputs.disabled) {
                     return;
                 }
-                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": true, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": true, "st_commits:9": stateCell.value["st_commits:9"] }));
                 return;
             });
         }
         function up(): ActionDispatch<void> {
             return dispatchAction($owner, () => {
-                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": false, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": false, "st_commits:9": stateCell.value["st_commits:9"] }));
                 return;
             });
         }
@@ -132,7 +132,7 @@ const Pressable = Vue.extend({
                 let pressed_2: boolean = stateCell.value["st_pressed:3"];
                 hovered_2 = false;
                 pressed_2 = false;
-                stateCell.value = Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_hovered:1": hovered_2, "st_pressed:3": pressed_2, "st_commits:9": stateCell.value["st_commits:9"] }));
                 return;
             });
         }
@@ -142,7 +142,7 @@ const Pressable = Vue.extend({
                 let commits_2: number = stateCell.value["st_commits:9"];
                 pressed_2 = false;
                 commits_2 = commits_2 + 1;
-                stateCell.value = Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": pressed_2, "st_commits:9": commits_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_hovered:1": stateCell.value["st_hovered:1"], "st_pressed:3": pressed_2, "st_commits:9": commits_2 }));
                 return;
             });
         }

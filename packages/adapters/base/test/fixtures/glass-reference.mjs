@@ -50,26 +50,29 @@ export function blur({ width, height, pixels }, sigma) {
   return down.map((value) => value / 255);
 }
 
-export function reference({
-  scene,
-  x,
-  y,
-  width,
-  height,
-  radius,
-  continuous,
-  scale,
-  scheme,
-  variant,
-  tint,
-  view,
-  thin,
-  out,
-}) {
+export function reference(input) {
+  return renderReference(input, (sigma) => blur(input.scene, sigma));
+}
+
+/** Reuse only input-scene convolutions. Geometry, colour, and every output pixel remain independent. */
+export function referenceForScene(scene) {
+  const bySigma = new Map();
+  // The caller owns this read-only scene for the lifetime of the reference.
+  const blurred = (sigma) => {
+    if (!bySigma.has(sigma)) bySigma.set(sigma, blur(scene, sigma));
+    return bySigma.get(sigma);
+  };
+  return (frame) => renderReference({ ...frame, scene }, blurred);
+}
+
+function renderReference(
+  { scene, x, y, width, height, radius, continuous, scale, scheme, variant, tint, view, thin, out },
+  blurred
+) {
   const side = Math.min(width, height);
   const sizes = measures(variant, side);
-  const local = blur(scene, sizes.blur * scale);
-  const wide = sizes.wideBlur ? blur(scene, sizes.wideBlur * scale) : local;
+  const local = blurred(sizes.blur * scale);
+  const wide = sizes.wideBlur ? blurred(sizes.wideBlur * scale) : local;
   const sample = (image, left, top) => {
     const column = clamp(left * scale - 0.5, 0, scene.width - 1);
     const row = clamp(top * scale - 0.5, 0, scene.height - 1);

@@ -6,7 +6,9 @@ use button::{LiquidGlassButton, LiquidGlassButtonProps, LiquidGlassButtonSignal}
 use gpui::*;
 use gpui_platform_web::WebPlatform;
 use image::{Rgba, RgbaImage};
-use proto_ui_gpui_support::glass::{self, Preference, Preferences, Scheme, Source};
+use proto_ui_gpui_support::glass::{
+    self, Performance, Preference, Preferences, Quality, Scheme, Source,
+};
 use std::{borrow::Cow, cell::Cell, rc::Rc, sync::Arc};
 use toggle::{LiquidGlassToggle, LiquidGlassToggleProps, LiquidGlassToggleSignal};
 use wasm_bindgen::prelude::*;
@@ -62,7 +64,7 @@ struct Scene {
     demo: Demo,
     source: Arc<Source>,
     dark: bool,
-    last: Option<(Preferences, bool)>,
+    last: Option<(Preferences, Performance, bool)>,
 }
 
 impl Render for Scene {
@@ -75,7 +77,8 @@ impl Render for Scene {
         }
         // A just-created Web window may still have a zero-sized surface. Only report a
         // material after a real paint, including preference and selection changes.
-        let sample = (preferences, self.demo.active(cx));
+        let policy = cx.try_global::<Performance>().copied().unwrap_or_default();
+        let sample = (preferences, policy, self.demo.active(cx));
         let size = window.viewport_size();
         if self.last != Some(sample) && size.width > px(0.) && size.height > px(0.) {
             let first = self.last.replace(sample).is_none();
@@ -164,6 +167,8 @@ impl Preview {
         reduced_transparency: bool,
         contrast: bool,
         forced_colors: bool,
+        quality: &str,
+        adaptive: bool,
     ) {
         self.dark.set(dark);
         let pref = |restricted| {
@@ -174,6 +179,16 @@ impl Preview {
             }
         };
         self.app.to_async().update(|cx| {
+            Performance {
+                quality: match quality {
+                    "balanced" => Quality::Balanced,
+                    "economy" => Quality::Economy,
+                    _ => Quality::Full,
+                },
+                adaptive,
+                ..Performance::default()
+            }
+            .state(cx);
             Preferences {
                 scheme: Some(if dark { Scheme::Dark } else { Scheme::Light }),
                 transparency: pref(reduced_transparency),

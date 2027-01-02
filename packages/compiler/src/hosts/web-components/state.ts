@@ -95,6 +95,7 @@ export interface WcHostState {
   readonly localName: string;
   readonly hasOwner: boolean;
   readonly trustedHostTypes: boolean;
+  callerSurfaceStyle?: ts.Expression;
   readonly declare: WcDeclarationHost;
   readonly root: string;
   readonly render: string;
