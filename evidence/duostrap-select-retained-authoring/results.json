@@ -1,0 +1,483 @@
+{
+  "manifest": {
+    "main": "a8d6540e88fff3f729bac0a01d00efaa22916ba3",
+    "baseCandidate": "72098346d6e0c408abf0b48a37f50b77f2587e70",
+    "skinCandidate": "b80402b6c805a65fc03a67c5933f24d5e05d9b9d",
+    "verifiedMainFiles": 422,
+    "overrides": [
+      {
+        "path": "packages/compiler/prelude/authoring.d.ts",
+        "old": "981a705b64a3237c81d8db8d5b2ce13c0f6d2f20",
+        "new": "fea6feb14b065264530d0830ae48d0675bbf06aa"
+      },
+      {
+        "path": "packages/compiler/src/capabilities.ts",
+        "old": "2c4eebbe5e72c0771c94b1ad472af53f2ca8b826",
+        "new": "c785622b8faa3ef3615b8136ff8a25e867a1c1dd"
+      },
+      {
+        "path": "packages/compiler/src/domains.ts",
+        "old": "ed4bf4fde4880ead1111f91a2946d65e9ae7fc43",
+        "new": "a4e087b9c1dd312a3d896cdc568c4e98a7b954d4"
+      },
+      {
+        "path": "packages/compiler/src/emit/typescript-local/capabilities-overlay-material.ts",
+        "old": "06a81a28ca0c60df243837ade1ae22e64747a729",
+        "new": "13f6bc0a1fdd50f6893579aba49c4f015a52e3e3"
+      },
+      {
+        "path": "packages/compiler/src/emit/typescript-local/types.ts",
+        "old": "764e33a74e644d1c978c78e8a1315300e1c57faa",
+        "new": "465bea639a8824d5c98635c025082bc8cc9c8b6d"
+      },
+      {
+        "path": "packages/compiler/src/emit/typescript-local/views.ts",
+        "old": "712f8a7f71edbb5c686e3cc84b3edc203353a907",
+        "new": "fed771028983dc725911159322cecec2502ed8de"
+      },
+      {
+        "path": "packages/compiler/src/hosts/flutter/view-render.ts",
+        "old": "18f127f4a9220107927e1ab3a5f1895b89b5c9ae",
+        "new": "2b1ef37aa939acb5c39491ad4b4dd8d3ad448d89"
+      },
+      {
+        "path": "packages/compiler/src/hosts/react/view.ts",
+        "old": "6c775f98249ab3b843a3e414a72500b392dbeee7",
+        "new": "426f81e927ba2c22b194fa9a91670016b02703ee"
+      },
+      {
+        "path": "packages/compiler/src/hosts/vue.ts",
+        "old": "4628b39a1a33efb285613024a6ebc7f32d82a6d5",
+        "new": "ceb698bdbe77ac118a562d5bcf49a2be93edd219"
+      },
+      {
+        "path": "packages/compiler/src/hosts/vue/context-and-parts.ts",
+        "old": "bd304679d44ec347d6dd9d11f0b2fefcced640ed",
+        "new": "c905ed81416764719430a414daec4e4307a492db"
+      },
+      {
+        "path": "packages/compiler/src/hosts/web-components.ts",
+        "old": "f048c8b5b94b7fe814b0d8dd7aae73a38d31ade7",
+        "new": "02113e2341607e0ea2e0a28aee0a1adc295e8aac"
+      },
+      {
+        "path": "packages/compiler/src/hosts/web-components/bindings.ts",
+        "old": "9a5bfc1639dea4ca6599efc4f32ff0dfc6031794",
+        "new": "ded42a8bdf250e02aa971e47c14c2b147a0544cc"
+      },
+      {
+        "path": "packages/compiler/src/ir.ts",
+        "old": "1ca15447c4466c8731b17a7e2f14fafc3e702880",
+        "new": "862dc3788f45362dd8b2088a6b8eb65e3f1f0154"
+      },
+      {
+        "path": "packages/compiler/src/middle/style-rules.ts",
+        "old": "6b7b2d6996bf994a97bb942629d24fe176b620f1",
+        "new": "67eded90724b78533f9fb7b26a70b3448cd435d4"
+      },
+      {
+        "path": "packages/compiler/src/support/content-slot.ts",
+        "old": null,
+        "new": "0f4c70943cf24f379cc49f1cfb1389f83105e06b"
+      },
+      {
+        "path": "packages/compiler/src/support/elements.ts",
+        "old": "e66e7e443ab1c3a285459d51d66a35ce4d4ce4c0",
+        "new": "2e785c559758292f93c36ac8d5d4b2a145aa25a4"
+      },
+      {
+        "path": "packages/compiler/src/support/overlay.ts",
+        "old": "66eda119ce4ba19f258ea1dbb5c9940f8cb4068b",
+        "new": "8637f60356af13bf92aa4ae99d34c336cdded5ae"
+      },
+      {
+        "path": "packages/compiler/src/support/react/earlier.ts",
+        "old": "7978f7296b0f7483fe50d4b8977bb581479ddc8d",
+        "new": "3c60f3f0d53ad791e0bf9682fd06cceb8d5b7a5c"
+      },
+      {
+        "path": "packages/compiler/src/target-description.ts",
+        "old": "e2896b69f7febb842573c60e853d4f85f9edca4b",
+        "new": "cd76ac17c314e798ce5f08e9418c90e7db0414b1"
+      },
+      {
+        "path": "packages/compiler/src/targets/validation/capabilities.ts",
+        "old": "1b429e1d2c4b285017749918153b75ff58be62c9",
+        "new": "692975abb7c297f86c31b1e4d4a5c225c3940fdd"
+      },
+      {
+        "path": "packages/core/src/adapter-window-leaf.ts",
+        "old": null,
+        "new": "67ff820ba7eb1c6b466386dcecfff675d2986498"
+      },
+      {
+        "path": "packages/core/src/authoring-capabilities.ts",
+        "old": "19aa738fe1255cee175df732d4211235c60b2f9b",
+        "new": "d833aee304f88fdc8a3a06a081f4904b044c348b"
+      },
+      {
+        "path": "packages/core/src/authoring-presence-view.ts",
+        "old": "3ec76eb5e40b55a5e7f3dc397fcc6d4d832bfbb6",
+        "new": "8ac25caa2488b8de27d419a12005f9a1581cd752"
+      },
+      {
+        "path": "packages/core/src/authoring-types.ts",
+        "old": "fc0509b10cdcea47c4e172a228a02216765ef2a6",
+        "new": "ab22bf90023d245e7228654a2e455045bfe79078"
+      },
+      {
+        "path": "packages/core/src/authoring.ts",
+        "old": "75e666d9baf4784a4285f3f418de6f45a58f3c53",
+        "new": "637f48e11cb76e7a54dae0d596f94e1414f431e8"
+      },
+      {
+        "path": "packages/core/src/internal.ts",
+        "old": "e8391f0920fe7ec8b029e5e90933e6fb86dd5d8f",
+        "new": "4d31322f058fd2a9330ba619bad24016f40ce6a8"
+      },
+      {
+        "path": "packages/core/src/table-grid.ts",
+        "old": null,
+        "new": "ff751e7421e5bd9c40d05213203476faefe39e04"
+      },
+      {
+        "path": "packages/core/src/window-range.ts",
+        "old": null,
+        "new": "8b04c91a30c367b3b4df4b8bd3e999f9805c38d0"
+      },
+      {
+        "path": "packages/modules/anatomy/src/web/index.ts",
+        "old": "92ab4c46faf6b08d589bcbda874b4e38f1ef2bcb",
+        "new": "0703a6ad0b49c0bd3bd54d4e199cd3d416817511"
+      },
+      {
+        "path": "packages/modules/overlay/src/web/index.ts",
+        "old": "d9bd3cd89afb55220f3bc27cccf8656a1ac0b46e",
+        "new": "2e4227c51074ffa3c56f8a6f88b02f1fa60acfdb"
+      },
+      {
+        "path": "packages/prototypes/base/package.json",
+        "old": "fd8377013b57d0720457629fa5cc3b1b6f5dcaa8",
+        "new": "7549c5c2d78db4cc532dcad9108a6cb5d1a69710"
+      },
+      {
+        "path": "packages/prototypes/base/src/select/item.proto.ts",
+        "old": "233b64bd334858eb93fe3fc85e6fdcfeed7bc6b2",
+        "new": "f066003614bf23883c86bda9b077cb473f0c6d9c"
+      },
+      {
+        "path": "tsconfig.json",
+        "old": "bb88fa8f0551e010f6f14cca623b5e18bc04f6fc",
+        "new": "9ef16550b37ddcb2214696b080cf06a609275d17"
+      },
+      {
+        "path": "packages/prototypes/base/src/select/content.proto.ts",
+        "old": "28f13654254054105939a5104afb14d86881a8f0",
+        "new": "72098346d6e0c408abf0b48a37f50b77f2587e70"
+      },
+      {
+        "path": "packages/prototypes/duostrap/src/select/content.proto.ts",
+        "old": "fa665ca99d72cbf12d756b4be3014209179a8c38",
+        "new": "b80402b6c805a65fc03a67c5933f24d5e05d9b9d"
+      }
+    ],
+    "sourcePins": {
+      "root": "9b8a61427cb52b33906204274c482f3ebcf7abb2",
+      "trigger": "fe8e147624bdbcca3d32e0c9939b68a6d5e7bc51",
+      "content": "fa665ca99d72cbf12d756b4be3014209179a8c38",
+      "item": "18565b052e4f6952c624a45102877a9bad2d94bd",
+      "value": "8692f0f8929da2719b89a3c06e2187c95615de88"
+    },
+    "backupRoot": ".duo-retain-overlay-backup-9gYIJ4",
+    "restored": true,
+    "dualExit": 0,
+    "traceExit": {
+      "default": 0,
+      "retain": 0
+    },
+    "proofExit": 0
+  },
+  "sixDefaultPlusNamedProof": {
+    "mode": "dual",
+    "defaultSameAcrossSix": true,
+    "fingerprints": {
+      "react": {
+        "code": "d59ee0c642779367673bb9c201cbbd910f1544b50b68745bc6e528d0d815d482",
+        "bytes": 233939,
+        "warnings": [],
+        "modules": [
+          [
+            "./SELECT_AUTHORING_CONTEXT-fd4918ee",
+            "d17b1763e4417b10d065b2b7475cf46c1e7c17016f5e771b23c69fe14b993020"
+          ],
+          [
+            "./SELECT_CONTEXT-9e7f769f",
+            "bc8e4dc9df84f3c685c7d69caeb80b6d90a84923d523328f3e29bb6e319ac5cb"
+          ],
+          [
+            "./SELECT_FAMILY-fd4918ee",
+            "8454c6f3b81633d049369f17060fda1c9a6ceff361d6bc03a57442a5f3980427"
+          ]
+        ]
+      },
+      "vue3": {
+        "code": "de1be15c4e6d003809c0975dcf1fb0210b96c3f7f676fad08b722e355517bc76",
+        "bytes": 250106,
+        "warnings": [],
+        "modules": [
+          [
+            "./SELECT_AUTHORING_CONTEXT-db89c29d",
+            "f842ea6221940ac4ed60732c7b8a6e8e02f575b51b1057a7f931fb1d2de2a8c1"
+          ],
+          [
+            "./SELECT_CONTEXT-d101f1c4",
+            "bcdb0b35cb6b47ddbfb8a6a7e2fd38a04dc1d9ced4ed4524c482b3c5b170f661"
+          ],
+          [
+            "./SELECT_FAMILY-db89c29d",
+            "8782906b0d3a596993d203808f3853b2be08796ffe09ba66bc2c477cbeafcb00"
+          ]
+        ]
+      },
+      "vue2": {
+        "code": "2501b2ea1fd907d4384a6d5dbed54492e94307fb5aeebc10bccfe795508fee94",
+        "bytes": 250932,
+        "warnings": [],
+        "modules": [
+          [
+            "./SELECT_AUTHORING_CONTEXT-db65169b",
+            "a28666315e3f5746695fbbb4eaaa8e9ddc94b600d1e7ece8a8a461645029661a"
+          ],
+          [
+            "./SELECT_CONTEXT-9c8fca3f",
+            "5d1c67b16ec3d2da87215e747aa3db8c78e244bf9329f8da534482a177ba8c88"
+          ],
+          [
+            "./SELECT_FAMILY-db65169b",
+            "ec12db398a97db7156fabf7348ad04e99e0ed4467dca8a3cbae244461386e66b"
+          ]
+        ]
+      },
+      "web-components": {
+        "code": "280c9b4add027c7c169f614565142d76c5efd80d2a7389af5f614da5c8c16d45",
+        "bytes": 271178,
+        "warnings": [],
+        "modules": [
+          [
+            "./SELECT_AUTHORING_CONTEXT-6c1cad28",
+            "4ef4f4d2fe616efababbd24edbeeb91b3bc01f881f596b5cf1afdcb28fbf7f00"
+          ],
+          [
+            "./SELECT_CONTEXT-85db0fb9",
+            "dd47dd27ae2cf8efd2f35d2264588381b12b66c902722afaec02327d2134abc8"
+          ],
+          [
+            "./SELECT_FAMILY-6c1cad28",
+            "4b376267ec0cbf19e0a95c019414c8e8b0a682cfb1d26a3fa055fc63d23f13ac"
+          ]
+        ]
+      },
+      "flutter": {
+        "code": "e37bd3997d17e3b26e9c2db8bb6026899dd71bec156a1a87014926fe3c68824d",
+        "bytes": 197887,
+        "warnings": [
+          "packages/prototypes/base/src/select/content.proto.ts:11817-11829: flutter compiles this part without its portal. A Flutter overlay keeps its place in the tree and shows on top.",
+          "packages/prototypes/base/src/select/content.proto.ts:11836-12161: flutter compiles this part without its target alignment. Flutter does not size a surface around the target.",
+          "packages/prototypes/base/src/select/content.proto.ts:2944-2958: flutter compiles this part without its accessible listbox role. Flutter Semantics has no listbox role.",
+          "packages/prototypes/base/src/select/content.proto.ts:2962-2986: flutter compiles this part without its accessible id. Flutter Semantics has one identifier, the key of the part.",
+          "packages/prototypes/base/src/select/content.proto.ts:3020-3064: flutter compiles this part without its accessible orientation. Flutter Semantics has no orientation property."
+        ],
+        "modules": [
+          [
+            "SELECT_AUTHORING_CONTEXT-8bd2a9a5.dart",
+            "0fe0c987859c4bac725bad8e4488b4ba1e3048d4461fc906fdd8dd1c02f3d69e"
+          ],
+          [
+            "SELECT_CONTEXT-380beb8a.dart",
+            "c5752149161e42dc77f1ec14eab139b0bb7b0108456a4e01a4e97ba194b8c7f5"
+          ],
+          [
+            "SELECT_FAMILY-8bd2a9a5.dart",
+            "2d9f11fda69ab54e5a4c9d6720df480f9db9547c3bec76f04b4de969a5a300a7"
+          ]
+        ]
+      },
+      "gpui": {
+        "code": "db287a71cb636b29793a40208019807c1d5623a732edd20aa0ecfaf210314bf8",
+        "bytes": 427000,
+        "warnings": [
+          "packages/prototypes/base/src/select/content.proto.ts:11836-12161: gpui compiles this part without its target alignment. GPUI does not size a surface around the target.",
+          "packages/prototypes/base/src/select/content.proto.ts:2962-2986: gpui compiles this part without its accessible id. GPUI relates parts by no id, so the id of an element names nothing."
+        ],
+        "modules": [
+          [
+            "super::SELECT_AUTHORING_CONTEXT_af20de9e",
+            "1dbf190e32f8f007858bee6e7cc8df89e74d5a7ef19ac297c8612993d4176e64"
+          ],
+          [
+            "super::SELECT_CONTEXT_8d01366e",
+            "07351a22aea787fb01e42c0c962490fe85514677ae8c390a7afa0e9b21cafaee"
+          ],
+          [
+            "super::SELECT_FAMILY_af20de9e",
+            "51e108e797d07f6a841e8a0eb4fbae35e87536409884bb42e83943ea9d9f697c"
+          ]
+        ]
+      }
+    },
+    "webResults": {
+      "react": {
+        "status": "emitted",
+        "hash": "436f33a6c8dc8839814b6eab80c3927e04b67d1d4f454984e44f31123ac807e9",
+        "bytes": 233900,
+        "warnings": []
+      },
+      "vue3": {
+        "status": "emitted",
+        "hash": "68de8e82cc99f452ae9f64a35877e3ac3f7f413c79bc9530ad2de60449a65431",
+        "bytes": 250040,
+        "warnings": []
+      },
+      "vue2": {
+        "status": "emitted",
+        "hash": "e035ff81c4f222ae0a46dca930107b2c10d6bafae3cf261fa23916dc689ccbb3",
+        "bytes": 251237,
+        "warnings": []
+      },
+      "web-components": {
+        "status": "emitted",
+        "hash": "914c65c57c97a0c5645ccb2fb5e269a07f824c196acfdc0990ce78dae051643b",
+        "bytes": 270742,
+        "warnings": []
+      },
+      "flutter": {
+        "status": "explicit unsupported"
+      },
+      "gpui": {
+        "status": "explicit unsupported"
+      }
+    }
+  },
+  "react19Development": {
+    "default": {
+      "mode": "default",
+      "target": "react",
+      "generatedLines": 37828,
+      "functionalPass": true,
+      "initial": "apple",
+      "warningCount": 46,
+      "counts": {
+        "select/close": 14,
+        "unmount": 32
+      },
+      "first": {
+        "phase": "select/close",
+        "text": "useInsertionEffect must not schedule updates.",
+        "stack": "Error\n    at console.error (eval at evaluate (:290:30), <anonymous>:8:96)\n    at scheduleUpdateOnFiber (<anonymous>:12932:47)\n    at dispatchSetStateInternal (<anonymous>:8097:22)\n    at dispatchSetState (<anonymous>:8066:11)\n    at <anonymous>:37492:9\n    at exec (<anonymous>:21560:14)\n    at dispatchAction (<anonymous>:21590:14)\n    at dispatchViewCleanup (<anonymous>:21567:44)\n    at itemUnmounted (<anonymous>:37477:14)\n    at <anonymous>:36577:30\n    at <anonymous>:22544:20\n    at <anonymous>:22449:22\n    at end (<anonymous>:22496:7)\n    at <anonymous>:36578:56\n    at Object.react_stack_bottom_frame (<anonymous>:19836:15)\n    at runWithFiberInDEV (<anonymous>:2260:74)\n    at commitHookEffectListUnmount (<anonymous>:10712:162)\n    at commitDeletionEffectsOnFiber (<anonymous>:11490:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11642:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11810:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11886:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11668:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11810:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)"
+      },
+      "firstByPhase": {
+        "select/close": {
+          "phase": "select/close",
+          "text": "useInsertionEffect must not schedule updates.",
+          "stack": "Error\n    at console.error (eval at evaluate (:290:30), <anonymous>:8:96)\n    at scheduleUpdateOnFiber (<anonymous>:12932:47)\n    at dispatchSetStateInternal (<anonymous>:8097:22)\n    at dispatchSetState (<anonymous>:8066:11)\n    at <anonymous>:37492:9\n    at exec (<anonymous>:21560:14)\n    at dispatchAction (<anonymous>:21590:14)\n    at dispatchViewCleanup (<anonymous>:21567:44)\n    at itemUnmounted (<anonymous>:37477:14)\n    at <anonymous>:36577:30\n    at <anonymous>:22544:20\n    at <anonymous>:22449:22\n    at end (<anonymous>:22496:7)\n    at <anonymous>:36578:56\n    at Object.react_stack_bottom_frame (<anonymous>:19836:15)\n    at runWithFiberInDEV (<anonymous>:2260:74)\n    at commitHookEffectListUnmount (<anonymous>:10712:162)\n    at commitDeletionEffectsOnFiber (<anonymous>:11490:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11642:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11810:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11886:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11668:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11810:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)\n    at commitMutationEffectsOnFiber (<anonymous>:12009:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11659:15)"
+        },
+        "unmount": {
+          "phase": "unmount",
+          "text": "useInsertionEffect must not schedule updates.",
+          "stack": "Error\n    at console.error (eval at evaluate (:290:30), <anonymous>:8:96)\n    at scheduleUpdateOnFiber (<anonymous>:12932:47)\n    at dispatchSetStateInternal (<anonymous>:8097:22)\n    at dispatchSetState (<anonymous>:8066:11)\n    at <anonymous>:28065:9\n    at exec (<anonymous>:21560:14)\n    at dispatchAction (<anonymous>:21590:14)\n    at dispatchViewCleanup (<anonymous>:21567:44)\n    at retireView (<anonymous>:28044:14)\n    at <anonymous>:27493:30\n    at <anonymous>:22544:20\n    at <anonymous>:22449:22\n    at end (<anonymous>:22496:7)\n    at <anonymous>:27494:55\n    at Object.react_stack_bottom_frame (<anonymous>:19836:15)\n    at runWithFiberInDEV (<anonymous>:2260:74)\n    at commitHookEffectListUnmount (<anonymous>:10712:162)\n    at commitDeletionEffectsOnFiber (<anonymous>:11490:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11642:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11863:15)\n    at flushMutationEffects (<anonymous>:14085:17)\n    at commitRoot (<anonymous>:14065:13)\n    at commitRootWhenReady (<anonymous>:13279:11)\n    at performWorkOnRoot (<anonymous>:13213:19)\n    at performSyncWorkOnRoot (<anonymous>:14780:11)\n    at flushSyncWorkAcrossRoots_impl (<anonymous>:14677:124)\n    at flushSyncWork$1 (<anonymous>:13339:88)\n    at ReactDOMHydrationRoot.unmount.ReactDOMRoot.unmount (<anonymous>:21303:13)\n    at eval (eval at evaluate (:290:30), <anonymous>:34:54)\n    at exports.flushSync (<anonymous>:1370:22)\n    at window.releaseFixture (eval at evaluate (:290:30), <anonymous>:34:33)\n    at eval (eval at evaluate (:290:30), <anonymous>:1:43)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+        }
+      },
+      "consoleFirst": {
+        "text": "useInsertionEffect must not schedule updates.",
+        "location": {
+          "url": "",
+          "lineNumber": 9,
+          "columnNumber": 13
+        }
+      },
+      "otherRuntimeErrors": 0,
+      "external": 0,
+      "strictConsoleClean": false,
+      "generatedBundleSha256": "d65129d41ab4bf5094636196a42d039111016cad727321b4fa71fc9be3f1797b",
+      "generatedFirstStateWrite": {
+        "line": 37492,
+        "source": [
+          "        let collectionLast_2 = collectionLastRef.current;",
+          "        viewActive_2 = false;",
+          "        hovered_2 = false;",
+          "        pressed_2 = false;",
+          "        collectionIndex_2 = -1;",
+          "        collectionTotal_2 = 0;",
+          "        collectionFirst_2 = false;",
+          "        collectionLast_2 = false;",
+          "        set_viewActive(viewActiveRef.current = viewActive_2);",
+          "        set_hovered(hoveredRef.current = hovered_2);",
+          "        set_pressed(pressedRef.current = pressed_2);",
+          "        set_collectionIndex(collectionIndexRef.current = collectionIndex_2);",
+          "        set_collectionTotal(collectionTotalRef.current = collectionTotal_2);",
+          "        set_collectionFirst(collectionFirstRef.current = collectionFirst_2);",
+          "        set_collectionLast(collectionLastRef.current = collectionLast_2);",
+          "        return;",
+          "      });"
+        ]
+      }
+    },
+    "retain": {
+      "mode": "retain",
+      "target": "react",
+      "generatedLines": 37829,
+      "functionalPass": true,
+      "initial": "Apple",
+      "warningCount": 46,
+      "counts": {
+        "unmount": 46
+      },
+      "first": {
+        "phase": "unmount",
+        "text": "useInsertionEffect must not schedule updates.",
+        "stack": "Error\n    at console.error (eval at evaluate (:290:30), <anonymous>:8:96)\n    at scheduleUpdateOnFiber (<anonymous>:12932:47)\n    at dispatchSetStateInternal (<anonymous>:8097:22)\n    at dispatchSetState (<anonymous>:8066:11)\n    at <anonymous>:28065:9\n    at exec (<anonymous>:21560:14)\n    at dispatchAction (<anonymous>:21590:14)\n    at dispatchViewCleanup (<anonymous>:21567:44)\n    at retireView (<anonymous>:28044:14)\n    at <anonymous>:27493:30\n    at <anonymous>:22544:20\n    at <anonymous>:22449:22\n    at end (<anonymous>:22496:7)\n    at <anonymous>:27494:55\n    at Object.react_stack_bottom_frame (<anonymous>:19836:15)\n    at runWithFiberInDEV (<anonymous>:2260:74)\n    at commitHookEffectListUnmount (<anonymous>:10712:162)\n    at commitDeletionEffectsOnFiber (<anonymous>:11490:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11642:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11863:15)\n    at flushMutationEffects (<anonymous>:14085:17)\n    at commitRoot (<anonymous>:14065:13)\n    at commitRootWhenReady (<anonymous>:13279:11)\n    at performWorkOnRoot (<anonymous>:13213:19)\n    at performSyncWorkOnRoot (<anonymous>:14780:11)\n    at flushSyncWorkAcrossRoots_impl (<anonymous>:14677:124)\n    at flushSyncWork$1 (<anonymous>:13339:88)\n    at ReactDOMHydrationRoot.unmount.ReactDOMRoot.unmount (<anonymous>:21303:13)\n    at eval (eval at evaluate (:290:30), <anonymous>:34:54)\n    at exports.flushSync (<anonymous>:1370:22)\n    at window.releaseFixture (eval at evaluate (:290:30), <anonymous>:34:33)\n    at eval (eval at evaluate (:290:30), <anonymous>:1:43)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+      },
+      "firstByPhase": {
+        "unmount": {
+          "phase": "unmount",
+          "text": "useInsertionEffect must not schedule updates.",
+          "stack": "Error\n    at console.error (eval at evaluate (:290:30), <anonymous>:8:96)\n    at scheduleUpdateOnFiber (<anonymous>:12932:47)\n    at dispatchSetStateInternal (<anonymous>:8097:22)\n    at dispatchSetState (<anonymous>:8066:11)\n    at <anonymous>:28065:9\n    at exec (<anonymous>:21560:14)\n    at dispatchAction (<anonymous>:21590:14)\n    at dispatchViewCleanup (<anonymous>:21567:44)\n    at retireView (<anonymous>:28044:14)\n    at <anonymous>:27493:30\n    at <anonymous>:22544:20\n    at <anonymous>:22449:22\n    at end (<anonymous>:22496:7)\n    at <anonymous>:27494:55\n    at Object.react_stack_bottom_frame (<anonymous>:19836:15)\n    at runWithFiberInDEV (<anonymous>:2260:74)\n    at commitHookEffectListUnmount (<anonymous>:10712:162)\n    at commitDeletionEffectsOnFiber (<anonymous>:11490:15)\n    at recursivelyTraverseMutationEffects (<anonymous>:11642:15)\n    at commitMutationEffectsOnFiber (<anonymous>:11863:15)\n    at flushMutationEffects (<anonymous>:14085:17)\n    at commitRoot (<anonymous>:14065:13)\n    at commitRootWhenReady (<anonymous>:13279:11)\n    at performWorkOnRoot (<anonymous>:13213:19)\n    at performSyncWorkOnRoot (<anonymous>:14780:11)\n    at flushSyncWorkAcrossRoots_impl (<anonymous>:14677:124)\n    at flushSyncWork$1 (<anonymous>:13339:88)\n    at ReactDOMHydrationRoot.unmount.ReactDOMRoot.unmount (<anonymous>:21303:13)\n    at eval (eval at evaluate (:290:30), <anonymous>:34:54)\n    at exports.flushSync (<anonymous>:1370:22)\n    at window.releaseFixture (eval at evaluate (:290:30), <anonymous>:34:33)\n    at eval (eval at evaluate (:290:30), <anonymous>:1:43)\n    at UtilityScript.evaluate (<anonymous>:292:16)\n    at UtilityScript.<anonymous> (<anonymous>:1:44)"
+        }
+      },
+      "consoleFirst": {
+        "text": "useInsertionEffect must not schedule updates.",
+        "location": {
+          "url": "",
+          "lineNumber": 9,
+          "columnNumber": 13
+        }
+      },
+      "otherRuntimeErrors": 0,
+      "external": 0,
+      "strictConsoleClean": false,
+      "generatedBundleSha256": "c8a37f821e6dcd813530d105623922a01a627abc0fc83d59eadadc43554a2d50",
+      "generatedFirstStateWrite": {
+        "line": 28065,
+        "source": [
+          "        pendingOpen_2 = false;",
+          "        focusHandoffBaseline_2 = focusHandoffRef.current;",
+          "        pendingOpenEvent_2 = 0;",
+          "        pendingValueEvent_2 = 0;",
+          "        pendingControlledChanges_2 = 0;",
+          "        queuedControlledNotifications_2 = 0;",
+          "        valueRequestDepth_2 = 0;",
+          "        unanswered_2 = Object.freeze([]);",
+          "        set_viewEpoch(viewEpochRef.current = viewEpoch_2);",
+          "        set_openRequestSequence(openRequestSequenceRef.current = openRequestSequence_2);",
+          "        set_pendingOpen(pendingOpenRef.current = pendingOpen_2);",
+          "        set_focusHandoffBaseline(focusHandoffBaselineRef.current = focusHandoffBaseline_2);",
+          "        set_pendingOpenEvent(pendingOpenEventRef.current = pendingOpenEvent_2);",
+          "        set_pendingValueEvent(pendingValueEventRef.current = pendingValueEvent_2);",
+          "        set_pendingControlledChanges(pendingControlledChangesRef.current = pendingControlledChanges_2);",
+          "        set_queuedControlledNotifications(queuedControlledNotificationsRef.current = queuedControlledNotifications_2);",
+          "        set_valueRequestDepth(valueRequestDepthRef.current = valueRequestDepth_2);"
+        ]
+      }
+    }
+  }
+}
