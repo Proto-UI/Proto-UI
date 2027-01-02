@@ -643,6 +643,20 @@ export function createWebA11yProjectionRegistry(
         ))
     )
       return null;
+    if (
+      leases.some(
+        (lease, index) =>
+          lease.self !== undefined &&
+          (lease.self !== true ||
+            !lease.group ||
+            index !== leases.length - 1 ||
+            lease.target !== source.objectRef ||
+            lease.targetEpoch !== lease.sourceEpoch ||
+            lease.targetRole !== lease.sourceRole ||
+            lease.key !== null)
+      )
+    )
+      return null;
     const grouped = leases.some((lease) => lease.group);
     if (grouped && (leases.some((lease) => !lease.group) || new Set(refs).size !== refs.length))
       return null;

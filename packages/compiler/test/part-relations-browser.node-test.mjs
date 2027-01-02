@@ -244,7 +244,7 @@ test('a generated ID cannot publish a stale keyed relation after synchronous dup
   }
 });
 
-async function traceOrderedPartGroup({ target }) {
+async function traceOrderedPartGroup({ target, name }) {
   const api = window.consumer;
   const host = document.body.appendChild(document.createElement('main'));
   let state = { headers: ['second', 'first'], twin: 'other', showSecond: true };
@@ -357,6 +357,7 @@ async function traceOrderedPartGroup({ target }) {
   const checks = {};
   const check = (label, ...labels) => {
     const ids = expected(...labels);
+    if (name === 'self' && labels.length) ids.push(cell()?.id);
     const wanted = ids.length ? ids.join(' ') : null;
     checks[label] = ids.every(Boolean) && actual() === wanted;
   };
@@ -382,6 +383,11 @@ async function traceOrderedPartGroup({ target }) {
   await change({ showSecond: true });
   check('rematerialized', 'First', 'Second');
   checks.identity = source === cell();
+  if (name === 'self') {
+    source.id = 'author-self';
+    await settle();
+    check('sourceIdChanged', 'First', 'Second');
+  }
   source?.setAttribute('aria-labelledby', 'author-label');
   await settle();
   await change({ headers: [] });
@@ -390,6 +396,7 @@ async function traceOrderedPartGroup({ target }) {
   await settle();
   checks.sourceRetired =
     !source.isConnected && source.getAttribute('aria-labelledby') === 'author-label';
+  if (name === 'self') checks.authorSourceIdSurvives = source.id === 'author-self';
   host.remove();
   return checks;
 }
@@ -434,14 +441,14 @@ test('ordered typed part groups: real four compiled Web hosts and actual Adapter
   }
 });
 
-async function traceGroupReentry({ target }) {
+async function traceGroupReentry({ target, name }) {
   const api = window.consumer;
   const adapter = target === 'adapter';
   const createClasses = (mode) => {
     const component = (name) =>
       adapter ? api.AdaptToWebComponent(api[name], { register: false }) : api[name];
     const Root = component('Root'),
-      Cell = component('Cell'),
+      BaseCell = component('Cell'),
       Header = component('Header');
     let first,
       cell,
@@ -450,20 +457,23 @@ async function traceGroupReentry({ target }) {
       adapter ? api.setElementProps(node, values) : node.setProps(values);
     class First extends Header {}
     class Third extends Header {}
-    class Later extends Header {
-      static get observedAttributes() {
-        return [...new Set([...(super.observedAttributes ?? []), 'id'])];
-      }
-      attributeChangedCallback(name, old, value) {
-        // id is a test-only observation, not an Adapter input attribute.
-        if ((Header.observedAttributes ?? []).includes(name))
-          super.attributeChangedCallback?.(name, old, value);
-        if (name !== 'id' || !value || fired) return;
-        fired = true;
-        if (mode === 'retire') first.remove();
-        else set(cell, { headers: ['third', 'first'] });
-      }
-    }
+    const observeId = (Base) =>
+      class extends Base {
+        static get observedAttributes() {
+          return [...new Set([...(super.observedAttributes ?? []), 'id'])];
+        }
+        attributeChangedCallback(name, old, value) {
+          // id is a test-only observation, not an Adapter input attribute.
+          if ((Base.observedAttributes ?? []).includes(name))
+            super.attributeChangedCallback?.(name, old, value);
+          if (name !== 'id' || !value || fired) return;
+          fired = true;
+          if (mode === 'retire') first.remove();
+          else set(cell, { headers: ['third', 'first'] });
+        }
+      };
+    const Later = name === 'self' ? Header : observeId(Header);
+    const Cell = name === 'self' ? observeId(BaseCell) : BaseCell;
     for (const [name, Ctor] of Object.entries({ Root, Cell, First, Later, Third })) {
       // Use a distinct constructor for each registration, including repeat modes.
       const tag = 'group-reentry-' + mode + '-' + name.toLowerCase();
@@ -510,9 +520,15 @@ async function traceGroupReentry({ target }) {
       checks.retireRestored =
         !!f.first.id &&
         !!f.second.id &&
-        f.cell.getAttribute('aria-labelledby') === 'author-label ' + f.first.id + ' ' + f.second.id;
+        f.cell.getAttribute('aria-labelledby') ===
+          'author-label ' +
+            f.first.id +
+            ' ' +
+            f.second.id +
+            (name === 'self' ? ' ' + f.cell.id : '');
     } else {
-      const current = 'author-label ' + f.third.id + ' ' + f.first.id;
+      const current =
+        'author-label ' + f.third.id + ' ' + f.first.id + (name === 'self' ? ' ' + f.cell.id : '');
       checks.switchCurrent =
         !!f.third.id && !!f.first.id && f.cell.getAttribute('aria-labelledby') === current;
       f.set(f.second, { name: 'obsolete' });
@@ -644,4 +660,251 @@ test('an ordered group rejects a duplicate logical owner even before connection,
     restored: true,
     terminal: true,
   });
+});
+
+const selfSource = partGroupSource.replace(
+  'keys:props.headers',
+  'keys:props.headers,includeSelf:true'
+);
+test('ordered label group includes current source last in every actual Web host', async (t) => {
+  const component = createParts([], { 'base/part-group-self-browser': selfSource })(
+    'base/part-group-self-browser'
+  );
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const names = ['Root', 'Header', 'Cell'];
+  for (const target of [...Object.keys(webEmitters), 'adapter'])
+    await t.test(target, async () => {
+      const code =
+        target === 'adapter'
+          ? selfSource +
+            "\nexport {AdaptToWebComponent,setElementProps} from '@proto.ui/adapter-web-component';"
+          : webEmitters[target](component);
+      const result = await inputTraces(
+        browser,
+        target,
+        target === 'adapter' ? [...names, 'AdaptToWebComponent', 'setElementProps'] : names,
+        { self: code },
+        traceOrderedPartGroup
+      );
+      assert.deepEqual(result.self, {
+        initial: true,
+        reorder: true,
+        missing: true,
+        duplicateRequest: true,
+        empty: true,
+        restore: true,
+        duplicateTarget: true,
+        targetRecovery: true,
+        retiredTarget: true,
+        rematerialized: true,
+        identity: true,
+        sourceIdChanged: true,
+        authorPreserved: true,
+        sourceRetired: true,
+        authorSourceIdSurvives: true,
+      });
+    });
+});
+test('self generated ID reactions cannot publish stale header groups', async (t) => {
+  const component = createParts([], { 'base/part-group-self-reentry': selfSource })(
+    'base/part-group-self-reentry'
+  );
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of ['web-components', 'adapter'])
+    await t.test(target, async () => {
+      const names = ['Root', 'Header', 'Cell'];
+      const code =
+        target === 'adapter'
+          ? selfSource +
+            "\nexport {AdaptToWebComponent,setElementProps} from '@proto.ui/adapter-web-component';"
+          : webEmitters[target](component);
+      const result = await inputTraces(
+        browser,
+        target,
+        target === 'adapter' ? [...names, 'AdaptToWebComponent', 'setElementProps'] : names,
+        { self: code },
+        traceGroupReentry
+      );
+      assert.deepEqual(result.self, {
+        retireFired: true,
+        retireImmediate: true,
+        retireSettled: true,
+        retireRestored: true,
+        retireTerminal: true,
+        switchFired: true,
+        switchCurrent: true,
+        switchObsolete: true,
+        switchTerminal: true,
+      });
+    });
+});
+
+test('a keyed header cannot name itself as both a header target and the group source', async (t) => {
+  const source = partGroupSource
+    .replace(
+      "const props=def.props.define({name:{type:'string',default:'first'}});",
+      "const props=def.props.define({name:{type:'string',default:'first'},headers:{type:'string-list',default:[]}});"
+    )
+    .replace(
+      'asAccessible().part(FAMILY,{key:props.name});',
+      "asAccessible().part(FAMILY,{key:props.name});asAccessible().relation('labelledBy',{target:{kind:'partGroup',family:FAMILY,role:'headerCell',keys:props.headers,includeSelf:true}});"
+    );
+  const component = createParts([], { 'base/self-duplicate-source': source })(
+    'base/self-duplicate-source'
+  );
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  async function trace({ target }) {
+    const api = window.consumer,
+      adapter = target === 'adapter';
+    const parts = { Root: api.Root, Header: api.Header };
+    for (const [name, p] of Object.entries(parts))
+      if (adapter)
+        parts[name] = api.AdaptToWebComponent(p, {
+          registerAs: 'self-duplicate-' + name.toLowerCase(),
+        });
+      else customElements.define('self-duplicate-' + name.toLowerCase(), p);
+    const root = new parts.Root(),
+      a = new parts.Header(),
+      b = new parts.Header();
+    const set = (el, prop) => (adapter ? api.setElementProps(el, prop) : el.setProps(prop));
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise(requestAnimationFrame);
+    };
+    set(a, { name: 'a', headers: ['b'] });
+    set(b, { name: 'b', headers: [] });
+    a.textContent = 'Source';
+    b.textContent = 'Other';
+    root.append(a, b);
+    document.body.append(root);
+    await settle();
+    const rel = () => a.getAttribute('aria-labelledby'),
+      expected = () => b.id + ' ' + a.id;
+    const before = !!a.id && !!b.id && rel() === expected();
+    set(a, { name: 'a', headers: ['b', 'a'] });
+    await settle();
+    const repeatedSelf = rel() === null;
+    set(a, { name: 'a', headers: ['b'] });
+    await settle();
+    const after = rel() === expected();
+    set(a, { name: 'a', headers: [] });
+    await settle();
+    const empty = rel() === null;
+    root.remove();
+    await settle();
+    return { before, repeatedSelf, after, empty };
+  }
+  for (const target of ['web-components', 'adapter'])
+    await t.test(target, async () => {
+      const code =
+        target === 'adapter'
+          ? source +
+            "\nexport {AdaptToWebComponent,setElementProps} from '@proto.ui/adapter-web-component';"
+          : webEmitters[target](component);
+      const names = ['Root', 'Header'];
+      const r = await inputTraces(
+        browser,
+        target,
+        target === 'adapter' ? [...names, 'AdaptToWebComponent', 'setElementProps'] : names,
+        { duplicate: code },
+        trace
+      );
+      assert.deepEqual(r.duplicate, { before: true, repeatedSelf: true, after: true, empty: true });
+    });
+});
+
+test('the ordered label includes actual Cell content in the Chromium accessibility tree', async (t) => {
+  const source = selfSource
+    .replace('root:{},headerCell:{},cell:{}', 'root:{},row:{},headerCell:{},cell:{}')
+    .replace('root:{min:1,max:1},headerCell', 'root:{min:1,max:1},row:{min:1,max:1},headerCell')
+    .replace(
+      "{kind:'contains',parent:'root',child:'headerCell'},",
+      "{kind:'contains',parent:'root',child:'row'}, {kind:'contains',parent:'row',child:'headerCell'},"
+    )
+    .replace(
+      "{kind:'contains',parent:'root',child:'cell'},",
+      "{kind:'contains',parent:'row',child:'cell'},"
+    )
+    .replace(
+      'export const Header=definePrototype',
+      "export const Row=definePrototype({name:'part-group-name-row',setup(def){def.anatomy.claim(FAMILY,{role:'row'});asAccessible().role('row');return r=>r.el('div',{},[r.slot()]);}}); export const Header=definePrototype"
+    )
+    .replace(
+      "r.child(Header,{key:'h',props:{}}),",
+      "r.child(Row,{key:'row',props:{}}), r.child(Header,{key:'h',props:{}}),"
+    );
+  const component = createParts([], { 'base/part-group-self-name': source })(
+    'base/part-group-self-name'
+  );
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  async function trace({ target }) {
+    const api = window.consumer,
+      adapter = target === 'adapter',
+      parts = { Root: api.Root, Row: api.Row, Header: api.Header, Cell: api.Cell };
+    for (const [name, p] of Object.entries(parts)) {
+      const tag = 'group-self-name-' + name.toLowerCase();
+      if (adapter) parts[name] = api.AdaptToWebComponent(p, { registerAs: tag });
+      else customElements.define(tag, p);
+    }
+    const root = new parts.Root(),
+      row = new parts.Row(),
+      a = new parts.Header(),
+      b = new parts.Header(),
+      cell = new parts.Cell();
+    const set = (el, props) => (adapter ? api.setElementProps(el, props) : el.setProps(props));
+    set(a, { name: 'first' });
+    set(b, { name: 'second' });
+    set(cell, { headers: ['second', 'first'] });
+    a.textContent = 'Alpha';
+    b.textContent = 'Beta';
+    cell.textContent = 'Value 42';
+    row.append(a, b, cell);
+    root.append(row);
+    document.body.append(root);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise(requestAnimationFrame);
+    const el = document.querySelector('[role=cell]');
+    return {
+      ordered:
+        el.getAttribute('aria-labelledby') ===
+        [...document.querySelectorAll('[role=columnheader]')]
+          .reverse()
+          .map((x) => x.id)
+          .concat(el.id)
+          .join(' '),
+      content: el.textContent,
+    };
+  }
+  for (const target of ['web-components', 'adapter'])
+    await t.test(target, async () => {
+      const names = ['Root', 'Row', 'Header', 'Cell'];
+      const code =
+        target === 'adapter'
+          ? source +
+            "\nexport {AdaptToWebComponent,setElementProps} from '@proto.ui/adapter-web-component';"
+          : webEmitters[target](component);
+      const result = await inputTraces(
+        browser,
+        target,
+        target === 'adapter' ? [...names, 'AdaptToWebComponent', 'setElementProps'] : names,
+        { name: code },
+        trace,
+        {
+          exercise: async (page) => {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send('Accessibility.enable');
+            const { nodes } = await cdp.send('Accessibility.getFullAXTree');
+            assert.deepEqual(
+              nodes.filter((n) => n.role?.value === 'cell' && !n.ignored).map((n) => n.name?.value),
+              ['Beta Alpha Value 42']
+            );
+          },
+        }
+      );
+      assert.deepEqual(result.name, { ordered: true, content: 'Value 42' });
+    });
 });

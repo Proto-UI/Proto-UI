@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   createA11ySemanticObjectRef,
   createAnatomyFamily,
+  type A11yPartRelationshipSnapshot,
   type A11yRelationSnapshotTarget,
   type A11ySemanticObjectRef,
   type A11ySemanticObjectSnapshot,
@@ -1833,4 +1834,78 @@ it('validates every epoch and ordered reference in a part group before owning to
     second.remove();
   }
   expect(source.getAttribute('aria-labelledby')).toBe('author-label');
+});
+
+it('checks the final marker is the actual current source view, not a keyed or substituted target', () => {
+  const registry = createWebA11yProjectionRegistry({ idPrefix: 'label-self-lease' });
+  const sourceRef = createA11ySemanticObjectRef(),
+    headerRef = createA11ySemanticObjectRef();
+  const source = document.body.appendChild(document.createElement('div'));
+  const header = document.body.appendChild(document.createElement('span'));
+  source.setAttribute('aria-labelledby', 'author-label');
+  const sp = registry.createProjector(() => source),
+    hp = registry.createProjector(() => header);
+  const family = createAnatomyFamily('self-lease-family', {
+    roles: {
+      root: { cardinality: { min: 1, max: 1 } },
+      header: { cardinality: { min: 0, max: '*' } },
+      cell: { cardinality: { min: 0, max: '*' } },
+    },
+  });
+  const scope = {};
+  hp({ ...semanticSnapshot(headerRef), viewEpoch: 1 });
+  const first = {
+    family,
+    scope,
+    source: sourceRef,
+    sourceRole: 'cell',
+    targetRole: 'header',
+    relation: 'labelledBy',
+    key: 'header',
+    sourceEpoch: 7,
+    targetEpoch: 1,
+    target: headerRef,
+    group: true as const,
+  };
+  const self = {
+    ...first,
+    targetRole: 'cell',
+    key: null,
+    targetEpoch: 7,
+    target: sourceRef,
+    self: true as const,
+  };
+  const project = (
+    leases: readonly A11yPartRelationshipSnapshot[],
+    refs: readonly A11ySemanticObjectRef[] = [headerRef, sourceRef]
+  ) =>
+    sp({
+      ...semanticSnapshot(sourceRef, { labelledBy: refs }, { labelledBy: 'append' }),
+      viewEpoch: 7,
+      partRelationships: leases,
+    });
+  const read = () => source.getAttribute('aria-labelledby');
+  try {
+    project([first, self]);
+    expect(read()).toBe('author-label ' + header.id + ' ' + source.id);
+    for (const corrupt of [
+      { ...self, key: 'made-up' },
+      { ...self, targetRole: 'header' },
+      { ...self, targetEpoch: 6 },
+      { ...self, group: undefined },
+      { ...self, target: headerRef, targetEpoch: 1 },
+    ]) {
+      project([first, corrupt]);
+      expect(read()).toBe('author-label');
+    }
+    project([self, first], [sourceRef, headerRef]);
+    expect(read()).toBe('author-label');
+    project([first, self]);
+    expect(read()).toBe('author-label ' + header.id + ' ' + source.id);
+  } finally {
+    sp.dispose?.();
+    hp.dispose?.();
+    source.remove();
+    header.remove();
+  }
 });

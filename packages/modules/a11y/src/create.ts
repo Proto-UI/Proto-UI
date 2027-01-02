@@ -365,7 +365,7 @@ class A11yModuleImpl extends ModuleBase {
         relation,
         targetRole: role,
         ...(target.kind === 'partGroup'
-          ? { keys: target.keys }
+          ? { keys: target.keys, ...(target.includeSelf ? { includeSelf: true as const } : {}) }
           : { key: resolvePartKey(target.key) }),
       });
     }
@@ -425,6 +425,13 @@ class A11yModuleImpl extends ModuleBase {
       key !== 'controls'
     )
       throw new Error('[A11y] an ordered part group requires a list-valued relation');
+    if (
+      isPartTarget(spec.target) &&
+      spec.target.kind === 'partGroup' &&
+      spec.target.includeSelf !== undefined &&
+      (spec.target.includeSelf !== true || key !== 'labelledBy')
+    )
+      throw new Error('[A11y] only an ordered label group may append its source');
     this.ir.relations.set(key, { key, spec: normalizeRelationSpec(spec) });
     if (this.stateWatchesInstalled) this.watchRelation(key);
     this.applyProjection();

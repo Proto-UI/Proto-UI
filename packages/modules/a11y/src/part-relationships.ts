@@ -18,6 +18,7 @@ export type A11yPartRelationship = A11yPartRegistration & {
 
 export type A11yPartGroupRelationship = Omit<A11yPartRelationship, 'key'> & {
   keys: readonly string[];
+  includeSelf?: true;
 };
 
 export type A11yPartOwnerSnapshot = {
@@ -143,9 +144,33 @@ export function createA11yPartRelationshipRegistry() {
       // The current group has one ordered lease per key. If any key cannot name a
       // unique current view, no reference from this group is published.
       const live = !duplicate && resolved.every((entry) => entry.target !== null);
-      return resolved.map((entry) =>
-        Object.freeze({ ...entry, group: true as const, target: live ? entry.target : null })
+      const repeatedSelf =
+        group.includeSelf === true && resolved.some((entry) => entry.target === owner.ref);
+      if (repeatedSelf) diagnostics.push({ relation: group.relation, code: 'duplicate-key' });
+      const current = live && !repeatedSelf;
+      const result = resolved.map((entry) =>
+        Object.freeze({ ...entry, group: true as const, target: current ? entry.target : null })
       );
+      // The owner's existing view lease is the final reference; it needs no
+      // keyed registration and cannot stand in for an empty or invalid group.
+      if (group.includeSelf === true && current && group.role)
+        result.push(
+          Object.freeze({
+            family: group.family,
+            scope: group.scope,
+            source: owner.ref,
+            sourceRole: group.role,
+            targetRole: group.role,
+            relation: group.relation,
+            key: null,
+            sourceEpoch: owner.input.epoch,
+            targetEpoch: owner.input.epoch,
+            target: owner.ref,
+            group: true as const,
+            self: true as const,
+          })
+        );
+      return result;
     });
     return {
       relationships: Object.freeze(relationships),

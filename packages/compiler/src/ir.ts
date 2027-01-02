@@ -515,6 +515,7 @@ export interface CapabilityMetaByKind {
       family: string;
       role: string;
       keys: { fn: string };
+      includeSelf?: true;
     }[];
   };
   'control-label': {

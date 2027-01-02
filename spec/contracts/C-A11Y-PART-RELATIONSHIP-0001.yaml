@@ -65,6 +65,10 @@ criteria:
     text:
       zh-CN: '有序同域关系组由 partGroup 引用同一 family/role 的有序文本键读句柄，适用于 labelledBy、describedBy、controls，且仅 append 自有 token。每个键必须唯一解析到当前有效目标及其绑定 epoch；空列表、重复请求键、重复目标键、缺失、离开当前域或不可用的任一成员均使整个组不贡献 IDREF，保留宿主自有 token。目标重入、源列表重排与旧 epoch 必须整体重解析，不得逐项发布部分关系。现有单键声明和快照不改；无已证实的原生组投射时必须产生明确目标诊断。'
       en: 'An ordered same-domain partGroup reads an ordered text-key list for one family and role, appending owned tokens only for labelledBy, describedBy, and controls. Every key must name exactly one current available target and binding epoch; an empty list, duplicate requested key, ambiguous target key, missing or unavailable member, or departure from the domain contributes no IDREF from the entire group and preserves host-owned tokens. Reentrant target changes, list reorder, and old epochs require whole-group reconciliation, never a partial relation. Existing single-key declarations and snapshots are unchanged; a target without verified native group projection must issue a target diagnostic.'
+  - id: C-A11Y-PART-RELATIONSHIP-0001-M
+    text:
+      zh-CN: '仅 labelledBy 的 partGroup 可显式选择 includeSelf: true。在有非空、完整且唯一解析的组时，当前 source 的已有 semantic-object/view lease 必须作为最后一项，不创建额外 keyed owner，不丢作者 content。空或非法组、source 被包含为 header target、失效源/目标 epoch 或同步重新绑定均不得贡献不完整或过期 IDREF；宿主自有 token 和 id 在撤销时保持原有 ownership 规则。默认组与单键语义不变；原生组投射仍需独立能力证据。'
+      en: 'Only a labelledBy partGroup may explicitly opt in to includeSelf: true. For a nonempty, fully and uniquely resolved group, the current source''s existing semantic-object/view lease is the final member, without creating another keyed owner or discarding authored content. Empty or invalid groups, a source also resolved as a keyed target, retired source/target epochs, and synchronous rebinding must not contribute partial or obsolete IDREFs; host-owned tokens and ids retain their existing ownership rules. Default groups and single-key semantics are unchanged; native group projection still requires independent evidence.'
 openQuestions:
   - id: C-A11Y-PART-RELATIONSHIP-0001-Q-IMPLEMENTATION
     question:

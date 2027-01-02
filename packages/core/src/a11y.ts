@@ -51,6 +51,7 @@ export type A11yPartGroupRelationTarget = {
   family: AnatomyFamily;
   role: string;
   keys: readonly string[];
+  includeSelf?: true;
 };
 
 /** Runtime/host transport, completed from the current Anatomy and view bindings. */
@@ -67,6 +68,8 @@ export type A11yPartRelationshipSnapshot = {
   target: A11ySemanticObjectRef | null;
   /** Group entries must be validated together in the requested key order. */
   group?: true;
+  /** The final member is the existing source view, not a keyed registration. */
+  self?: true;
 };
 
 export type A11yStateBinding<V = unknown> = {

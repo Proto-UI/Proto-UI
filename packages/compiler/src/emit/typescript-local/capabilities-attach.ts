@@ -142,6 +142,7 @@ export function emitPartRelationsAndControlLabel(ctx: LowerBodyContext): void {
           property('attribute', f.createStringLiteral(`aria-${group.key.toLowerCase()}`)),
           property('role', f.createStringLiteral(group.role)),
           property('targetKeys', keyValue(group.keys)),
+          ...(group.includeSelf ? [property('includeSelf', f.createTrue())] : []),
           property('mode', f.createStringLiteral('append')),
         ])
       );

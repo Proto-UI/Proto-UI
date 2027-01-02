@@ -345,3 +345,58 @@ test('group source and checked IR reject scalar readers, mixed declarations and 
     );
   }
 });
+
+test('self-labelled group admission is literal, label-only and claimed', () => {
+  const source = partGroupSource.replace(
+    'keys:props.headers',
+    'keys:props.headers,includeSelf:true'
+  );
+  const id = 'base/group-self-admission',
+    valid = createParts([], { [id]: source })(id);
+  const group = valid.components
+    .find((p) => p.name === 'Cell')
+    .capabilities.find((c) => c.kind === 'accessible').meta.relationGroups[0];
+  assert.equal(group.includeSelf, true);
+  for (const emit of [emitGpui, emitFlutter])
+    assert.throws(
+      () => emit(valid, { onWarning() {} }),
+      (e) =>
+        e.category === 'backend-missing' &&
+        /ordered accessible part relationship groups/.test(e.message)
+    );
+  for (const [name, invalid, code] of [
+    [
+      'relation',
+      source.replace("relation('labelledBy'", "relation('controls'"),
+      'PUI_A11Y_RELATION',
+    ],
+    ['false', source.replace('includeSelf:true', 'includeSelf:false'), 'PUI_TYPESCRIPT_2322'],
+    [
+      'unclaimed',
+      source.replace("def.anatomy.claim(FAMILY,{role:'cell'});", ''),
+      'PUI_A11Y_RELATION',
+    ],
+  ]) {
+    const id = 'base/group-self-invalid-' + name;
+    assert.throws(() => createParts([], { [id]: invalid })(id), new RegExp(code));
+  }
+  for (const change of [
+    (group) => {
+      group.includeSelf = false;
+    },
+    (group) => {
+      group.key = 'controls';
+    },
+    (group, cell) => {
+      cell.capabilities = cell.capabilities.filter((c) => c.kind !== 'anatomy');
+    },
+  ]) {
+    const ir = structuredClone(valid),
+      cell = ir.components.find((p) => p.name === 'Cell');
+    change(cell.capabilities.find((c) => c.kind === 'accessible').meta.relationGroups[0], cell);
+    assert.throws(
+      () => validateComponent(ir),
+      (e) => !!e.source
+    );
+  }
+});

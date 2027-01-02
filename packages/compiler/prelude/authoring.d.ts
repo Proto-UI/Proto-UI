@@ -1391,6 +1391,8 @@ export interface Accessible {
             family: AnatomyFamily<R>;
             role: string;
             keys: ReadHandle<readonly string[]>;
+            /** Append this source's own semantic reference after a fully resolved label group. */
+            includeSelf?: true;
           };
       mode?: 'replace' | 'append';
     }
