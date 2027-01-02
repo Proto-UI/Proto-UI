@@ -208,24 +208,33 @@ export function endsAfter(
   live: readonly BehaviorScope[]
 ): boolean {
   if (!live.length) return true;
-  const paths = new Set([
-    ...scope.paths.keys(),
-    ...live.flatMap((branch) => [...branch.paths.keys()]),
-  ]);
+  const paths = new Set(scope.paths.keys());
+  for (const branch of live) for (const id of branch.paths.keys()) paths.add(id);
   for (const id of paths) {
-    const references = [scope.paths.get(id), ...live.map((branch) => branch.paths.get(id))].filter(
-      (reference): reference is CheckedPath =>
-        reference !== undefined && scope.locals.has(reference.root)
-    );
-    const reference = references[0];
-    if (!reference || references.some((item) => item.type !== reference.type)) {
+    // Scan the parent, then the completing branches, without materializing a
+    // filtered array of references for every path. The first in-scope path
+    // and any disagreement in its type determine the same refinement.
+    let reference = scope.paths.get(id);
+    if (reference && !scope.locals.has(reference.root)) reference = undefined;
+    let conflicting = false;
+    for (const branch of live) {
+      const item = branch.paths.get(id);
+      if (!item || !scope.locals.has(item.root)) continue;
+      if (reference && item.type !== reference.type) {
+        conflicting = true;
+        break;
+      }
+      reference ??= item;
+    }
+    if (!reference || conflicting) {
       scope.tags.delete(id);
       continue;
     }
     scope.paths.set(id, reference);
     const declared = declaredTags(state, id, scope);
     if (!declared.length) continue;
-    const union = new Set(live.flatMap((branch) => [...(branch.tags.get(id) ?? declared)]));
+    const union = new Set<string>();
+    for (const branch of live) for (const tag of branch.tags.get(id) ?? declared) union.add(tag);
     scope.tags.set(id, union);
   }
   return false;
