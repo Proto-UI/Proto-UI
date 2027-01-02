@@ -1189,27 +1189,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/virtual-list/virtual-list.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-virtual-list-root"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-virtual-list-viewport"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-virtual-list-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-virtual-list-viewport"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/brutalist/src/alert-dialog/action.proto.ts",
       "entries": [
         {
@@ -4291,23 +4270,6 @@
         {
           "kind": "prototype",
           "name": "liquid-glass-progress-value"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/liquid-glass/src/resizable/resizable.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-resizable-handle"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-resizable-panel"
-        },
-        {
-          "kind": "prototype",
-          "name": "liquid-glass-resizable-root"
         }
       ]
     },
