@@ -509,6 +509,14 @@ export interface CapabilityMetaByKind {
         | { kind: 'part'; family: string; role: string; key: string | { fn: string } };
       mode?: 'replace' | 'append';
     }[];
+    /** One ordered text-list reader. Every member resolves or none contributes an IDREF. */
+    relationGroups?: readonly {
+      key: 'labelledBy' | 'describedBy' | 'controls';
+      family: string;
+      role: string;
+      keys: { fn: string };
+      includeSelf?: true;
+    }[];
   };
   'control-label': {
     kind?: 'label';
@@ -856,6 +864,7 @@ export const accessibleKeys = (body: ComponentBody): string[] =>
       ...(cap.meta?.relations ?? []).map(({ target }) =>
         typeof target === 'object' && 'kind' in target ? target.key : target
       ),
+      ...(cap.meta?.relationGroups ?? []).map(({ keys }) => keys),
     ];
     return keys.flatMap((key) => (typeof key === 'string' ? [] : [key.fn]));
   });

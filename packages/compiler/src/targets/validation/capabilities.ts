@@ -85,6 +85,41 @@ export function validateBodyCapabilities(
         for (const [entry] of requireRecords(cap.meta as Raw, 'parts', cap.source))
           checkPart(entry, 'part metadata');
       }
+      if (cap.meta?.relationGroups !== undefined) {
+        const used = new Set((cap.meta.relations ?? []).map((entry) => entry.key));
+        for (const [entry] of requireRecords(cap.meta as Raw, 'relationGroups', cap.source)) {
+          if (
+            Object.keys(entry).some(
+              (key) => !['key', 'family', 'role', 'keys', 'includeSelf'].includes(key)
+            )
+          )
+            shapeFail('Invalid accessible ordered relation fields.');
+          if (entry.key !== 'labelledBy' && entry.key !== 'describedBy' && entry.key !== 'controls')
+            shapeFail('Invalid list-valued accessible relation key.');
+          if (
+            entry.includeSelf !== undefined &&
+            (entry.includeSelf !== true ||
+              entry.key !== 'labelledBy' ||
+              !body.capabilities.some(
+                (c) => c.kind === 'anatomy' && c.meta?.family === entry.family
+              ))
+          )
+            shapeFail('An ordered label group may append its claimed source.');
+          if (used.has(entry.key)) shapeFail('An ordered part relation owns its complete group.');
+          used.add(entry.key);
+          if (!hasRole(entry.family, entry.role))
+            shapeFail('Accessible ordered relation requires a declared family and role.');
+          if (
+            !isObjectRecord(entry.keys) ||
+            typeof entry.keys.fn !== 'string' ||
+            Object.keys(entry.keys).length !== 1
+          )
+            shapeFail('Accessible ordered relation requires a text-list reader.');
+          const fn = pureRef(entry.keys.fn, cap.source);
+          if (dtOf(fn.binding.type)?.kind !== 'text-list')
+            shapeFail('Accessible ordered relation requires a text-list reader.');
+        }
+      }
       if (cap.meta?.relations !== undefined) {
         for (const [entry] of requireRecords(cap.meta as Raw, 'relations', cap.source)) {
           if (typeof entry.key !== 'string' || !entry.key)

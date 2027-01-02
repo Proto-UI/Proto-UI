@@ -126,7 +126,9 @@ export function checkCapOpExpr(
   const arity = overlayOp
     ? 0
     : Object.hasOwn(CAP_OP_ARITY, op)
-      ? CAP_OP_ARITY[op]!
+      ? op === 'anatomy.tableCell' && args.length === 8
+        ? 8
+        : CAP_OP_ARITY[op]!
       : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
   const onFamily = ['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(
     e.op
@@ -300,16 +302,25 @@ export function checkCapOpExpr(
         source,
         (type) => type.family === family && type.role === role
       );
-    const { states } = roleAt(2);
-    // The row id is required; an empty name leaves out a span.
-    for (const [index, type] of [
-      [3, 'text'],
-      [4, 'number'],
-      [5, 'number'],
-    ] as const) {
-      const name = text(index);
-      if ((name || index === 3) && states.find((item) => item.name === name)?.type !== type)
-        bad(`invalid ${type} state ${name}.`);
+    const primaryCell = roleAt(2);
+    const additionalCell = args.length === 8 ? roleAt(7) : undefined;
+    if (
+      additionalCell &&
+      (additionalCell.name === primaryCell.name || additionalCell.name === role)
+    )
+      bad('additionalCellRole must differ from cellRole and rowRole.');
+    // The row id is required; an empty name leaves out a span. Both cell
+    // roles must expose the exact same coordinate inputs.
+    for (const { states } of additionalCell ? [primaryCell, additionalCell] : [primaryCell]) {
+      for (const [index, type] of [
+        [3, 'text'],
+        [4, 'number'],
+        [5, 'number'],
+      ] as const) {
+        const name = text(index);
+        if ((name || index === 3) && states.find((item) => item.name === name)?.type !== type)
+          bad(`invalid ${type} state ${name}.`);
+      }
     }
     takes(6, 'number');
     return typeOfData(
@@ -622,6 +633,33 @@ export function checkCapCallStmt(
   }
   if (stmt.cap === 'scroll') {
     const scroll = state.body.capabilities.find((cap) => cap.kind === 'scroll');
+    if (stmt.op === 'reveal') {
+      if (state.behavior.phase !== 'action' || scroll?.mode !== 'vertical' || args.length !== 2)
+        return state.fail(
+          'ir-shape',
+          stmt.source,
+          'Reveal requires a vertical scroll surface and a typed family member.'
+        );
+      const family = literalText(state, stmt.args[0], stmt.source);
+      const part = dataTypeOf(state, args[1]);
+      if (
+        part?.kind !== 'part' ||
+        part.family !== family ||
+        !roleOf(state, part) ||
+        !state.body.capabilities.some(
+          (cap) =>
+            cap.kind === 'anatomy' &&
+            cap.meta?.family === family &&
+            typeof cap.meta?.role === 'string'
+        )
+      )
+        return state.fail(
+          'type-mismatch',
+          stmt.source,
+          'Scroll reveal requires a current part of the claimed family.'
+        );
+      return;
+    }
     const params = SCROLL_COMMANDS[stmt.op as keyof typeof SCROLL_COMMANDS];
     if (
       !scroll ||

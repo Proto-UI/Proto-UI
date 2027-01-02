@@ -93,6 +93,7 @@ export function reactLocalBinding(
     hasChildren,
     hasOwner,
     needsRetentionMarker,
+    hasAuthoredRetirement,
     trustedHostTypes,
   }: LocalHostContext,
   earlier = true
@@ -108,6 +109,7 @@ export function reactLocalBinding(
       hasChildren,
       hasOwner,
       needsRetentionMarker,
+      hasAuthoredRetirement,
       trustedHostTypes,
     },
     earlier,

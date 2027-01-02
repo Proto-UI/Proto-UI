@@ -316,6 +316,8 @@ export interface AnatomyOrder {
     options: {
       rowRole: RowRole;
       cellRole: CellRole;
+      /** Include a second cell role in domain order; cellIndex still indexes cellRole. */
+      additionalCellRole?: keyof R & string;
       rowIdState: RoleStateKeysOf<R[CellRole], 'string'>;
       rowSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
       columnSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
@@ -812,13 +814,15 @@ type ScrollSurfacePositionRequest =
       behavior?: 'instant';
     }>
   | Readonly<{ kind: 'to-end'; axis: 'horizontal' | 'vertical' }>;
-type ScrollSurfaceRevealRequest = Readonly<{
+type ScrollSurfaceRevealRequest<R extends PartRoles, K extends keyof R & string> = Readonly<{
   kind: 'reveal';
   axis: 'vertical';
-  family: AnatomyFamily<PartRoles>;
-  part: PartView<PartRole>;
+  family: AnatomyFamily<R>;
+  part: PartView<R[K]>;
 }>;
-type ScrollSurfaceRequest = ScrollSurfacePositionRequest | ScrollSurfaceRevealRequest;
+type ScrollSurfaceRequest<R extends PartRoles, K extends keyof R & string> =
+  | ScrollSurfacePositionRequest
+  | ScrollSurfaceRevealRequest<R, K>;
 type ScrollSurfaceRequestOutcome =
   | Readonly<{ kind: 'dispatched' }>
   | Readonly<{ kind: 'queued' }>
@@ -831,7 +835,9 @@ export interface ScrollViewHandle extends ScrollSurfaceFacts {
    * scrolls ends the move. A call before the first layout waits for it.
    */
   moveTo(position: number, smooth: boolean): void;
-  request(request: ScrollSurfaceRequest): ScrollSurfaceRequestOutcome;
+  request<R extends PartRoles, K extends keyof R & string>(
+    request: ScrollSurfaceRequest<R, K>
+  ): ScrollSurfaceRequestOutcome;
 }
 /**
  * A surface that stays at its end while its content grows. It stops when a person or `moveTo` leads
@@ -1383,6 +1389,14 @@ export interface Accessible {
             family: AnatomyFamily<R>;
             role: StrIn;
             key: StrIn;
+          }
+        | {
+            kind: 'partGroup';
+            family: AnatomyFamily<R>;
+            role: string;
+            keys: ReadHandle<readonly string[]>;
+            /** Append this source's own semantic reference after a fully resolved label group. */
+            includeSelf?: true;
           };
       mode?: 'replace' | 'append';
     }

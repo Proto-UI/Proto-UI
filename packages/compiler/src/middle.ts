@@ -383,9 +383,11 @@ function readRoles(
       else if (cap.kind === 'overlay' || cap.kind === 'axis' || cap.kind === 'contextMenuInput') {
         const { family, ...regions } = cap.meta?.regions ?? {};
         for (const role of Object.values(regions)) read(family, role);
-      } else if (cap.kind === 'accessible')
+      } else if (cap.kind === 'accessible') {
         for (const { target } of cap.meta?.relations ?? [])
           if (typeof target === 'object' && 'kind' in target) read(target.family, target.role);
+        for (const group of cap.meta?.relationGroups ?? []) read(group.family, group.role);
+      }
     }
     for (const facts of bodies.get(body.id)!.behaviors.values())
       for (const { cap, op, args } of facts.capOpSites) {
@@ -398,6 +400,7 @@ function readRoles(
         } else if (op === 'tableCell') {
           read(family, text(args[1]));
           read(family, text(args[2]));
+          if (args.length === 8) read(family, text(args[7]));
         }
       }
   }
@@ -1247,6 +1250,7 @@ function dropUnusedFacts(
       if (roleName !== undefined && !roleReason) meta.role = roleName;
       if (cap.meta?.nameFromContent !== undefined) meta.nameFromContent = cap.meta.nameFromContent;
       if (cap.meta?.parts !== undefined) meta.parts = cap.meta.parts;
+      if (cap.meta?.relationGroups !== undefined) meta.relationGroups = cap.meta.relationGroups;
       if (kept.length) meta.relations = kept;
       return { ...cap, inputs, meta };
     });
@@ -1408,6 +1412,18 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   // Validate before cache lookup, matching the initial plan boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
   validateComponent(ir);
+  if (target === 'flutter' || target === 'gpui') {
+    for (const body of componentBodies(ir)) {
+      const accessible = capabilityOf(body.capabilities, 'accessible');
+      if (accessible?.meta?.relationGroups?.length)
+        reject(
+          'host-lowering',
+          accessible.source,
+          `${target}: ordered accessible part relationship groups are not supported.`,
+          [body.id]
+        );
+    }
+  }
   let units = analyzedUnits.get(ir);
   let shape: InputShape | undefined;
   if (standardPrototypes()) {

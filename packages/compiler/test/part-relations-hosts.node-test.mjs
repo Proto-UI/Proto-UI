@@ -2,7 +2,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createAccessiblePartRelations } from '@proto.ui/compiler/support/anatomy';
-import { createParts, loadCompiled, mount, openDom, webEmitters } from './fixtures/web-hosts.mjs';
+import {
+  createParts,
+  loadCompiled,
+  loadSources,
+  mount,
+  openDom,
+  webEmitters,
+} from './fixtures/web-hosts.mjs';
+import { partGroupSource } from './fixtures/part-group-relations.mjs';
+import * as React from 'react';
+import { emitFlutter } from '../src/targets/flutter.ts';
+import { emitGpui } from '../src/targets/gpui.ts';
+import { validateComponent } from '../src/targets/validate.ts';
 
 const { window } = openDom();
 test.after(() => window.happyDOM.close());
@@ -189,4 +201,202 @@ test('the end of an earlier view keeps the relations of the current one', () => 
   assert.equal(element.getAttribute('aria-controls'), 'panel');
   second.abort();
   assert.equal(element.getAttribute('aria-controls'), null);
+});
+
+const groupComponent = createParts([], { 'base/part-group': partGroupSource });
+
+async function checkGroup(target, parts) {
+  const host = await mount(target, {
+    name: 'Root',
+    use: parts.Root,
+    children: [
+      {
+        name: 'Cell',
+        use: parts.Cell,
+        props: { headers: ['second', 'first'] },
+        children: ['GroupCell'],
+      },
+      { name: 'First', use: parts.Header, props: { name: 'first' }, children: ['FirstHeader'] },
+      {
+        name: 'Second',
+        use: own(target, parts.Header),
+        props: { name: 'second' },
+        children: ['SecondHeader'],
+      },
+      {
+        name: 'Twin',
+        use: own(target, parts.Header),
+        props: { name: 'other' },
+        children: ['TwinHeader'],
+      },
+    ],
+  });
+  try {
+    const cell = find(host.host, 'GroupCell');
+    const first = find(host.host, 'FirstHeader'),
+      second = find(host.host, 'SecondHeader');
+    const read = () => cell.getAttribute('aria-labelledby');
+    const set = (headers) => host.setProps({ headers }, 'Cell');
+    assert.ok(first.id && second.id && first.id !== second.id);
+    assert.equal(read(), second.id + ' ' + first.id);
+    await set(['first', 'second']);
+    assert.equal(read(), first.id + ' ' + second.id);
+    await set(['first', 'missing']);
+    assert.equal(read(), null);
+    await set(['first', 'first']);
+    assert.equal(read(), null);
+    await set([]);
+    assert.equal(read(), null);
+    await set(['first', 'second']);
+    assert.equal(read(), first.id + ' ' + second.id);
+    await host.setProps({ name: 'first' }, 'Twin');
+    assert.equal(read(), null);
+    await host.setProps({ name: 'other' }, 'Twin');
+    assert.equal(read(), first.id + ' ' + second.id);
+    await host.setProps({ name: 'absent' }, 'Second');
+    assert.equal(read(), null);
+    await host.setProps({ name: 'second' }, 'Second');
+    assert.equal(read(), first.id + ' ' + second.id);
+    assert.equal(find(host.host, 'GroupCell'), cell);
+  } finally {
+    await host.dispose();
+  }
+}
+
+for (const target of Object.keys(webEmitters)) {
+  test(`${target}: ordered part group is atomic and follows current typed keys`, async () => {
+    await checkGroup(target, loadCompiled(target, groupComponent('base/part-group')));
+  });
+}
+test('Adapter: ordered part group is atomic and follows current typed keys', async () => {
+  const source = await loadSources(
+    partGroupSource + "\nexport {createReactAdapter} from './packages/adapters/react/src/index.ts';"
+  );
+  const adapt = source.createReactAdapter(React);
+  const parts = Object.fromEntries(
+    ['Root', 'Header', 'Cell'].map((name) => [
+      name,
+      adapt(source[name], { schedule: (task) => task() }),
+    ])
+  );
+  await checkGroup('adapter', parts);
+});
+test('ordered part groups retain their text-list binding and reject native lowering', () => {
+  const component = groupComponent('base/part-group');
+  const group = component.components
+    .find((part) => part.name === 'Cell')
+    .capabilities.find((cap) => cap.kind === 'accessible').meta.relationGroups[0];
+  assert.equal(group.key, 'labelledBy');
+  for (const emit of [emitFlutter, emitGpui])
+    assert.throws(
+      () => emit(component, { onWarning() {} }),
+      (error) =>
+        error.category === 'backend-missing' &&
+        /ordered accessible part relationship groups/.test(error.message) &&
+        !!error.source
+    );
+});
+
+test('group source and checked IR reject scalar readers, mixed declarations and malformed carriers', () => {
+  const scalar = partGroupSource.replace(
+    "type:'string-list',default:['first','second']",
+    "type:'string',default:'first'"
+  );
+  const replace = partGroupSource.replace(
+    'keys:props.headers}});',
+    "keys:props.headers},mode:'replace'});"
+  );
+  const mixed = partGroupSource.replace(
+    'keys:props.headers}});',
+    "keys:props.headers}}); asAccessible().relation('labelledBy',{target:{kind:'part',family:FAMILY,role:'headerCell',key:'first'}});"
+  );
+  for (const [name, source, code] of [
+    ['scalar', scalar, 'PUI_TYPESCRIPT_2322'],
+    ['replace', replace, 'PUI_A11Y_RELATION'],
+    ['mixed', mixed, 'PUI_A11Y_RELATION'],
+  ]) {
+    const id = 'base/part-group-invalid-' + name;
+    const produce = createParts([], { [id]: source });
+    assert.throws(() => produce(id), new RegExp(code));
+  }
+
+  for (const corrupt of [
+    (cap, group) => {
+      group.key = 'activeDescendant';
+    },
+    (cap, group) => {
+      group.keys = { fn: 'nonexistent' };
+    },
+    (cap, group) => {
+      group.mode = 'replace';
+    },
+    (cap, group) => {
+      cap.meta.relations = [{ key: group.key, target: 'host-id' }];
+    },
+  ]) {
+    const ir = structuredClone(groupComponent('base/part-group'));
+    const cap = ir.components
+      .find((part) => part.name === 'Cell')
+      .capabilities.find((cap) => cap.kind === 'accessible');
+    corrupt(cap, cap.meta.relationGroups[0]);
+    assert.throws(
+      () => validateComponent(ir),
+      (error) => !!error.source
+    );
+  }
+});
+
+test('self-labelled group admission is literal, label-only and claimed', () => {
+  const source = partGroupSource.replace(
+    'keys:props.headers',
+    'keys:props.headers,includeSelf:true'
+  );
+  const id = 'base/group-self-admission',
+    valid = createParts([], { [id]: source })(id);
+  const group = valid.components
+    .find((p) => p.name === 'Cell')
+    .capabilities.find((c) => c.kind === 'accessible').meta.relationGroups[0];
+  assert.equal(group.includeSelf, true);
+  for (const emit of [emitGpui, emitFlutter])
+    assert.throws(
+      () => emit(valid, { onWarning() {} }),
+      (e) =>
+        e.category === 'backend-missing' &&
+        /ordered accessible part relationship groups/.test(e.message)
+    );
+  for (const [name, invalid, code] of [
+    [
+      'relation',
+      source.replace("relation('labelledBy'", "relation('controls'"),
+      'PUI_A11Y_RELATION',
+    ],
+    ['false', source.replace('includeSelf:true', 'includeSelf:false'), 'PUI_TYPESCRIPT_2322'],
+    [
+      'unclaimed',
+      source.replace("def.anatomy.claim(FAMILY,{role:'cell'});", ''),
+      'PUI_A11Y_RELATION',
+    ],
+  ]) {
+    const id = 'base/group-self-invalid-' + name;
+    assert.throws(() => createParts([], { [id]: invalid })(id), new RegExp(code));
+  }
+  for (const change of [
+    (group) => {
+      group.includeSelf = false;
+    },
+    (group) => {
+      group.key = 'controls';
+    },
+    (group, cell) => {
+      cell.capabilities = cell.capabilities.filter((c) => c.kind !== 'anatomy');
+    },
+  ]) {
+    const ir = structuredClone(valid),
+      cell = ir.components.find((p) => p.name === 'Cell');
+    change(cell.capabilities.find((c) => c.kind === 'accessible').meta.relationGroups[0], cell);
+    assert.throws(
+      () => validateComponent(ir),
+      (e) => !!e.source
+    );
+  }
 });

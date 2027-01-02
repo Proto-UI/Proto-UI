@@ -360,6 +360,8 @@ export interface AnatomyOrder {
     options: {
       rowRole: RowRole;
       cellRole: CellRole;
+      /** Include a second cell role in domain order; cellIndex still indexes cellRole. */
+      additionalCellRole?: keyof R & string;
       rowIdState: RoleStateKeysOf<R[CellRole], 'string'>;
       rowSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
       columnSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
@@ -1358,6 +1360,14 @@ export interface Accessible {
             family: AnatomyFamily<R>;
             role: string;
             key: string | ReadHandle<string>;
+          }
+        | {
+            kind: 'partGroup';
+            family: AnatomyFamily<R>;
+            role: string;
+            keys: ReadHandle<readonly string[]>;
+            /** Append this source's own semantic reference after a fully resolved label group. */
+            includeSelf?: true;
           };
       mode?: 'replace' | 'append';
     }

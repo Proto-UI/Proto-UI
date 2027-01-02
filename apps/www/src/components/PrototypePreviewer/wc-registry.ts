@@ -1,4 +1,5 @@
 import { adapterTrigger } from './preview-trigger';
+import { completeSelectGroup, selectLegacyBoundary, selectPart } from './select-composition';
 import {
   collectPrototypeIds,
   type DemoChild,
@@ -34,7 +35,11 @@ import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
 import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
-import type { CheckedStyleSlotRegistration } from './checked-style-manifest';
+import {
+  bindCheckedStyleSlotElement,
+  clearCheckedStyleSlotElement,
+  type CheckedStyleSlotRegistration,
+} from './checked-style-manifest';
 
 type CompiledWcRegistration = {
   readonly tagName?: string;
@@ -188,20 +193,6 @@ export function getCompiledPreviewWcCtor(
   return COMPILED_PREVIEW_WC[prototypeId]?.ctor ?? loadedCtors.get(prototypeId);
 }
 
-/** A renderer must already have mounted the genuine registered constructor. */
-export function getCompiledPreviewWcStyleSlot(prototypeId: string, element: HTMLElement) {
-  const entry = COMPILED_PREVIEW_WC[prototypeId];
-  const ctor = getCompiledPreviewWcCtor(prototypeId);
-  if (
-    !entry?.checkedStyleSlot ||
-    !entry.propKeys.includes('puiCheckedStyleToken') ||
-    !ctor ||
-    !(element instanceof ctor)
-  )
-    return undefined;
-  return entry.checkedStyleSlot;
-}
-
 export function isShadcnPreviewProvider(id: string): boolean {
   return id === 'shadcn-style-scope' || id === 'shadcn-card-root' || id === 'shadcn-input-shell';
 }
@@ -214,6 +205,8 @@ export type WcComposition = Readonly<{
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
   resizableOwner?: string;
+  selectOwner?: string;
+  selectLegacyBoundary?: boolean;
   checkboxOwner?: 'compiled' | 'adapter';
   compiledTabs?: boolean;
   commandPaint?: boolean;
@@ -303,6 +296,17 @@ export function usesCompiledWc(
 ): boolean {
   const id = node.prototypeId;
   if (scope.adapter || !isCompiledPreviewWc(id)) return false;
+  const select = selectPart(id);
+  if (select) {
+    if (scope.selectLegacyBoundary || scope.dynamic) return false;
+    return select.role === 'root'
+      ? !scope.parentTrigger &&
+          completeSelectGroup(
+            node,
+            (part) => isCompiledPreviewWc(part) && !COMPILED_PREVIEW_WC[part]?.staticMaterial
+          )
+      : scope.selectOwner === select.owner;
+  }
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
     // Refs and retained keyed subtrees can change material after registration.
@@ -358,7 +362,12 @@ export function wcChildComposition(
         }
       : scope;
   }
-  return partChildComposition(node.prototypeId, scope, compiled);
+  const id = node.prototypeId;
+  const next = partChildComposition(id, scope, compiled);
+  const select = selectPart(id);
+  if (select?.role === 'root') return { ...next, selectOwner: compiled ? select.owner : undefined };
+  if (selectLegacyBoundary(id)) return { ...next, selectLegacyBoundary: true };
+  return next;
 }
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
@@ -419,7 +428,7 @@ export function planPreviewWc(root: DemoChild, material: boolean, adapter = fals
     } else {
       collectSlotAdapters(node, scope, ids);
       for (const id of node.dynamicChildren?.prototypeIds ?? []) {
-        if (Object.hasOwn(deferredPreviewWc, id)) deferred.add(id);
+        if (!selectPart(id) && Object.hasOwn(deferredPreviewWc, id)) deferred.add(id);
       }
     }
     if (!node.children?.length) return;
@@ -500,6 +509,17 @@ export function applyCompiledPreviewWcProps(
   instanceAssociations?: unknown
 ): void {
   const entry = COMPILED_PREVIEW_WC[prototypeId];
+  // Keep the ordinary renderer graph independent from the checked editor.
+  // Only an actual registered constructor with the generated prop may own a slot.
+  const slot = entry?.checkedStyleSlot;
+  const ctor = slot && getCompiledPreviewWcCtor(prototypeId);
+  bindCheckedStyleSlotElement(
+    element,
+    prototypeId,
+    slot && entry?.propKeys.includes('puiCheckedStyleToken') && ctor && element instanceof ctor
+      ? slot
+      : undefined
+  );
   if (!entry) return;
 
   const target = element as unknown as Record<string, unknown>;
@@ -591,6 +611,7 @@ export function getCompiledPreviewWcExposes(
 }
 
 export function clearCompiledPreviewWcSurface(element: HTMLElement): void {
+  clearCheckedStyleSlotElement(element);
   appliedSurfaceClasses.delete(element);
   appliedSurfaceStyleKeys.delete(element);
 }

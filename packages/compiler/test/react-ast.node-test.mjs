@@ -454,7 +454,7 @@ test('native React modules retain readonly input, Context and lifecycle behavior
   // $owner lease, so unmount runs view cleanup while the owner is live and then releases it.
   // React runs each effect cleanup in its own try/catch, so a throwing view cleanup cannot
   // skip the owner's own release; #2736's try/finally was dead and is gone. Static pin.
-  const bindCleanup = '    useInsertionEffect(() => () => $bindView(null), [$bindView]);\n';
+  const bindCleanup = '    useViewCleanup($bindView);\n';
   const ownerLease = '    const $owner = useRetainedInputs(undefined);\n';
   assert.equal(generated.Lifecycle.split(bindCleanup + ownerLease).length, 2);
 

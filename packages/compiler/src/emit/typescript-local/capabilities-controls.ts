@@ -68,7 +68,10 @@ export function initSharedCapabilityState(ctx: LowerBodyContext): void {
   const accessible = capabilityOf(ir.capabilities, 'accessible');
   const label = capabilityOf(ir.capabilities, 'control-label');
   const partRelationsName =
-    accessible && (accessible.meta?.parts?.length || accessible.meta?.relations?.length)
+    accessible &&
+    (accessible.meta?.parts?.length ||
+      accessible.meta?.relations?.length ||
+      accessible.meta?.relationGroups?.length)
       ? names.take('$partRelations')
       : undefined;
   // Root eligibility joins the element and its accessible state, as one press guard.

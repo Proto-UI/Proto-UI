@@ -340,3 +340,148 @@ it('watches observed and borrowed State handles via statePort outside setup with
   mod.hooks.dispose?.();
   stateMod.dispose();
 });
+
+it('publishes one ordered lease per key and withdraws every group member together', () => {
+  const f = fixture();
+  const secondRef = createA11ySemanticObjectRef();
+  const second = f.registry.createOwner(secondRef, () => {});
+  const secondInput = {
+    ...f.targetInput,
+    epoch: 2,
+    parts: [{ ...f.targetInput.parts[0]!, key: 'second' }],
+  };
+  second.update(secondInput);
+  const group = (keys: readonly string[]): A11yPartOwnerSnapshot => ({
+    ...f.sourceInput,
+    relationships: [
+      {
+        family: f.anatomy,
+        scope: f.scope,
+        role: 'source',
+        relation: 'labelledBy',
+        targetRole: 'target',
+        keys,
+      },
+    ],
+  });
+  const keys = ['second', 'a+b'];
+  f.source.update(group(keys));
+  const view = () =>
+    f.source.getRelationships().map((r) => ({
+      key: r.key,
+      target: r.target,
+      epoch: r.targetEpoch,
+    }));
+  const valid = [
+    { key: 'second', target: secondRef, epoch: 2 },
+    { key: 'a+b', target: f.targetRef, epoch: 1 },
+  ];
+  expect(view()).toEqual(valid);
+  f.notify.mockClear();
+  f.source.update(group([...keys]));
+  expect(f.notify).not.toHaveBeenCalled();
+  keys.reverse(); // the declaration owns a snapshot, not the caller's array.
+  expect(view()).toEqual(valid);
+  f.source.update(group(keys));
+  expect(view()).toEqual([...valid].reverse());
+  const duplicate = f.registry.createOwner(createA11ySemanticObjectRef(), () => {});
+  duplicate.update({ ...secondInput, available: false });
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  duplicate.dispose();
+  expect(view()).toEqual([...valid].reverse());
+  f.source.update(group(['second', 'second']));
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  expect(f.source.getDiagnostics()).toContainEqual({
+    relation: 'labelledBy',
+    code: 'duplicate-key',
+  });
+  f.source.update(group(['second', 'missing']));
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  f.source.update(group([]));
+  expect(view().map((entry) => entry.target)).toEqual([null]);
+  f.source.update(group(['second', 'a+b']));
+  expect(view()).toEqual(valid);
+
+  const seen: unknown[][] = [];
+  f.notify.mockImplementation(() => {
+    const refs = view().map((entry) => entry.target);
+    seen.push(refs);
+    if (refs.every((ref) => ref === null)) second.update({ ...secondInput, epoch: 3 });
+  });
+  second.update({ ...secondInput, available: false });
+  expect(seen).toEqual([
+    [null, null],
+    [secondRef, f.targetRef],
+  ]);
+  expect(view()[0]).toEqual({ key: 'second', target: secondRef, epoch: 3 });
+  second.update({ ...secondInput, available: false });
+  expect(view()[0]?.target).toBe(secondRef);
+  f.notify.mockImplementation(() => {});
+  second.dispose();
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  f.source.dispose();
+  f.target.dispose();
+});
+
+it('appends the actual source view once, only after all ordered labels resolve', () => {
+  const f = fixture();
+  const group = {
+    family: f.anatomy,
+    scope: f.scope,
+    role: 'target',
+    relation: 'labelledBy',
+    targetRole: 'target',
+    keys: ['a+b'],
+    includeSelf: true as const,
+  };
+  const current = { ...f.sourceInput, relationships: [group] };
+  f.source.update(current);
+  expect(f.source.getRelationships().map((x) => x.target)).toEqual([f.targetRef, f.sourceRef]);
+  expect(f.source.getRelationships()[1]).toMatchObject({
+    self: true,
+    group: true,
+    key: null,
+    sourceEpoch: 1,
+    targetEpoch: 1,
+    source: f.sourceRef,
+    target: f.sourceRef,
+    sourceRole: 'target',
+    targetRole: 'target',
+  });
+  const values = () => f.source.getRelationships().map((x) => x.target);
+  f.source.update({ ...current, relationships: [{ ...group, keys: [] }] });
+  expect(values()).toEqual([null]);
+  f.source.update({ ...current, relationships: [{ ...group, keys: ['a+b', 'missing'] }] });
+  expect(values()).toEqual([null, null]);
+  f.source.update({ ...current, relationships: [{ ...group, keys: ['a+b', 'a+b'] }] });
+  expect(values()).toEqual([null, null]);
+  f.source.update(current);
+  expect(values()).toEqual([f.targetRef, f.sourceRef]);
+  f.target.update({ ...f.targetInput, available: false });
+  expect(values()).toEqual([null]);
+  f.target.update({ ...f.targetInput, epoch: 2 });
+  expect(values()).toEqual([f.targetRef, f.sourceRef]);
+  f.source.update({ ...current, available: false });
+  expect(values()).toEqual([null]);
+  f.source.update({ ...current, epoch: 2 });
+  expect(f.source.getRelationships()[1]).toMatchObject({
+    sourceEpoch: 2,
+    targetEpoch: 2,
+    target: f.sourceRef,
+  });
+  const registered = {
+    ...current,
+    epoch: 2,
+    parts: [{ family: f.anatomy, scope: f.scope, role: 'target', key: 'self' }],
+  };
+  f.source.update({ ...registered, relationships: [{ ...group, keys: ['a+b', 'self'] }] });
+  expect(values()).toEqual([null, null]);
+  expect(f.source.getDiagnostics()).toContainEqual({
+    relation: 'labelledBy',
+    code: 'duplicate-key',
+  });
+  f.source.update(registered);
+  expect(values()).toEqual([f.targetRef, f.sourceRef]);
+  f.source.dispose();
+  expect(values()).toEqual([]);
+});

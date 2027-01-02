@@ -232,6 +232,7 @@ function lowerTableCellCall(
   const allowedTableOptions = new Set([
     'rowRole',
     'cellRole',
+    'additionalCellRole',
     'rowIdState',
     'rowSpanState',
     'columnSpanState',
@@ -280,29 +281,42 @@ function lowerTableCellCall(
       tableOpts[key] = val;
     }
   }
-  const { rowRole, cellRole, rowIdState, rowSpanState, columnSpanState } = tableOpts;
+  const { rowRole, cellRole, additionalCellRole, rowIdState, rowSpanState, columnSpanState } =
+    tableOpts;
   if (!rowRole || !cellRole || !rowIdState)
     rejectAnatomy(
       DIAGNOSTIC_CODES.anatomyTable,
       optNode,
       'tableCell requires rowRole, cellRole, and rowIdState.'
     );
-  for (const role of [rowRole, cellRole])
+  const cellRoles = additionalCellRole === undefined ? [cellRole] : [cellRole, additionalCellRole];
+  if (
+    additionalCellRole !== undefined &&
+    (additionalCellRole === cellRole || additionalCellRole === rowRole)
+  )
+    rejectAnatomy(
+      DIAGNOSTIC_CODES.anatomyTable,
+      optNode,
+      'tableCell additionalCellRole must differ from cellRole and rowRole.'
+    );
+  for (const role of [rowRole, ...cellRoles])
     if (!fam.roles.some((item) => item.name === role))
       rejectAnatomy(DIAGNOSTIC_CODES.anatomyRole, expr, `Unknown anatomy role ${role}.`);
-  const { states } = fam.roles.find((item) => item.name === cellRole)!;
-  for (const [option, type, label] of [
-    ['rowIdState', 'text', 'string'],
-    ['rowSpanState', 'number', 'number'],
-    ['columnSpanState', 'number', 'number'],
-  ] as const) {
-    const name = tableOpts[option];
-    if (name && states.find((state) => state.name === name)?.type !== type)
-      rejectAnatomy(
-        DIAGNOSTIC_CODES.anatomyState,
-        expr,
-        `tableCell ${option} ${name} must be a ${label} state on ${cellRole}.`
-      );
+  for (const role of cellRoles) {
+    const { states } = fam.roles.find((item) => item.name === role)!;
+    for (const [option, type, label] of [
+      ['rowIdState', 'text', 'string'],
+      ['rowSpanState', 'number', 'number'],
+      ['columnSpanState', 'number', 'number'],
+    ] as const) {
+      const name = tableOpts[option];
+      if (name && states.find((state) => state.name === name)?.type !== type)
+        rejectAnatomy(
+          DIAGNOSTIC_CODES.anatomyState,
+          expr,
+          `tableCell ${option} ${name} must be a ${label} state on ${role}.`
+        );
+    }
   }
   const cellIdx = lowerExpr(env, expr.arguments[2]!, 'number');
   const span = host.spanOf(expr);
@@ -328,6 +342,7 @@ function lowerTableCellCall(
       env.text(rowSpanState ?? ''),
       env.text(columnSpanState ?? ''),
       cellIdx.expr,
+      ...(additionalCellRole === undefined ? [] : [env.text(additionalCellRole)]),
     ],
     tableType
   );
@@ -598,6 +613,11 @@ function lowerCallExpr(
   if (member) {
     const recv = unwrap(member.expression),
       method = member.name.text;
+    if (
+      method === 'request' &&
+      host.lookupHandle(comp, expr.expression, bound)?.kind === 'scroll-request'
+    )
+      fail('producer/scroll-request', expr, 'A compiled reveal must discard the request outcome.');
     if (method === 'read' && isActionContext(env, recv)) {
       checkArguments(expr, 1);
       const { kind, binding } = contextLocation(env, expr.arguments[0]!);
@@ -822,7 +842,10 @@ function lowerCallExpr(
       }
     }
   }
-  if (host.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') env.cancel(expr);
+  const callHandle = host.lookupHandle(comp, expr.expression, bound);
+  if (callHandle?.kind === 'sub-cancel') env.cancel(expr);
+  if (callHandle?.kind === 'scroll-request')
+    fail('producer/scroll-request', expr, 'A compiled reveal must discard the request outcome.');
   const fn = host.calleeOf(expr),
     rt = expected ?? host.exprType(expr);
   const helper = fn && env.lowerHelperCall(expr, fn, rt, 'pure');
