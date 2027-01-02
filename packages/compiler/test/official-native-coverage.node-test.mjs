@@ -206,9 +206,14 @@ const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
     (part) => `${library}/slider/values-${part}`
   )
 );
-const resizableParts = ['base', 'duostrap'].flatMap((family) =>
-  ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
-);
+const resizableParts = [
+  ...['base', 'duostrap'].flatMap((family) =>
+    ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
+  ),
+  'brutalist/resizable/resizable',
+  'brutalist/resizable/resizable#resizablePanel',
+  'brutalist/resizable/resizable#resizableHandle',
+];
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
 const shadcnLayoutParts = [
   ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
@@ -895,6 +900,8 @@ const targets = {
       'base/resizable/handle separator',
       'duostrap/resizable/handle orientation',
       'duostrap/resizable/handle separator',
+      'brutalist/resizable/resizable#resizableHandle orientation',
+      'brutalist/resizable/resizable#resizableHandle separator',
       ...['base', 'brutalist'].flatMap((library) => [
         `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,
