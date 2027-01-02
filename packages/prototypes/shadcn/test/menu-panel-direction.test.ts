@@ -63,6 +63,20 @@ for (const [kind, Root, Trigger, Content, Item] of families) {
       expect(slide()[0]).toMatch(new RegExp('slide-in-from-' + from + '-2$'));
       expect(panel.querySelector(Item.name)).toBe(item);
     }
+    // The migrated public Item, not a Base stand-in, stays the real row and
+    // changes skin without losing the portal's selection/focus owner.
+    setElementProps(item, {
+      value: 'profile',
+      textValue: 'Profile',
+      styleProfile: 'rhea',
+      inset: true,
+      variant: 'destructive',
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(item.getAttribute('role')).toBe('menuitem');
+    expect(item.getAttribute('data-pui-style')?.split(/\s+/)).toEqual(
+      expect.arrayContaining(['rounded-[var(--pui-radius-xl)]', 'pl-7', 'text-destructive'])
+    );
     item.click();
     await vi.advanceTimersByTimeAsync(99);
     expect(panel.hasAttribute('data-pui-view-detached')).toBe(false);
