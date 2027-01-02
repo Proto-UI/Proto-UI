@@ -104,6 +104,12 @@ export function validateBodyCapabilities(
     )
       shapeFail("presence until 'motion' requires def.view.motion.");
     if (cap.kind === 'presence') {
+      if (
+        cap.policies?.content === 'retain' &&
+        (body.view.kind !== 'element' ||
+          !body.capabilities.some((other) => other.kind === 'overlay'))
+      )
+        shapeFail("presence content 'retain' requires an element-rooted overlay.");
       const given = new Set(cap.inputs.map(({ name }) => name));
       const issue = presencePathIssue(cap.meta?.path, given);
       if (issue) shapeFail(issue);

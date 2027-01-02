@@ -17,6 +17,8 @@ export function createPresenceViewHandle(
   layer: AuthoringLayer,
   options: Parameters<ViewDefinition['presence']>[0]
 ): PresenceViewHandle {
+  if (options.content !== undefined && options.content !== 'retain')
+    throw new TypeError('[Authoring] invalid retained presence content');
   if (typeof options.interrupt === 'string') validateInterrupt(options.interrupt);
   else if (options.interrupt !== undefined && !isCoreHandle(options.interrupt))
     throw new TypeError('[Authoring] invalid presence interrupt');

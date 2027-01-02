@@ -126,6 +126,11 @@ const web = {
   'material-rule': translated('Submit active candidates to the material slot.'),
 } as const satisfies TargetCapabilities;
 
+const defaultPresencePolicies = {
+  until: ['motion'],
+  interrupt: ['reverse', 'wait', 'immediate'],
+} as const;
+
 const webWithRenderer = {
   ...web,
   window: { ...web.window, reservedProps: ['renderItem'] },
@@ -478,6 +483,7 @@ const flutter = {
   window: missing('There is no keyed viewport materializer.'),
   presence: {
     ...emulated('Retain the child while the exit transition runs.'),
+    policies: defaultPresencePolicies,
     metadata: ['path'],
     callback: 'declared',
   },
@@ -711,7 +717,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     name: 'vue2',
     composedRootInput: 'declared-trigger',
     slotRootOwner: true,
-    realizations: web,
+    realizations: { ...web, presence: { ...web.presence, policies: defaultPresencePolicies } },
     language: 'typescript',
     publication: 'synchronous',
     events: 'emit',
@@ -723,6 +729,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     hostRoot: true,
     realizations: {
       ...webWithRenderer,
+      presence: { ...webWithRenderer.presence, policies: defaultPresencePolicies },
       focus: {
         ...webWithRenderer.focus,
         roots: ['element', 'native-control', 'slot'],
