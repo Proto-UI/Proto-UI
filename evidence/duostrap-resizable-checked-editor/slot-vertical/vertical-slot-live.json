@@ -1,0 +1,410 @@
+{
+  "mode": "fixed original website DemoSpec in isolated slot proof host, not production website renderer registration",
+  "buildTime": {
+    "compilerMain": "d6dfa703eee5744c4e8a90ea3bb292a03c32afa7",
+    "verifiedCompilerFiles": 249,
+    "candidateSHA256": {
+      "checked-style-editor.ts": "db4fcaf4549f8983df6a445bb2198b7a745a58c7ad85a59e3dfe3806a6e7286d",
+      "checked-style-slot.ts": "656917c35f0b675462ce83aa6077a479481c60bc7ab177486371d10740fc6967"
+    },
+    "sourceBatchUnchanged": true,
+    "onlySelectedRootInputAndStyleBehaviorChanged": true,
+    "ruleGuardOrderAndOtherFieldsIdentical": true,
+    "untouchedSiblingsAndDeclarations": true,
+    "generatedProp": {
+      "name": "puiCheckedStyleToken",
+      "options": [
+        "font-sans",
+        "font-mono"
+      ],
+      "default": {
+        "kind": "text",
+        "value": "font-sans"
+      }
+    },
+    "parts": [
+      {
+        "id": "DuostrapResizableRoot",
+        "bytes": 66794,
+        "warnings": 0
+      },
+      {
+        "id": "DuostrapResizablePanel",
+        "bytes": 17415,
+        "warnings": 0
+      },
+      {
+        "id": "DuostrapResizableHandle",
+        "bytes": 43021,
+        "warnings": 0
+      }
+    ],
+    "modules": [
+      "RESIZABLE_CONTEXT-68212ad3.ts",
+      "RESIZABLE_FAMILY-68212ad3.ts"
+    ]
+  },
+  "observations": [
+    {
+      "label": "initial",
+      "rootFont": "ui-sans-serif",
+      "panelFonts": [
+        "ui-sans-serif",
+        "ui-sans-serif"
+      ],
+      "value": "25",
+      "orientation": "horizontal",
+      "authoredOrientation": "vertical",
+      "authoredDefaultSizes": [
+        25,
+        75
+      ],
+      "actualPanels": [
+        "25",
+        "75"
+      ],
+      "rootTokens": [
+        "flex",
+        "min-w-0",
+        "min-h-0",
+        "flex-col",
+        "direction-ltr",
+        "h-full",
+        "w-full",
+        "max-w-full",
+        "font-sans",
+        "text-foreground",
+        "text-[14px]",
+        "leading-[20px]"
+      ],
+      "panelTokens": [
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit",
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit"
+      ],
+      "handleTokens": null,
+      "focused": false,
+      "writes": 1,
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    },
+    {
+      "label": "keyboard before edit",
+      "rootFont": "ui-sans-serif",
+      "panelFonts": [
+        "ui-sans-serif",
+        "ui-sans-serif"
+      ],
+      "value": "26",
+      "orientation": "horizontal",
+      "authoredOrientation": "vertical",
+      "authoredDefaultSizes": [
+        25,
+        75
+      ],
+      "actualPanels": [
+        "26",
+        "74"
+      ],
+      "rootTokens": [
+        "flex",
+        "min-w-0",
+        "min-h-0",
+        "flex-col",
+        "direction-ltr",
+        "h-full",
+        "w-full",
+        "max-w-full",
+        "font-sans",
+        "text-foreground",
+        "text-[14px]",
+        "leading-[20px]"
+      ],
+      "panelTokens": [
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit",
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit"
+      ],
+      "handleTokens": null,
+      "focused": true,
+      "writes": 1,
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    },
+    {
+      "label": "mono retained state",
+      "rootFont": "ui-monospace",
+      "panelFonts": [
+        "ui-monospace",
+        "ui-monospace"
+      ],
+      "value": "26",
+      "orientation": "horizontal",
+      "authoredOrientation": "vertical",
+      "authoredDefaultSizes": [
+        25,
+        75
+      ],
+      "actualPanels": [
+        "26",
+        "74"
+      ],
+      "rootTokens": [
+        "flex",
+        "min-w-0",
+        "min-h-0",
+        "flex-col",
+        "direction-ltr",
+        "h-full",
+        "w-full",
+        "max-w-full",
+        "font-mono",
+        "text-foreground",
+        "text-[14px]",
+        "leading-[20px]"
+      ],
+      "panelTokens": [
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit",
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit"
+      ],
+      "handleTokens": null,
+      "focused": true,
+      "writes": 2,
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    },
+    {
+      "label": "keyboard after edit",
+      "rootFont": "ui-monospace",
+      "panelFonts": [
+        "ui-monospace",
+        "ui-monospace"
+      ],
+      "value": "27",
+      "orientation": "horizontal",
+      "authoredOrientation": "vertical",
+      "authoredDefaultSizes": [
+        25,
+        75
+      ],
+      "actualPanels": [
+        "27",
+        "73"
+      ],
+      "rootTokens": [
+        "flex",
+        "min-w-0",
+        "min-h-0",
+        "flex-col",
+        "direction-ltr",
+        "h-full",
+        "w-full",
+        "max-w-full",
+        "font-mono",
+        "text-foreground",
+        "text-[14px]",
+        "leading-[20px]"
+      ],
+      "panelTokens": [
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit",
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit"
+      ],
+      "handleTokens": null,
+      "focused": true,
+      "writes": 2,
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    },
+    {
+      "label": "rejected retained",
+      "rootFont": "ui-monospace",
+      "panelFonts": [
+        "ui-monospace",
+        "ui-monospace"
+      ],
+      "value": "27",
+      "orientation": "horizontal",
+      "authoredOrientation": "vertical",
+      "authoredDefaultSizes": [
+        25,
+        75
+      ],
+      "actualPanels": [
+        "27",
+        "73"
+      ],
+      "rootTokens": [
+        "flex",
+        "min-w-0",
+        "min-h-0",
+        "flex-col",
+        "direction-ltr",
+        "h-full",
+        "w-full",
+        "max-w-full",
+        "font-mono",
+        "text-foreground",
+        "text-[14px]",
+        "leading-[20px]"
+      ],
+      "panelTokens": [
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit",
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit"
+      ],
+      "handleTokens": null,
+      "focused": true,
+      "writes": 2,
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    },
+    {
+      "label": "reset retained",
+      "rootFont": "ui-sans-serif",
+      "panelFonts": [
+        "ui-sans-serif",
+        "ui-sans-serif"
+      ],
+      "value": "27",
+      "orientation": "horizontal",
+      "authoredOrientation": "vertical",
+      "authoredDefaultSizes": [
+        25,
+        75
+      ],
+      "actualPanels": [
+        "27",
+        "73"
+      ],
+      "rootTokens": [
+        "flex",
+        "min-w-0",
+        "min-h-0",
+        "flex-col",
+        "direction-ltr",
+        "h-full",
+        "w-full",
+        "max-w-full",
+        "font-sans",
+        "text-foreground",
+        "text-[14px]",
+        "leading-[20px]"
+      ],
+      "panelTokens": [
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit",
+        "min-w-0 min-h-0 overflow-auto shrink grow-0 basis-[calc(var(--pui-size)*1%)] overflow-hidden text-inherit"
+      ],
+      "handleTokens": null,
+      "focused": true,
+      "writes": 3,
+      "labels": [
+        "Header",
+        "Content"
+      ]
+    }
+  ],
+  "first": {
+    "ready": "ready",
+    "frozen": true,
+    "parts": 3,
+    "modules": 2
+  },
+  "editedReceipt": {
+    "frozen": true,
+    "others": true,
+    "rootOnly": true,
+    "stale": true,
+    "forged": true,
+    "foreign": true,
+    "rejectedResult": true,
+    "applied": true
+  },
+  "acceptedIdentity": {
+    "sameRoot": true,
+    "samePanels": true,
+    "sameSeparator": true,
+    "sameHandle": true,
+    "sameLabels": true,
+    "focused": true
+  },
+  "rejected": {
+    "kind": "rejected",
+    "oldLeaseRejected": true,
+    "oldResultCannotGetNewLease": true,
+    "lastGoodRetained": true,
+    "noWrites": true
+  },
+  "rejectedIdentity": {
+    "sameRoot": true,
+    "samePanels": true,
+    "sameSeparator": true,
+    "sameHandle": true,
+    "sameLabels": true,
+    "focused": true
+  },
+  "resetReceipt": {
+    "superseded": "superseded",
+    "ready": "ready",
+    "sameOutput": true,
+    "applied": true
+  },
+  "resetIdentity": {
+    "sameRoot": true,
+    "samePanels": true,
+    "sameSeparator": true,
+    "sameHandle": true,
+    "sameLabels": true,
+    "focused": true
+  },
+  "retirement": {
+    "oldLeaseRejected": true,
+    "applyAfterDispose": "superseded",
+    "retired": true,
+    "noWrites": true,
+    "writes": [
+      {
+        "puiCheckedStyleToken": "font-sans"
+      },
+      {
+        "puiCheckedStyleToken": "font-mono"
+      },
+      {
+        "puiCheckedStyleToken": "font-sans"
+      }
+    ]
+  },
+  "selected": [
+    "/web-components-BFUGUIHI.js"
+  ],
+  "requests": [
+    "/",
+    "/site-tailwind.css",
+    "/site-proto-tokens.css",
+    "/fixed-hosts.js",
+    "/slot.js",
+    "/chunk-AYEUASTR.js",
+    "/chunk-QGM4M3NI.js",
+    "/browser-N66ONCLM.js",
+    "/multi-part-planner-ZIKRNZRB.js",
+    "/validate-JBWFQSIN.js",
+    "/chunk-LAQQWO6H.js",
+    "/chunk-GDIJHJAI.js",
+    "/chunk-HIDC2POF.js",
+    "/chunk-KQAGM55J.js",
+    "/chunk-K4GSBPTJ.js",
+    "/web-components-BFUGUIHI.js",
+    "/chunk-CP4US7C2.js",
+    "/chunk-FIDVQN6P.js",
+    "/chunk-Z2GX33RB.js"
+  ],
+  "blocked": [],
+  "errors": [],
+  "consoleErrors": []
+}

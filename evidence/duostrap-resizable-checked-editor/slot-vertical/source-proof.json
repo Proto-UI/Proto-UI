@@ -1,0 +1,29 @@
+{
+  "compilerMain": "d6dfa703eee5744c4e8a90ea3bb292a03c32afa7",
+  "verifiedCompilerFiles": 249,
+  "restoredMainFiles": [
+    "packages/compiler/package.json",
+    "packages/compiler/src/capabilities.ts",
+    "packages/compiler/src/domains.ts",
+    "packages/compiler/src/emit/typescript-local/capabilities-overlay-material.ts",
+    "packages/compiler/src/emit/typescript-local/types.ts",
+    "packages/compiler/src/emit/typescript-local/views.ts",
+    "packages/compiler/src/hosts/flutter/view-render.ts",
+    "packages/compiler/src/hosts/react/view.ts",
+    "packages/compiler/src/hosts/vue.ts",
+    "packages/compiler/src/hosts/vue/bindings.ts",
+    "packages/compiler/src/hosts/vue/context-and-parts.ts",
+    "packages/compiler/src/ir.ts",
+    "packages/compiler/src/middle/style-rules.ts",
+    "packages/compiler/src/support/react/earlier.ts",
+    "packages/compiler/src/support/values.ts",
+    "packages/compiler/src/target-description.ts",
+    "packages/compiler/src/targets/validation/capabilities.ts",
+    "packages/core/src/target-ids.ts",
+    "packages/core/src/targets.ts"
+  ],
+  "candidateSHA256": {
+    "checked-style-editor.ts": "db4fcaf4549f8983df6a445bb2198b7a745a58c7ad85a59e3dfe3806a6e7286d",
+    "checked-style-slot.ts": "656917c35f0b675462ce83aa6077a479481c60bc7ab177486371d10740fc6967"
+  }
+}

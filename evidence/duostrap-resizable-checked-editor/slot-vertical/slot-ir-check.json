@@ -1,0 +1,44 @@
+{
+  "compilerMain": "d6dfa703eee5744c4e8a90ea3bb292a03c32afa7",
+  "verifiedCompilerFiles": 249,
+  "candidateSHA256": {
+    "checked-style-editor.ts": "db4fcaf4549f8983df6a445bb2198b7a745a58c7ad85a59e3dfe3806a6e7286d",
+    "checked-style-slot.ts": "656917c35f0b675462ce83aa6077a479481c60bc7ab177486371d10740fc6967"
+  },
+  "sourceBatchUnchanged": true,
+  "onlySelectedRootInputAndStyleBehaviorChanged": true,
+  "ruleGuardOrderAndOtherFieldsIdentical": true,
+  "untouchedSiblingsAndDeclarations": true,
+  "generatedProp": {
+    "name": "puiCheckedStyleToken",
+    "options": [
+      "font-sans",
+      "font-mono"
+    ],
+    "default": {
+      "kind": "text",
+      "value": "font-sans"
+    }
+  },
+  "parts": [
+    {
+      "id": "DuostrapResizableRoot",
+      "bytes": 66794,
+      "warnings": 0
+    },
+    {
+      "id": "DuostrapResizablePanel",
+      "bytes": 17415,
+      "warnings": 0
+    },
+    {
+      "id": "DuostrapResizableHandle",
+      "bytes": 43021,
+      "warnings": 0
+    }
+  ],
+  "modules": [
+    "RESIZABLE_CONTEXT-68212ad3.ts",
+    "RESIZABLE_FAMILY-68212ad3.ts"
+  ]
+}
