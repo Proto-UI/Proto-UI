@@ -1,0 +1,23 @@
+{
+  "testSource": "7f6d2f6f8fb9d8876106dbe24087917977730a25",
+  "servedPageRevision": null,
+  "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+  "runtime": "wc",
+  "stage": "compiled-retained-selected",
+  "route": "/en/ui-libraries/brutalist/components/select/",
+  "demoId": "demo-brutalist-select-input",
+  "browser": "145.0.7632.6",
+  "observed": {
+    "selectedLabel": "Eastern Standard Time (EST)",
+    "retained": true,
+    "count": 12,
+    "height": 470,
+    "maxHeight": "525.672px",
+    "overflowY": "auto",
+    "scrollHeight": 466,
+    "clientHeight": 466,
+    "ownerMaxHeight": "200px"
+  },
+  "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+  "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+}

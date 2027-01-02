@@ -1,0 +1,83 @@
+diff --git a/apps/www/test/docs/demo-select-first-paint.browser.test.ts b/apps/www/test/docs/demo-select-first-paint.browser.test.ts
+index cbf46582..9bd36a78 100644
+--- a/apps/www/test/docs/demo-select-first-paint.browser.test.ts
++++ b/apps/www/test/docs/demo-select-first-paint.browser.test.ts
+@@ -305,6 +305,15 @@ describe.sequential('Compiled Select retains the full authored collection', () =
+     });
+     const previewer = page.locator(`[data-demo-id="${SELECT_DEMO_ID}"]`);
+     const trigger = previewer.locator('.host [role="combobox"]');
++    const geometry: Array<{
++      runtime: string;
++      height: number;
++      maxHeight: string;
++      overflowY: string;
++      scrollHeight: number;
++      clientHeight: number;
++      ownerMaxHeight?: string;
++    }> = [];
+     try {
+       await previewer.scrollIntoViewIfNeeded();
+       for (const runtime of SELECT_RUNTIMES) {
+@@ -350,10 +359,45 @@ describe.sequential('Compiled Select retains the full authored collection', () =
+         await first.waitFor({ state: 'visible' });
+         expect(await first.getAttribute('aria-selected')).toBe('true');
+         expect(await first.evaluate((element, saved) => element === saved, before)).toBe(true);
++        // Observe the settled visible panel itself, not the outer custom owner.
++        await expect
++          .poll(() =>
++            content.evaluate((element) => {
++              const style = element.ownerDocument.defaultView!.getComputedStyle(element);
++              return {
++                opacity: style.opacity,
++                running: element
++                  .getAnimations()
++                  .some((animation) => animation.playState === 'running'),
++              };
++            })
++          )
++          .toEqual({ opacity: '1', running: false });
++        const panelGeometry = await content.evaluate((node) => {
++          const element = node as HTMLElement;
++          const style = element.ownerDocument.defaultView!.getComputedStyle(element);
++          return {
++            height: element.getBoundingClientRect().height,
++            maxHeight: style.maxHeight,
++            overflowY: style.overflowY,
++            scrollHeight: element.scrollHeight,
++            clientHeight: element.clientHeight,
++          };
++        });
++        const ownerMaxHeight =
++          runtime === 'wc'
++            ? await previewer
++                .locator('.host wc-compiled-brutalist-select-content')
++                .first()
++                .evaluate((element) => (element as HTMLElement).style.maxHeight)
++            : undefined;
++        geometry.push({ runtime, ...panelGeometry, ownerMaxHeight });
+         await retainObservation(page, runtime, 'compiled-retained-selected', {
+           selectedLabel: await trigger.innerText(),
+           retained: true,
+           count: await items.count(),
++          ...panelGeometry,
++          ownerMaxHeight,
+         });
+         await page.keyboard.press('Escape');
+         await first.waitFor({ state: 'hidden' });
+@@ -369,6 +413,16 @@ describe.sequential('Compiled Select retains the full authored collection', () =
+         await expect.poll(() => trigger.innerText()).toBe(AUTHORED_LABEL);
+         await before?.dispose();
+       }
++      console.log('Settled Select panel geometry:', JSON.stringify(geometry));
++      expect(geometry).toHaveLength(4);
++      for (const panel of geometry) {
++        expect(panel.height, `${panel.runtime}/visible bounds`).toBeLessThanOrEqual(201);
++        expect(panel.maxHeight, `${panel.runtime}/authored max height`).toBe('200px');
++        expect(panel.overflowY, `${panel.runtime}/scrollable panel`).toBe('auto');
++        expect(panel.scrollHeight, `${panel.runtime}/retained scrollable options`).toBeGreaterThan(
++          panel.clientHeight
++        );
++      }
+     } finally {
+       await context.close();
+     }
