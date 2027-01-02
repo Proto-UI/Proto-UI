@@ -309,84 +309,119 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
     def.expose.method('focusSelf', focus.focusSelf);
-    let mounted = false,
-      epoch = 0;
+    const mounted = def.state.define<boolean>('__authoring_menuTriggerMounted', {
+      initialize: () => false,
+    });
+    const epoch = def.state.define<number>('__authoring_menuTriggerEpoch', { initialize: () => 0 });
+    const entryTicket = def.state.define<number>('__authoring_menuEntryTicket', {
+      initialize: () => 0,
+    });
+    const entryLast = def.state.define<boolean>('__authoring_menuEntryLast', {
+      initialize: () => false,
+    });
+    const entryKeyboard = def.state.define<boolean>('__authoring_menuEntryKeyboard', {
+      initialize: () => false,
+    });
     const sync = def.action('syncTrigger', (run) => {
       const ctx = run.context.tryRead(context);
-      run.set(disabled, !!ctx?.disabled || run.get(props.disabled));
-      run.set(expanded, !!ctx?.value && ctx.value === run.get(props.value));
+      run.set(disabled, ctx?.disabled === true || run.get(props.disabled));
+      run.set(expanded, ctx !== null && ctx.value !== '' && ctx.value === run.get(props.value));
     });
     def.observe([parent, props.disabled, props.value], sync);
     def.lifecycle.onCreated(sync);
     def.lifecycle.onMounted(sync);
     def.lifecycle.onMounted(
       def.action('attach', (run) => {
-        mounted = true;
+        run.set(mounted, true);
         root(run, '__refresh');
       })
     );
     def.lifecycle.onUnmounted(
-      def.action('detach', () => {
-        epoch++;
-        mounted = false;
+      def.action('detach', (run) => {
+        run.set(epoch, run.get(epoch) + 1);
+        run.set(mounted, false);
       })
     );
     def.observe(
       [props.value, props.disabled],
       def.action('refresh', (run) => {
-        epoch++;
+        run.set(epoch, run.get(epoch) + 1);
         root(run, '__refresh');
       })
     );
     if (!navigation)
       def.view.boundary({
-        onFocusOutside: def.action('focusOutside', () => {
-          epoch++;
+        onFocusOutside: def.action('focusOutside', (run) => {
+          run.set(epoch, run.get(epoch) + 1);
         }),
       });
     def.observe(
       focus.focused,
       def.action('focusTrigger', (run) => {
-        epoch++;
+        run.set(epoch, run.get(epoch) + 1);
         if (!run.get(focus.focused) || run.get(disabled)) return;
         root(run, '__current', run.get(id));
         const ctx = run.context.tryRead(context);
-        if (!navigation && ctx?.value && ctx.value !== run.get(props.value))
+        if (!navigation && ctx !== null && ctx.value !== '' && ctx.value !== run.get(props.value))
           root(run, 'requestValue', run.get(props.value), 'focus-switch');
       })
     );
-    def.expose.query('__entryEpoch', (read) => (mounted && !read.get(disabled) ? epoch : -1));
+    def.expose.query('__entryEpoch', (read) =>
+      read.get(mounted) && !read.get(disabled) ? read.get(epoch) : -1
+    );
     const enter = (run: ActionContext, last: boolean, keyboard: boolean) => {
-      const value = run.get(props.value),
-        ticket = ++epoch;
-      const operation = run.captureViewOperation();
-      for (const panel of parts(run, family, 'content')) {
-        const token = invoke<number | null>(panel, '__prepareEntry', value);
-        if (typeof token !== 'number') continue;
-        const enterView =
-          panel.getExpose<
-            (
-              last: boolean,
-              id: string,
-              ticket: number,
-              token: number,
-              keyboard: boolean,
-              operation: { isCurrent(): boolean }
-            ) => void
-          >('__requestViewEntry');
-        const request =
-          panel.getExpose<(last: boolean, current: () => boolean, token: number) => void>(
-            '__requestEntry'
-          );
-        root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
-        const current = () => operation.isCurrent() && mounted && ticket === epoch;
-        if (!current()) return;
-        if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
-        else request?.(last, current, token);
-        return;
-      }
-      root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
+      const ticket = run.get(epoch) + 1;
+      run.set(epoch, ticket);
+      run.set(entryLast, last);
+      run.set(entryKeyboard, keyboard);
+      run.set(entryTicket, ticket);
     };
+    // Admit the request only after its ticket has committed. A nested root
+    // request can synchronously retire this view; the existing exposed query
+    // reads the current owner's committed ticket without keeping this segment.
+    def.observe(
+      entryTicket,
+      def.action('deliverMenuEntry', (run) => {
+        const ticket = run.get(entryTicket);
+        if (ticket === 0 || ticket !== run.get(epoch) || !run.get(mounted)) return;
+        const value = run.get(props.value);
+        const last = run.get(entryLast);
+        const keyboard = run.get(entryKeyboard);
+        const rows = run.anatomy.order.partsOf(family, 'trigger');
+        const self = rows.indexOfId(run.anatomy.order.idOfSelf(family));
+        const currentEpoch =
+          self < 0 ? undefined : rows.at(self).getExpose<() => number>('__entryEpoch');
+        const operation = run.captureViewOperation();
+        for (const panel of parts(run, family, 'content')) {
+          const token = invoke<number | null>(panel, '__prepareEntry', value);
+          if (typeof token !== 'number') continue;
+          const enterView =
+            panel.getExpose<
+              (
+                last: boolean,
+                id: string,
+                ticket: number,
+                token: number,
+                keyboard: boolean,
+                operation: { isCurrent(): boolean }
+              ) => void
+            >('__requestViewEntry');
+          const request =
+            panel.getExpose<(last: boolean, current: () => boolean, token: number) => void>(
+              '__requestEntry'
+            );
+          root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
+          // The admitted view operation, not a captured boolean, owns the
+          // lifetime across root delivery and later Content reconciliation.
+          const current = () => operation.isCurrent() && currentEpoch?.() === ticket;
+          if (!current()) return;
+          if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
+          else request?.(last, current, token);
+          return;
+        }
+        root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
+      })
+    );
     def.event.on(
       'press.commit',
       def.action('press', (run) => {
@@ -398,7 +433,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.event.on(
       'pointer.enter',
       def.action('hover', (run) => {
-        if (!run.get(disabled) && run.context.tryRead(context)?.value)
+        const ctx = run.context.tryRead(context);
+        if (!run.get(disabled) && ctx !== null && ctx.value !== '')
           root(run, 'requestValue', run.get(props.value), 'pointer-switch');
       })
     );
