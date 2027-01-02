@@ -1,4 +1,5 @@
 const scheme = 'preference.colorScheme';
+const UNKNOWN = 'unknown';
 const schemeQuery = ['prefers-color-scheme', ['light', 'dark']] as const;
 export const PREFERENCE_QUERIES = {
   'preference.reducedMotion': ['prefers-reduced-motion', ['no-preference', 'reduce']],
@@ -64,43 +65,44 @@ export function supportsBackdropBlur(doc: Document | undefined): boolean | 'unkn
 
 type QuerySpec = (typeof PREFERENCE_QUERIES)[PreferenceKey];
 type Read = () => PreferenceValue;
-type Channel = {
-  read: Read;
-  close: () => void;
-  live: boolean;
+type Observation = { read: Read; live: boolean; close: () => void };
+type Channel = Observation & {
+  release: () => void;
   refs: number;
   value: PreferenceValue;
+  changed?: boolean;
 };
-type Listener = { channels: Channel[]; notify: () => void };
 
 // Retire every owned host subscription before reporting a real cleanup failure.
 // A single error remains the same object rather than becoming an aggregate.
-function closeAll(releases: readonly (() => void)[]): void {
+function closeAll<T>(items: readonly T[], close: (item: T) => void): void {
   const failures: unknown[] = [];
-  for (const release of releases)
+  for (const item of items)
     try {
-      release();
+      close(item);
     } catch (error) {
       failures.push(error);
     }
-  if (failures.length === 1) throw failures[0];
-  if (failures.length > 1) throw new AggregateError(failures, 'Preference observation cleanup');
+  if (failures.length) throw failures.length === 1 ? failures[0] : new AggregateError(failures);
 }
 
-// Failed capability probes may fall back to unknown only when rollback succeeded.
-function rollback(error: unknown, release: () => void): void {
+// 只有回滚成功才能降级到 unknown。媒体清理失败时，标记观察器也必须一并释放。
+function rollback(error: unknown, release: () => void, abandon?: () => void): void {
   try {
     release();
   } catch (cleanup) {
-    throw new AggregateError([error, cleanup], 'Preference observation rollback');
+    const failure = new AggregateError([error, cleanup]);
+    if (abandon) rollback(failure, abandon);
+    throw failure;
   }
 }
 
 function readScheme(doc: Document): PreferenceValue | undefined {
   const root = doc.documentElement;
   const theme = root?.dataset?.theme;
-  if (theme === 'dark' || root?.classList?.contains('dark')) return 'dark';
-  if (theme === 'light' || root?.classList?.contains('light')) return 'light';
+  return (['dark', 'light'] as const).find(
+    (value) => theme === value || root?.classList?.contains(value)
+  );
 }
 
 function readProfile(doc: Document): PreferenceValue | undefined {
@@ -118,63 +120,56 @@ function mediaChannel(
   const view = doc.defaultView;
   let observer: MutationObserver | undefined;
   let media: MediaQueryList[] = [];
+  const disconnect = () => observer?.disconnect();
   const remove = () => {
-    if (changed) closeAll(media.map((entry) => () => entry.removeEventListener('change', changed)));
+    if (changed) closeAll(media, (entry) => entry.removeEventListener('change', changed));
   };
-  if (feature && typeof view?.matchMedia === 'function') {
-    try {
-      media = values.map((value) => view.matchMedia(`(${feature}: ${value})`));
-      if (
-        !media.every(
-          (m) =>
-            typeof m.addEventListener === 'function' && typeof m.removeEventListener === 'function'
-        )
-      )
-        media = [];
-    } catch {
-      media = [];
-    }
-  }
   if (changed && markers && doc.documentElement) {
     try {
       observer = new (view?.MutationObserver ?? globalThis.MutationObserver)(changed);
       observer.observe(doc.documentElement, { attributes: true, attributeFilter: markers });
     } catch (error) {
-      rollback(error, () => observer?.disconnect());
+      rollback(error, disconnect);
       observer = undefined;
     }
   }
-  if (changed)
+  if (view) {
     try {
-      for (const m of media) m.addEventListener('change', changed);
-    } catch (error) {
-      try {
-        rollback(error, remove);
-      } catch (failure) {
-        rollback(failure, () => observer?.disconnect());
-        throw failure;
+      const queries = values.map((value) => view.matchMedia(`(${feature}: ${value})`));
+      if (
+        queries.every(
+          (m) =>
+            typeof m.addEventListener === 'function' && typeof m.removeEventListener === 'function'
+        )
+      ) {
+        media = queries;
+        if (changed) {
+          for (const m of media) m.addEventListener('change', changed);
+        }
       }
+    } catch (error) {
+      rollback(error, remove, disconnect);
       media = [];
     }
+  }
   return {
     live: !!(observer || media.length),
     read: (): PreferenceValue => {
-      let value: PreferenceValue = 'unknown';
+      let value: PreferenceValue | undefined;
       try {
         const marker = override?.(doc);
         if (marker) return marker;
-        for (const [i, m] of media.entries()) {
-          const match = m.matches;
-          if (match === false) continue;
-          if (match !== true || value !== 'unknown') return 'unknown';
+        for (const [i, { matches }] of media.entries()) {
+          if (matches === false) continue;
+          if (matches !== true || value) return UNKNOWN;
           value = values[i]!;
         }
       } catch {
-        return 'unknown';
+        return UNKNOWN;
       }
-      return value;
+      return value ?? UNKNOWN;
     },
-    close: () => closeAll([() => observer?.disconnect(), remove]),
+    close: () => closeAll([disconnect, remove], (release) => release()),
   };
 }
 
@@ -227,35 +222,32 @@ function openPreference(key: PreferenceKey, doc: Document, changed?: () => void)
 
 // 同一 Document 的单项和组合订阅共用媒体监听器，按注册顺序每批只通知一次。
 const sources = new WeakMap<Document, ReturnType<typeof createChannels>>();
-function createChannels() {
+function createChannels(doc: Document) {
   const active = new Map<PreferenceKey, Channel>(),
-    listeners = new Set<Listener>();
+    listeners = new Set<() => void>();
   let pending: Channel | undefined;
-  function acquire(
-    key: PreferenceKey,
-    open: (changed: () => void) => Pick<Channel, 'read' | 'close' | 'live'>
-  ) {
+  function acquire(key: PreferenceKey, open: (doc: Document, changed: () => void) => Observation) {
     let entry = active.get(key);
     if (!entry) {
-      const channel = open(() => {
-        if (pending || !entry || active.get(key) !== entry) return;
+      const channel = open(doc, () => {
+        // 注册完成前和最后一次释放后，宿主回调都不能排入新批次。
+        if (pending || !entry?.refs) return;
         pending = entry;
         queueMicrotask(() => {
           if (pending !== entry) return;
           pending = undefined;
-          const changed = new Set<Channel>();
+
+          // 先采样全部通道，再按注册顺序通知仍然有效的订阅。
           for (const item of active.values()) {
             if (!item.live) continue;
             const next = item.read();
-            if (item.value !== next) {
-              item.value = next;
-              changed.add(item);
-            }
+            item.changed = item.value !== next;
+            item.value = next;
           }
           for (const listener of [...listeners])
-            if (listeners.has(listener) && listener.channels.some((item) => changed.has(item)))
+            if (listeners.has(listener))
               try {
-                listener.notify();
+                listener();
               } catch (error) {
                 queueMicrotask(() => {
                   throw error;
@@ -263,36 +255,35 @@ function createChannels() {
               }
         });
       });
-      entry = { ...channel, refs: 0, value: channel.read() };
+      entry = {
+        ...channel,
+        refs: 0,
+        value: channel.read(),
+        release() {
+          if (!--entry!.refs) {
+            active.delete(key);
+            channel.close();
+          }
+        },
+      };
       active.set(key, entry);
     }
     entry.refs++;
     return entry;
   }
-  function release(keys: readonly PreferenceKey[], channels: Channel[]) {
-    closeAll(
-      channels.map((item, i) => () => {
-        if (!--item.refs) {
-          active.delete(keys[i]!);
-          item.close();
-        }
-      })
-    );
-  }
-  function listen(keys: readonly PreferenceKey[], channels: Channel[], notify: () => void) {
-    const listener = { channels, notify };
+  function listen(listener: () => void, dispose: () => void) {
     listeners.add(listener);
     return () => {
       if (!listeners.delete(listener)) return;
       if (!listeners.size) pending = undefined;
-      release(keys, channels);
+      dispose();
     };
   }
-  return { active, acquire, listen, release };
+  return { active, acquire, listen };
 }
 function channelsFor(doc: Document) {
   let source = sources.get(doc);
-  if (!source) sources.set(doc, (source = createChannels()));
+  if (!source) sources.set(doc, (source = createChannels(doc)));
   return source;
 }
 
@@ -321,15 +312,20 @@ export function createDefaultWebPreferenceSource(
       if (signal?.aborted) return () => {};
       const unique = [...new Set(keys)].filter(isPreferenceKey);
       const channels: Channel[] = [];
+      const release = () => closeAll(channels, (item) => item.release());
       try {
         for (const key of unique) {
-          channels.push(source.acquire(key, (changed) => openPreference(key, doc, changed)));
+          channels.push(
+            source.acquire(key, (owner, changed) => openPreference(key, owner, changed))
+          );
         }
       } catch (error) {
-        rollback(error, () => source.release(unique, channels));
+        rollback(error, release);
         throw error;
       }
-      const off = source.listen(unique, channels, notify);
+      const off = source.listen(() => {
+        if (channels.some((item) => item.changed)) notify();
+      }, release);
       const unsubscribe = () => {
         signal?.removeEventListener('abort', unsubscribe);
         off();
@@ -493,34 +489,28 @@ export function colorSchemeObserver() {
         if (current === key) return;
         current = key;
         const id = ++generation;
+        const stale = () => id !== generation || signal.aborted;
         retire();
-        if (id !== generation || signal.aborted) return;
-        let get: Read;
+        if (stale()) return;
+        // 显式来源和文档通道互斥，只有文档通道需要共享监听器。
+        const src = next ? undefined : channelsFor(key as Document);
+        const entry = src?.acquire(scheme, openScheme);
         const sync = () => {
-          if (!off || id !== generation) return;
-          const value = get();
-          if (id === generation && !signal.aborted && value !== last) publish([(last = value)]);
+          if (!off || stale()) return;
+          const raw = entry ? entry.read() : next!.get(scheme);
+          const value = (schemeQuery[1] as readonly string[]).includes(raw) ? raw : UNKNOWN;
+          if (!stale() && value !== last) publish([(last = value)]);
         };
-        let unsubscribe: () => void;
-        if (next) {
-          get = () => {
-            const value = next.get(scheme);
-            return value === 'light' || value === 'dark' ? value : 'unknown';
-          };
-          unsubscribe = next.subscribe([scheme], sync, signal);
-        } else {
-          const owner = key as Document;
-          const src = channelsFor(owner),
-            entry = src.acquire(scheme, (changed) => openScheme(owner, changed));
-          get = entry.read;
-          unsubscribe = src.listen([scheme], [entry], sync);
+        const unsubscribe = entry
+          ? src!.listen(() => {
+              if (entry.changed) sync();
+            }, entry.release)
+          : next!.subscribe([scheme], sync, signal);
+        if (stale()) unsubscribe?.();
+        else {
+          off = unsubscribe;
+          sync();
         }
-        if (signal.aborted || id !== generation) {
-          unsubscribe?.();
-          return;
-        }
-        off = unsubscribe;
-        sync();
       }
       reset = close;
       refresh = bind;
