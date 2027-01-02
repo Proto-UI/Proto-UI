@@ -9,6 +9,7 @@ import { registerPreviewMaterialProvider } from './preview-material-provider';
 import rowDemo from '../../content/docs/demo-base-selectable-row.demo';
 import surfaceDemo from '../../content/docs/demo_components/surface/demo-liquid-glass-surface-material.demo';
 import {
+  LIVE_GLASS_SELECT_IDS,
   PREVIEW_LAYOUT_ENTRIES,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
@@ -43,7 +44,10 @@ afterEach(() => document.body.replaceChildren());
 
 describe('generated Previewer WC registry', () => {
   it('admits only preview-safe tags and IR inputs and keeps site definitions independent', async () => {
-    const ids = COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId);
+    const liveVirtual = VIRTUAL_PREVIEW_ENTRIES.filter((entry) =>
+      LIVE_GLASS_SELECT_IDS.has(entry.id)
+    );
+    const ids = [...COMPILED_WC_ENTRIES.filter(isPreviewEntry), ...liveVirtual].map(previewId);
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
     expect(Object.keys(entries).sort()).toEqual(ids.sort());
     const guarded = [...IR_ONLY_PROTOTYPE_ENTRIES, ...VIRTUAL_PREVIEW_ENTRIES];
@@ -54,7 +58,11 @@ describe('generated Previewer WC registry', () => {
       const { tagName, propKeys } = entry;
       await prepareCompiledPreviewWc(id);
       const ctor = 'load' in entry ? await entry.load() : entry.ctor;
-      expect(tagName).toBe(getPreviewWcName(isShadcnPreviewProvider(id) ? `compiled-${id}` : id));
+      expect(tagName).toBe(
+        getPreviewWcName(
+          isShadcnPreviewProvider(id) || LIVE_GLASS_SELECT_IDS.has(id) ? `compiled-${id}` : id
+        )
+      );
       expect(tagName.startsWith('wc-site-')).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBe(ctor);
       expect(new Set<string>(propKeys).size).toBe(propKeys.length);
@@ -70,6 +78,7 @@ describe('generated Previewer WC registry', () => {
     const virtual = new Set([
       ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
+      ...liveVirtual.map((entry) => entry.id),
     ]);
     for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(virtual.has(id));
     for (const id of [
@@ -82,6 +91,33 @@ describe('generated Previewer WC registry', () => {
       expect(isCompiledPreviewWc(id), id).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBeUndefined();
     }
+  });
+
+  it('keeps linked Glass Select parts under their own nearest Root', () => {
+    type Proto = Extract<DemoNode, { kind: 'proto' }>;
+    const part = (kind: string, children: Proto[] = [], family = 'liquid-glass'): Proto => ({
+      kind: 'proto',
+      prototypeId: family + '-select-' + kind,
+      children,
+    });
+    const fresh = { material: false };
+    const root = part('root', [part('trigger', [part('value')]), part('content', [part('item')])]);
+    expect(usesCompiledWc(root, fresh)).toBe(true);
+    expect(usesCompiledWc(part('item'), fresh)).toBe(false);
+    const scope = wcChildComposition(root, fresh, true);
+    expect(usesCompiledWc(part('item'), scope)).toBe(true);
+    expect(usesCompiledWc(part('root', [part('item', [], 'base')]), fresh)).toBe(false);
+    expect(
+      usesCompiledWc(part('item'), wcChildComposition(part('root', [], 'base'), scope, false))
+    ).toBe(false);
+    expect(
+      usesCompiledWc(
+        root,
+        wcChildComposition({ kind: 'proto', prototypeId: 'base-field-root' }, fresh, false)
+      )
+    ).toBe(false);
+    expect(usesCompiledWc(root, { ...fresh, adapter: true })).toBe(false);
+    expect(usesCompiledWc(root, { ...fresh, dynamic: true })).toBe(false);
   });
 
   it('loads Liquid Glass preview parts in on-demand chunks', async () => {

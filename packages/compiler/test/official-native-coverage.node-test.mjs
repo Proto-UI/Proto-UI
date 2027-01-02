@@ -356,6 +356,7 @@ const gpuiMotionWarnings = [
       'form/reset',
       'form/submit',
       'popover/trigger',
+      'select/trigger',
       'tabs/list',
       'toggle/toggle',
       'toolbar/root',
@@ -415,8 +416,15 @@ const gpuiRelationWarnings = libraries
   .concat(
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
-    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
-    ...['base/select/content id', 'base/select/content target'],
+    ...[
+      'base/field/select-trigger controls',
+      'base/select/trigger controls',
+      'liquid-glass/select/trigger controls',
+    ],
+    ...['base', 'liquid-glass'].flatMap((lib) => [
+      `${lib}/select/content id`,
+      `${lib}/select/content target`,
+    ]),
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
@@ -500,9 +508,13 @@ const targets = {
       ...calendarOwners,
       ...radioParts,
       'base/select/content',
+      'liquid-glass/select/content',
       'base/select/item',
+      'liquid-glass/select/item',
       'base/select/root',
+      'liquid-glass/select/root',
       'base/select/trigger',
+      'liquid-glass/select/trigger',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -628,13 +640,16 @@ const targets = {
         (library) => `${library}/drawer/content`
       ),
       'base/select/root',
+      'liquid-glass/select/root',
       'base/selectable-row/root',
       ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
         (part) => `liquid-glass/${part}`
       ),
       ...radioParts,
       'base/select/item',
+      'liquid-glass/select/item',
       'base/select/trigger',
+      'liquid-glass/select/trigger',
       'base/input-otp/slot',
       'shadcn/input-otp/slot',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -814,6 +829,7 @@ const targets = {
         `${library}/message-scroller/jump`,
       ]),
       'base/select/content',
+      'liquid-glass/select/content',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
@@ -823,10 +839,13 @@ const targets = {
       'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
-      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
-        (fact) => `base/select/content ${fact}`
+      ...['base', 'liquid-glass'].flatMap((lib) =>
+        ['id', 'listbox', 'orientation', 'portal', 'target'].map(
+          (fact) => `${lib}/select/content ${fact}`
+        )
       ),
       'base/select/trigger combobox',
+      'liquid-glass/select/trigger combobox',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
@@ -915,6 +934,7 @@ const targets = {
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
+      'liquid-glass/select/item option',
       ...searchGroups.map((id) => `${id} labelledBy`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/input/root labelledBy`,
@@ -927,6 +947,7 @@ const targets = {
       ]),
       ...alertDialogTriggers.map((id) => `${id} hasPopup`),
       'base/select/trigger hasPopup',
+      'liquid-glass/select/trigger hasPopup',
       'liquid-glass/alert-dialog/action hoverLight',
       'liquid-glass/alert-dialog/cancel hoverLight',
       ...tooltipTriggers.map((id) => `${id} describedBy`),

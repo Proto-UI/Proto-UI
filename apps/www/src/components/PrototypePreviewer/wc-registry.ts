@@ -196,6 +196,8 @@ export type WcComposition = Readonly<{
   dynamic?: boolean;
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
+  glassSelect?: boolean;
+  adapterField?: boolean;
   checkboxOwner?: 'compiled' | 'adapter';
   compiledTabs?: boolean;
   commandPaint?: boolean;
@@ -261,6 +263,22 @@ function ownedPart(id: string) {
   return readout.exec(id) ?? resizable.exec(id);
 }
 
+const selectPart =
+  /-select-(root|trigger|value|content|surface|viewport|group|label|separator|item|item-text)$/;
+const glassSelectId = (id: string) => id.startsWith('liquid-glass-select-') && selectPart.test(id);
+
+function incompatibleGlassSelect(child: DemoChild): boolean {
+  if (typeof child === 'string' || child.kind === 'text') return false;
+  if (child.kind === 'proto') {
+    const id = child.prototypeId;
+    if (id.endsWith('-select-root')) return false;
+    if (selectPart.test(id) && (!glassSelectId(id) || !isCompiledPreviewWc(id))) return true;
+    if (id.endsWith('-select-trigger') && child.children?.some(directlyTriggers)) return true;
+    if (/-(field|fieldset)-root$/.test(id) && !isCompiledPreviewWc(id)) return true;
+  } else if (child.dynamicChildren) return true;
+  return child.children?.some(incompatibleGlassSelect) ?? false;
+}
+
 function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
@@ -281,6 +299,12 @@ export function usesCompiledWc(
 ): boolean {
   const id = node.prototypeId;
   if (scope.adapter || !isCompiledPreviewWc(id)) return false;
+  if (glassSelectId(id)) {
+    if (scope.adapterField || scope.dynamic) return false;
+    return id.endsWith('-root')
+      ? !scope.parentTrigger && !node.children?.some(incompatibleGlassSelect)
+      : scope.glassSelect === true;
+  }
   const staticMaterial = COMPILED_PREVIEW_WC[id]?.staticMaterial;
   if (staticMaterial) {
     // Refs and retained keyed subtrees can change material after registration.
@@ -335,6 +359,9 @@ export function wcChildComposition(
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
+  if (id.endsWith('-select-root')) return { ...next, glassSelect: compiled && glassSelectId(id) };
+  if (/-(field|fieldset)-root$/.test(id))
+    return { ...next, adapterField: scope.adapterField || !compiled };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
   const part = ownedPart(id);
   if (part?.[2] === 'root')
