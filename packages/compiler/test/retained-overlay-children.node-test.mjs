@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
-import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { planMultiPartSharing } from '../src/multi-part.ts';
@@ -17,74 +15,32 @@ import { emitters, inputTraces } from './fixtures/input-consumer.mjs';
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const names = ['Root', 'Trigger', 'Content', 'Item', 'Value'];
 
-// Exercise the real authored family with a typed test-only declaration. The official family
-// must not opt in before all its declared target paths support the same lifecycle.
-function retainedContentSource(fileName, text) {
-  const source = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true);
-  let count = 0;
-  const transformed = ts.transform(source, [
-    (context) => {
-      const visit = (node) => {
-        if (ts.isCallExpression(node) && node.expression.getText(source) === 'def.view.presence') {
-          count++;
-          const [options] = node.arguments;
-          assert.ok(ts.isObjectLiteralExpression(options));
-          return ts.factory.updateCallExpression(node, node.expression, node.typeArguments, [
-            ts.factory.updateObjectLiteralExpression(options, [
-              ...options.properties,
-              ts.factory.createPropertyAssignment(
-                'content',
-                ts.factory.createStringLiteral('retain')
-              ),
-            ]),
-            ...node.arguments.slice(1),
-          ]);
-        }
-        return ts.visitEachChild(node, visit, context);
-      };
-      return (node) => ts.visitNode(node, visit);
-    },
-  ]);
-  try {
-    assert.equal(count, 1);
-    return ts.createPrinter().printFile(transformed.transformed[0]);
-  } finally {
-    transformed.dispose();
-  }
-}
-
+// The opt-in must use the same authored hook a real skin imports. Compile the
+// official Base default separately rather than manufacturing a stripped IR.
 async function authoredInputs() {
-  const rootNames = names.map((name) =>
+  const defaultNames = names.map((name) =>
     path.join(repoRoot, 'packages/prototypes/base/src/select', `${name.toLowerCase()}.proto.ts`)
   );
-  const content = rootNames[2];
+  const retainedContent = path.join(
+    repoRoot,
+    'packages/prototypes/base/test/fixtures/select-retained-content.ts'
+  );
+  const retainedNames = defaultNames.map((name, index) => (index === 2 ? retainedContent : name));
   const program = createProtoProgram({
-    rootNames,
+    rootNames: [...defaultNames, retainedContent],
     project: path.join(repoRoot, 'tsconfig.json'),
-    sourceOverrides: { [content]: retainedContentSource(content, await readFile(content, 'utf8')) },
   });
-  const retained = rootNames.map((fileName, index) => {
+  const produce = (fileName, index) => {
     const result = produceComponentIR(program, { fileName, publicName: names[index] });
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     return result;
-  });
-  const capability = retained[2].component.capabilities.find((cap) => cap.kind === 'presence');
-  assert.equal(capability.policies.content, 'retain');
-  const defaultInputs = retained.map((input, index) =>
-    index !== 2
-      ? input
-      : {
-          ...input,
-          component: {
-            ...input.component,
-            capabilities: input.component.capabilities.map((cap) => {
-              if (cap.kind !== 'presence') return cap;
-              const { content: _policy, ...policies } = cap.policies;
-              return { ...cap, policies };
-            }),
-          },
-        }
-  );
+  };
+  const retained = retainedNames.map(produce);
+  const defaultInputs = defaultNames.map(produce);
+  const policy = (inputs) =>
+    inputs[2].component.capabilities.find((cap) => cap.kind === 'presence').policies?.content;
+  assert.equal(policy(retained), 'retain');
+  assert.equal(policy(defaultInputs), undefined);
   return { retained, defaultInputs };
 }
 
