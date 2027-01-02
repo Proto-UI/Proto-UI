@@ -12,8 +12,8 @@ import {
 } from './fixtures/web-hosts.mjs';
 import { partGroupSource } from './fixtures/part-group-relations.mjs';
 import * as React from 'react';
-import { emitFlutter } from '../src/targets/flutter.ts';
-import { emitGpui } from '../src/targets/gpui.ts';
+import { NATIVE_TARGETS } from '../src/ir.ts';
+import { assertTrackedNativeGap } from './fixtures/native-gap.mjs';
 import { validateComponent } from '../src/targets/validate.ts';
 
 const { window } = openDom();
@@ -281,21 +281,27 @@ test('Adapter: ordered part group is atomic and follows current typed keys', asy
   );
   await checkGroup('adapter', parts);
 });
-test('ordered part groups retain their text-list binding and reject native lowering', () => {
+test('ordered part groups retain their text-list binding', () => {
   const component = groupComponent('base/part-group');
   const group = component.components
     .find((part) => part.name === 'Cell')
     .capabilities.find((cap) => cap.kind === 'accessible').meta.relationGroups[0];
   assert.equal(group.key, 'labelledBy');
-  for (const emit of [emitFlutter, emitGpui])
-    assert.throws(
-      () => emit(component, { onWarning() {} }),
-      (error) =>
-        error.category === 'backend-missing' &&
-        /ordered accessible part relationship groups/.test(error.message) &&
-        !!error.source
-    );
 });
+
+test('tracked native diagnostic: ordered and self-labelled part groups', () => {
+  const plain = groupComponent('base/part-group');
+  const selfSource = partGroupSource.replace(
+    'keys:props.headers',
+    'keys:props.headers,includeSelf:true'
+  );
+  const selfId = 'base/group-self-native-gap';
+  const self = createParts([], { [selfId]: selfSource })(selfId);
+  for (const ir of [plain, self])
+    assertTrackedNativeGap(ir, 'accessible.partGroup', 'github:Proto-UI/Proto-UI#3899');
+});
+for (const target of NATIVE_TARGETS)
+  test.skip(`${target}: ordered and self-labelled part group behavior (#3899)`, () => {});
 
 test('group source and checked IR reject scalar readers, mixed declarations and malformed carriers', () => {
   const scalar = partGroupSource.replace(
@@ -357,13 +363,6 @@ test('self-labelled group admission is literal, label-only and claimed', () => {
     .find((p) => p.name === 'Cell')
     .capabilities.find((c) => c.kind === 'accessible').meta.relationGroups[0];
   assert.equal(group.includeSelf, true);
-  for (const emit of [emitGpui, emitFlutter])
-    assert.throws(
-      () => emit(valid, { onWarning() {} }),
-      (e) =>
-        e.category === 'backend-missing' &&
-        /ordered accessible part relationship groups/.test(e.message)
-    );
   for (const [name, invalid, code] of [
     [
       'relation',

@@ -15,6 +15,9 @@ import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
 import { MIXED_TABLE_SOURCE } from './fixtures/mixed-table-grid.mjs';
+import { NATIVE_TARGETS, WEB_TARGETS } from '../src/ir.ts';
+import { emitTargetSync } from '../src/target-dispatch.ts';
+import { assertTrackedNativeGap } from './fixtures/native-gap.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -826,14 +829,10 @@ test('FR-4 Data Table: tableCell 2D coordinates with rowSpan/colSpan project to 
 
 test('FR-4 mixed grid: checked source typechecks in all four Web SDKs', () => {
   const ir = produce(MIXED_TABLE_SOURCE, 'default', 'MixedGridShell');
-  for (const [target, emit] of [
-    ['react', emitReact],
-    ['vue3', emitVue3],
-    ['vue2', emitVue2],
-    ['web-components', emitWebComponents],
-  ]) {
-    typecheckNativeModule(emit(ir, { componentName: 'MixedGridShell' }), target);
-  }
+  for (const target of WEB_TARGETS)
+    typecheckNativeModule(emitTargetSync(target, ir, { componentName: 'MixedGridShell' }), target);
+});
+test('tracked native diagnostic: mixed grid coordinates', () => {
   // Probe the operation without the fixture's accessible rowIndex, itself
   // an existing native-target limitation, so unsupported coordinates cannot
   // accidentally be presumed available there.
@@ -864,10 +863,11 @@ test('FR-4 mixed grid: checked source typechecks in all four Web SDKs', () => {
     'default',
     'NativeMixedQuery'
   );
-  for (const emit of [emitFlutter, emitGpui]) {
-    assert.throws(() => emit(nativeProbe), /tableCell/);
-  }
+  assertTrackedNativeGap(nativeProbe, 'anatomy.tableCell', 'github:Proto-UI/Proto-UI#3898');
 });
+
+for (const target of NATIVE_TARGETS)
+  test.skip(`${target}: mixed grid coordinates behavior (#3898)`, () => {});
 
 test('FR-4 mixed grid: invalid additional role, state, or checked shape is rejected', () => {
   for (const role of ['cell', 'row', 'unknown', 'wrong']) {
