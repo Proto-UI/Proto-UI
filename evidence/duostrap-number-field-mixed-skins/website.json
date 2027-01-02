@@ -1,0 +1,76 @@
+{
+  "scope": "test-only union of current two Number Field candidates on real Astro English hero; no deploy",
+  "observations": [
+    {
+      "id": "dg",
+      "tags": [
+        "wc-duostrap-number-field-root",
+        "wc-liquid-glass-number-field-label",
+        "wc-liquid-glass-number-field-input",
+        "wc-liquid-glass-number-field-decrement",
+        "wc-liquid-glass-number-field-increment"
+      ],
+      "initial": 10,
+      "clicked": 11,
+      "keyDown": 10,
+      "inputIdentity": true,
+      "independent": [
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "gd",
+      "tags": [
+        "wc-liquid-glass-number-field-root",
+        "wc-duostrap-number-field-label",
+        "wc-duostrap-number-field-decrement",
+        "wc-duostrap-number-field-input",
+        "wc-duostrap-number-field-increment"
+      ],
+      "initial": 11,
+      "clicked": 12,
+      "keyDown": 11,
+      "inputIdentity": true,
+      "independent": [
+        "10",
+        "11",
+        "12"
+      ]
+    },
+    {
+      "id": "fallback",
+      "tags": [
+        "wc-adapter-duostrap-number-field-root",
+        "wc-base-number-field-label",
+        "wc-adapter-liquid-glass-number-field-input",
+        "wc-adapter-liquid-glass-number-field-decrement",
+        "wc-adapter-liquid-glass-number-field-increment"
+      ],
+      "initial": 12,
+      "clicked": 13,
+      "keyDown": 12,
+      "inputIdentity": true,
+      "independent": [
+        "10",
+        "11",
+        "12"
+      ]
+    }
+  ],
+  "modules": [
+    "duostrap-number-field-decrement",
+    "duostrap-number-field-increment",
+    "duostrap-number-field-input",
+    "duostrap-number-field-label",
+    "duostrap-number-field-root",
+    "liquid-glass-number-field-decrement",
+    "liquid-glass-number-field-increment",
+    "liquid-glass-number-field-input",
+    "liquid-glass-number-field-label",
+    "liquid-glass-number-field-root"
+  ],
+  "errors": [],
+  "blocked": []
+}

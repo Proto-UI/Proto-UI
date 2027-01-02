@@ -1,0 +1,44 @@
+{
+  "observations": [
+    {
+      "outer": "duostrap",
+      "inner": "duostrap",
+      "name": "Quantity 0",
+      "initial": 2,
+      "final": 9,
+      "inputIdentity": true
+    },
+    {
+      "outer": "liquid-glass",
+      "inner": "liquid-glass",
+      "name": "Quantity 1",
+      "initial": 3,
+      "final": 9,
+      "inputIdentity": true
+    },
+    {
+      "outer": "duostrap",
+      "inner": "liquid-glass",
+      "name": "Quantity 2",
+      "initial": 4,
+      "final": 9,
+      "inputIdentity": true
+    },
+    {
+      "outer": "liquid-glass",
+      "inner": "duostrap",
+      "name": "Quantity 3",
+      "initial": 5,
+      "final": 9,
+      "inputIdentity": true
+    }
+  ],
+  "sharedByBoth": [
+    "FIELD_CONTEXT-d115d4e7.ts",
+    "NUMBER_FIELD_AUTHORING_CONTEXT-2a675a8f.ts",
+    "NUMBER_FIELD_FAMILY-59b8ab9b.ts",
+    "NUMBER_FIELD_STEP_CONTEXT-59b8ab9b.ts"
+  ],
+  "errors": [],
+  "unknown": []
+}
