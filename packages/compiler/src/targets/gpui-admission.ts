@@ -96,7 +96,11 @@ export function gpuiRole(
   if (view.kind === 'element' && view.tag === 'section') return 'Section';
   // GPUI reports no node without a role. Like an unnamed `div`, a root that only declares
   // accessible facts is a group, which is what platform mappings give the generic role.
-  return accessible?.inputs.length || accessible?.meta?.relations?.length ? 'Group' : undefined;
+  return accessible?.inputs.length ||
+    accessible?.meta?.relations?.length ||
+    accessible?.meta?.id !== undefined
+    ? 'Group'
+    : undefined;
 }
 
 /** Roles whose missing name AccessKit takes from the text nodes below them. */
@@ -423,7 +427,7 @@ export function admitGpui(unit: LoweredUnit, shared?: SharedModules): void {
       const reason = !GPUI_RELATIONS.has(key)
         ? `GPUI gives no part the identity of another one, so a ${key} relation has no target.`
         : family === undefined
-          ? 'an element has no id here, so only a part of a family can name or describe it.'
+          ? 'an author id cannot resolve a node here, so only a part of a family can name or describe it.'
           : undefined;
       if (reason) reject('host-lowering', accessible!.source, `GPUI: ${reason}`, [body.id]);
     }

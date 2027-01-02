@@ -13,6 +13,8 @@ test('the content of a Select opens, leaves and answers for its place on Flutter
     { onWarning: (warning) => warnings.push(warning.message) }
   );
   assert.equal(warnings.filter((message) => /its target alignment/.test(message)).length, 1);
+  assert.ok(!warnings.some((message) => message.includes('without its accessible id')));
+  assert.match(files['selectcontent.dart'], /identifier: /);
   const run = project(
     t,
     'select',
@@ -94,6 +96,7 @@ void main() {
       expect(find.byKey(const Key('a')), findsNothing);
       await open(tester);
       expect(state(), ('popper', 'entered', ''));
+      expect(find.bySemanticsIdentifier('\${root.currentState!.handle.rootId}-content'), findsOneWidget);
       expect(tester.getTopLeft(find.byType(SelectSurface)), const Offset(100, 84));
       expect(focused(), [false, true]);
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);

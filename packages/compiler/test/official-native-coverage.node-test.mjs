@@ -443,10 +443,7 @@ const gpuiRelationWarnings = libraries
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
-      ...menuPanels.flatMap((part) => [
-        `${menu}/${part} id`,
-        `${menu}/${part} excludeAnchorTranslation`,
-      ]),
+      ...menuPanels.map((part) => `${menu}/${part} excludeAnchorTranslation`),
     ])
   );
 
@@ -854,7 +851,7 @@ const targets = {
       'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
-      ...['id', 'listbox', 'orientation', 'portal', 'target'].map(
+      ...['listbox', 'orientation', 'portal', 'target'].map(
         (fact) => `base/select/content ${fact}`
       ),
       'base/select/trigger combobox',
@@ -880,7 +877,7 @@ const targets = {
       'shadcn/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
         ...menuPanels.flatMap((part) =>
-          ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+          ['orientation', 'portal', 'excludeAnchorTranslation'].map(
             (input) => `${menu}/${part} ${input}`
           )
         ),

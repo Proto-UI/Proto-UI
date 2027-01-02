@@ -1210,8 +1210,11 @@ function dropUnusedFacts(
         return inputs.length === cap.inputs.length ? cap : { ...cap, inputs };
       }
       const facts =
-        binding.unexpressed?.filter(({ role }) => role === undefined || role === cap.meta?.role) ??
-        [];
+        binding.unexpressed?.filter(
+          ({ role, withPart }) =>
+            (role === undefined || role === cap.meta?.role) &&
+            (!withPart || !!cap.meta?.parts?.length)
+        ) ?? [];
       const relations = cap.meta?.relations ?? [];
       let sourceInputs = cap.inputs;
       const roleInput = sourceInputs.find((input) => input.name === 'role');
@@ -1245,12 +1248,22 @@ function dropUnusedFacts(
         if (fact) warn(`accessible ${key}`, fact.reason, reader || cap.source);
         return !fact;
       });
+      const authorId = cap.meta?.id;
+      const unavailableId = facts.find((fact) => 'input' in fact && fact.input === 'id');
+      const dropId = authorId !== undefined && unavailableId;
+      if (dropId) warn('accessible id', dropId.reason, cap.source);
       const roleName = cap.meta?.role;
       const roleReason = roleName ? binding.unexpressedRoles?.[roleName] : undefined;
       if (roleReason) warn(`accessible ${roleName} role`, roleReason, cap.source);
-      if (inputs.length === cap.inputs.length && kept.length === relations.length && !roleReason)
+      if (
+        inputs.length === cap.inputs.length &&
+        kept.length === relations.length &&
+        !roleReason &&
+        !dropId
+      )
         return cap;
       const meta: NonNullable<typeof cap.meta> = {};
+      if (authorId !== undefined && !dropId) meta.id = authorId;
       if (roleName !== undefined && !roleReason) meta.role = roleName;
       if (cap.meta?.nameFromContent !== undefined) meta.nameFromContent = cap.meta.nameFromContent;
       if (cap.meta?.parts !== undefined) meta.parts = cap.meta.parts;

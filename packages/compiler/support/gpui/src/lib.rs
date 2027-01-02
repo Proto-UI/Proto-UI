@@ -495,6 +495,28 @@ pub mod context {
 pub fn button_availability<E: Element>(el: E, disabled: bool) -> impl Element {
     accessible_disabled(input_boundary::disabled_press(el, disabled), disabled)
 }
+/// Author-provided identity belongs to the accessibility tree. Keep GPUI's own element id stable.
+pub fn accessible_id<E: Element>(el: E, id: SharedString) -> impl Element {
+    Wrap(el, move |node: &mut ak::Node| node.set_author_id(id.as_str()))
+}
+
+#[cfg(test)]
+mod author_id_tests {
+    use super::accessible_id;
+    use gpui::{accesskit as ak, div, Element, InteractiveElement, SharedString};
+
+    #[test]
+    fn author_id_preserves_the_gpui_element_identity() {
+        let control = div().id("stable");
+        let identity = Element::id(&control);
+        let control = accessible_id(control, SharedString::from("content-42"));
+        let mut node = ak::Node::new(ak::Role::Group);
+        control.write_a11y_info(&mut node);
+        assert_eq!(node.author_id(), Some("content-42"));
+        assert_eq!(Element::id(&control), identity);
+    }
+}
+
 /// Marks the element's accessibility node disabled.
 pub fn accessible_disabled<E: Element>(el: E, disabled: bool) -> impl Element {
     flag(el, disabled, ak::Node::set_disabled)

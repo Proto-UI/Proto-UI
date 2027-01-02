@@ -317,6 +317,7 @@ export interface GpuiCapabilities {
   /** Content that is gone stays until those springs rest. */
   readonly styled: boolean;
   readonly accessible: CapabilityUse<'accessible'> | undefined;
+  readonly accessibleId: string | undefined;
   readonly accessibleName: string | undefined;
   readonly accessiblePressed: string | undefined;
   readonly accessibleChecked: string | undefined;
@@ -553,6 +554,7 @@ export function resolveGpuiCapabilities(
     controlLabel: info.controlLabel,
     styled: hasElementStyle || styleRules.length > 0,
     accessible,
+    accessibleId: capInput(accessible, 'id'),
     accessibleName: capInput(accessible, 'name'),
     accessiblePressed: capInput(accessible, 'pressed'),
     accessibleChecked: capInput(accessible, 'checked'),
@@ -2327,6 +2329,15 @@ export function wrapGpuiElement(
       gpuiCx,
     ]);
   if (namesItself) announced = rCall('ap::named_by_content', [announced]);
+  if (root) {
+    const id = caps.accessible?.meta?.id;
+    const author = caps.accessibleId
+      ? b.value(caps.accessibleId, 'self').e
+      : id !== undefined
+        ? rStr(id)
+        : undefined;
+    if (author) announced = rCall('p::accessible_id', [announced, rCall('Str::from', [author])]);
+  }
   if (root && caps.accessibleBusy)
     announced = rCall('p::accessible_busy', [announced, b.value(caps.accessibleBusy, 'self').e]);
   if (root && caps.accessibleReadOnly)

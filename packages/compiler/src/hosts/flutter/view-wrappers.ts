@@ -135,7 +135,7 @@ function wrapAccessibleCapability(
     typeof key === 'string' ? { kind: 'string', value: key } : lowered.value(key.fn);
   // Validation refuses a node that asks for both.
   const hidden = capInputExpr(lowered, cap, 'hidden') ?? capInputExpr(lowered, cap, 'treeHidden');
-  // The id is only worth printing when some part can refer to it.
+  // Relational identifiers belong to the family. Other nodes keep the authored identifier.
   const ownPart = cap.meta?.parts?.[0];
   if (ownPart?.role && declarations.registers(ownPart.family, ownPart.role)) {
     const key = keyValue(ownPart.key);
@@ -157,6 +157,12 @@ function wrapAccessibleCapability(
           }
         : key,
     };
+  } else {
+    const identifier: Expr | undefined =
+      cap.meta?.id !== undefined
+        ? { kind: 'string', value: cap.meta.id }
+        : capInputExpr(lowered, cap, 'id');
+    if (identifier) args.push(named('identifier', identifier));
   }
   if (controls.length) {
     args.push(named('controlsNodes', name(controlsField)));
