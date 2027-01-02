@@ -37,6 +37,7 @@ import { fieldRoot, fieldControl, fieldLabel, fieldDescription, fieldError } fro
 import { fieldsetRoot, fieldsetLegend, fieldsetDescription } from '../src/fieldset';
 import { formRoot, formField, formSubmit, formReset } from '../src/form';
 import { inputRoot } from '../src/input';
+import { inputOtpRoot as baseCodeRoot } from '@proto.ui/prototypes-base/input-otp';
 import {
   inputOtpRoot,
   inputOtpInput,
@@ -110,6 +111,7 @@ const protos = [
   formReset,
   inputRoot,
   inputOtpRoot,
+  baseCodeRoot,
   inputOtpInput,
   inputOtpControl,
   inputOtpSlot,
@@ -591,6 +593,45 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(resets).toHaveLength(1);
     expect(editor(control).value).toBe('Ada');
     expect(form.getExposes().submitted.get()).toBe(false);
+  });
+
+  it('keeps the same code editor and reads Field invalid across Base and Duostrap roots', async () => {
+    const red = (node: Element) =>
+      [node, ...node.querySelectorAll('[data-pui-style]')].some((el) =>
+        (el.getAttribute('data-pui-style') ?? '').split(/\s+/).includes('text-[#953b39]')
+      );
+    for (const owner of [baseCodeRoot, inputOtpRoot]) {
+      const field = part(fieldRoot),
+        code = part(owner, { defaultValue: '07', length: 2 });
+      const input = part(inputOtpInput),
+        first = part(inputOtpSlot, { index: 0 }),
+        second = part(inputOtpSlot, { index: 1 });
+      code.append(input, first, second);
+      field.append(code);
+      document.body.append(field);
+      await settle();
+      const host = editor(input);
+      expect(host.value).toBe('07');
+      await update(field, { invalid: true });
+      expect([red(input), red(first), red(second)]).toEqual([true, true, true]);
+      await update(field, { invalid: false });
+      expect([red(input), red(first), red(second)]).toEqual([false, false, false]);
+      if (owner === inputOtpRoot) {
+        await update(code, { invalid: true, defaultValue: '07', length: 2 });
+        expect([red(input), red(first), red(second)]).toEqual([true, true, true]);
+        await update(code, { invalid: false, defaultValue: '07', length: 2 });
+      }
+      await update(second, { index: 1, invalid: true });
+      expect([red(input), red(first), red(second)]).toEqual([false, false, true]);
+      await type(input, '09');
+      expect([first.getExposes().character.get(), second.getExposes().character.get()]).toEqual([
+        '0',
+        '9',
+      ]);
+      expect(editor(input)).toBe(host);
+      field.remove();
+      await settle();
+    }
   });
 
   it('keeps Number and OTP modules, Field reports and typed Form values together', async () => {

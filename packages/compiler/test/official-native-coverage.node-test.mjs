@@ -85,9 +85,8 @@ const fieldControls = [
 const numberFields = ['base', 'brutalist', 'duostrap', 'shadcn'].map(
   (library) => `${library}/number-field`
 );
-const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
+const codeFamilies = ['base/input-otp', 'duostrap/input-otp', 'shadcn/input-otp', ...numberFields];
 const codeParts = [
-  'duostrap/input-otp/control',
   ...numberFields.map((family) => `${family}/label`),
   ...codeFamilies.flatMap((family) =>
     ['control', 'input', 'root'].map((part) => `${family}/${part}`)
@@ -267,6 +266,7 @@ const gpui = [
   'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
+  'duostrap/input-otp/slot',
   'shadcn/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
@@ -640,6 +640,7 @@ const targets = {
       'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
+      'duostrap/input-otp/slot',
       'shadcn/input-otp/slot',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
@@ -879,7 +880,6 @@ const targets = {
       ...[
         ...fieldControls,
         ...codeFamilies.map((family) => `${family}/control`),
-        'duostrap/input-otp/control',
         'base/slider/field-thumb',
         'brutalist/slider/field-thumb',
       ].flatMap((part) =>
