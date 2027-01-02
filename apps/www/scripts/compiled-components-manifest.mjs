@@ -33,10 +33,14 @@ export function isPreviewEntry(entry) {
 }
 
 const readoutFamilies = ['base', 'brutalist', 'duostrap', 'shadcn'];
-const duostrapResizable = familyEntries(
-  ['duostrap'],
+const linkedResizable = familyEntries(
+  ['duostrap', 'liquid-glass'],
   ['resizable/root', 'resizable/panel', 'resizable/handle']
 );
+
+// Keep framework preview modes on their existing host until each rollout is verified.
+const glassResizable = linkedResizable.filter((entry) => entry.id.startsWith('liquid-glass-'));
+export const GLASS_RESIZABLE_WC_ONLY_IDS = new Set(glassResizable.map((entry) => entry.id));
 
 const linkedReadouts = [
   ...familyEntries(readoutFamilies, [
@@ -94,6 +98,7 @@ export const LIVE_NUMBER_FIELD_VIRTUAL_IDS = new Set(
 
 // 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
 export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
+  ...glassResizable,
   ...familyEntries(FAMILIES, [
     'alert-dialog/action',
     'alert-dialog/cancel',
@@ -259,7 +264,7 @@ export const COMPILED_WC_ENTRIES = Object.freeze([
   ...[
     ...familyEntries(FAMILIES, ['input/root', 'textarea/root']),
     ...familyEntries(['liquid-glass'], ['checkbox/root']),
-    ...duostrapResizable,
+    ...linkedResizable.filter((entry) => !GLASS_RESIZABLE_WC_ONLY_IDS.has(entry.id)),
     ...familyEntries(FAMILIES, ['meter/root']),
     ...familyEntries(readoutFamilies, ['progress/root']),
     ...familyEntries(['brutalist', 'duostrap', 'shadcn'], ['progress/indicator']),
@@ -1482,7 +1487,7 @@ for (const entry of [
 const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
-    ...duostrapResizable.map((entry) => entry.id),
+    ...linkedResizable.map((entry) => entry.id),
     ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [

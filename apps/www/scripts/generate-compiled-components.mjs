@@ -20,6 +20,7 @@ import {
   ISOLATED_PREVIEW_ENTRIES,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
+  GLASS_RESIZABLE_WC_ONLY_IDS,
   isPreviewEntry,
   previewId,
 } from './compiled-components-manifest.mjs';
@@ -106,13 +107,14 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    const liveVirtual = LIVE_NUMBER_FIELD_VIRTUAL_IDS.has(entry.id);
+    const liveVirtual =
+      GLASS_RESIZABLE_WC_ONLY_IDS.has(entry.id) || LIVE_NUMBER_FIELD_VIRTUAL_IDS.has(entry.id);
     if (
       IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
-      (!disk && REQUIRED_WC_LINKS.has(entry) && !liveVirtual)
+      (!disk && !liveVirtual && REQUIRED_WC_LINKS.has(entry))
     )
       continue;
-    const extension = !liveVirtual && (!disk || !isPreviewEntry(entry));
+    const extension = (!disk && !liveVirtual) || !isPreviewEntry(entry);
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
     if (!disk)
       virtualTypes.push(

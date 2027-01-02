@@ -159,6 +159,7 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
 const both = [
   ...searchChips,
   ...virtualListContents,
+  'base/virtual-list/viewport',
   'liquid-glass/context-menu/shortcut',
   'liquid-glass/menubar/shortcut',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -251,9 +252,16 @@ const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
     (part) => `${library}/slider/values-${part}`
   )
 );
-const resizableParts = ['base', 'duostrap'].flatMap((family) =>
-  ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
-);
+const resizableParts = [
+  ...['base', 'duostrap'].flatMap((family) =>
+    ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
+  ),
+  'brutalist/resizable/resizable',
+  'brutalist/resizable/resizable#resizablePanel',
+  'brutalist/resizable/resizable#resizableHandle',
+  'liquid-glass/resizable/root',
+  'liquid-glass/resizable/panel',
+];
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
 const shadcnLayoutParts = [
   ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
@@ -507,7 +515,7 @@ const partsThatCallOnTheWayOut = [
   'liquid-glass',
   'shadcn',
 ].flatMap((library) => [
-  ...(library === 'base' ? ['base/toast/root'] : []),
+  ...(['base', 'shadcn'].includes(library) ? [`${library}/toast/root`] : []),
   `${library}/hover-card/content`,
   `${library}/tooltip/content`,
   `${library}/autocomplete/trigger`,
@@ -542,6 +550,7 @@ const targets = {
       ...gpuiPanels,
       ...sliderValuesParts,
       ...resizableParts,
+      'liquid-glass/resizable/handle',
       ...glassFormParts,
       ...carouselParts,
       ...shadcnLayoutParts,
@@ -558,7 +567,9 @@ const targets = {
       ...fieldRoots,
       ...codeParts,
       'base/toast/root',
+      'shadcn/toast/root',
       'base/toast/viewport',
+      'shadcn/toast/viewport',
       ...libraries.map((library) => `${library}/drawer/root`),
       'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
@@ -698,6 +709,7 @@ const targets = {
       ...flutterOverlays,
       ...menuParts,
       'base/toast/viewport',
+      'shadcn/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
       ...both,
@@ -886,6 +898,7 @@ const targets = {
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
+      'shadcn/toast/viewport portal',
       'base/radio-group/item focusSelf',
       'shadcn/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
@@ -948,6 +961,10 @@ const targets = {
       'base/resizable/handle separator',
       'duostrap/resizable/handle orientation',
       'duostrap/resizable/handle separator',
+      'brutalist/resizable/resizable#resizableHandle orientation',
+      'brutalist/resizable/resizable#resizableHandle separator',
+      'liquid-glass/resizable/handle orientation',
+      'liquid-glass/resizable/handle separator',
       ...['base', 'brutalist'].flatMap((library) => [
         `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,
@@ -964,7 +981,9 @@ const targets = {
         `${library}/field/textarea wrap`,
       ]),
       'base/field/select-trigger hasPopup',
-      ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
+      ...['base', 'shadcn'].flatMap((library) =>
+        ['atomic', 'describedBy', 'labelledBy'].map((fact) => `${library}/toast/root ${fact}`)
+      ),
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',

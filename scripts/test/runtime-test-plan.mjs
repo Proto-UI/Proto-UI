@@ -38,6 +38,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/base/test/async-region.browser.test.ts',
   'packages/prototypes/base/test/command-ownership.browser.test.ts',
   'packages/prototypes/base/test/dropdown-submenu.browser.test.ts',
+  'packages/prototypes/base/test/select-retirement.browser.test.ts',
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',
   'packages/adapters/base/test/content-lens.browser.test.ts',

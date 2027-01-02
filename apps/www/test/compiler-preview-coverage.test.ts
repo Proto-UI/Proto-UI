@@ -202,11 +202,14 @@ it('递归核对全站配方、投影、嵌套外壳、工具栏和动态子项�
   > = {};
   const expectedCatalog = new Set(missingCatalogOnly);
   for (const host of ['wc', 'react', 'vue', 'vue2'] as const) {
-    // The five linked parts are admitted as a unit on WC only. Framework previews retain their own gap list.
+    // Both newly linked groups are admitted only in WC; the framework gap lists are unchanged.
     const expected = new Set(missingSources);
-    if (host === 'wc')
+    if (host === 'wc') {
+      for (const part of ['root', 'panel', 'handle'])
+        expected.delete('liquid-glass-resizable-' + part);
       for (const part of ['input', 'label', 'root'])
         expected.delete(`liquid-glass-number-field-${part}`);
+    }
     const has = (id: string) =>
       host === 'wc'
         ? Object.hasOwn(compilerPreviewWc, id) || isCompiledPreviewWc(id)

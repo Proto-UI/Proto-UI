@@ -196,6 +196,7 @@ export type WcComposition = Readonly<{
   dynamic?: boolean;
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
+  resizableOwner?: string;
   checkboxOwner?: 'compiled' | 'adapter';
   /** Adapter-owned Field/Fieldset contexts are not shared with compiled editors. */
   adapterFieldContext?: boolean;
@@ -264,17 +265,21 @@ function ownedPart(id: string) {
   return readout.exec(id) ?? resizable.exec(id) ?? numberFieldPart.exec(id);
 }
 
-function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
+function hasUnlinkedPart(child: DemoChild, kind: string, owner?: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
     const match = ownedPart(child.prototypeId);
     if (match?.[1] === kind) {
       if (match[2] === 'root') return false;
-      if (!isCompiledPreviewWc(child.prototypeId)) return true;
+      if (
+        !isCompiledPreviewWc(child.prototypeId) ||
+        (owner && !child.prototypeId.startsWith(owner))
+      )
+        return true;
     }
   } else if (child.dynamicChildren?.prototypeIds.some((id) => ownedPart(id)?.[1] === kind))
     return true;
-  return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
+  return child.children?.some((part) => hasUnlinkedPart(part, kind, owner)) ?? false;
 }
 
 /** 同一私有协议的两端必须使用同一个所有者。 */
@@ -299,6 +304,12 @@ export function usesCompiledWc(
   if (tabsPart.test(id)) return scope.compiledTabs === true;
   if (id === 'liquid-glass-number-field-root' && scope.adapterFieldContext) return false;
   const part = ownedPart(id);
+  if (part?.[1] === 'resizable') {
+    const prefix = id.slice(0, id.lastIndexOf('-') + 1);
+    return part[2] === 'root'
+      ? !node.children?.some((child) => hasUnlinkedPart(child, 'resizable', prefix))
+      : scope.resizableOwner === prefix;
+  }
   if (part)
     return part[2] === 'root'
       ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
@@ -347,6 +358,9 @@ function partChildComposition(id: string, scope: WcComposition, compiled: boolea
     return { ...next, adapterFieldContext: true };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
   const part = ownedPart(id);
+  if (part?.[1] === 'resizable' && part[2] === 'root') {
+    return { ...next, resizableOwner: compiled ? id.slice(0, -'root'.length) : undefined };
+  }
   if (part?.[2] === 'root')
     return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
   if (id.endsWith('-checkbox-root'))
