@@ -34,12 +34,15 @@ import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
 import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
+import type { CheckedStyleSlotRegistration } from './checked-style-manifest';
+
 type CompiledWcRegistration = {
   readonly tagName?: string;
   readonly ctor?: CustomElementConstructor;
   readonly load?: () => Promise<CustomElementConstructor>;
   readonly trigger?: boolean;
   readonly propKeys: readonly string[];
+  readonly checkedStyleSlot?: CheckedStyleSlotRegistration;
   /** This host can only serve a fixed material choice for its entire lifetime. */
   readonly staticMaterial?: 'opaque';
   /** Only for an element that draws its root as a child, and so has no display of its own. */
@@ -185,6 +188,20 @@ export function getCompiledPreviewWcCtor(
   return COMPILED_PREVIEW_WC[prototypeId]?.ctor ?? loadedCtors.get(prototypeId);
 }
 
+/** A renderer must already have mounted the genuine registered constructor. */
+export function getCompiledPreviewWcStyleSlot(prototypeId: string, element: HTMLElement) {
+  const entry = COMPILED_PREVIEW_WC[prototypeId];
+  const ctor = getCompiledPreviewWcCtor(prototypeId);
+  if (
+    !entry?.checkedStyleSlot ||
+    !entry.propKeys.includes('puiCheckedStyleToken') ||
+    !ctor ||
+    !(element instanceof ctor)
+  )
+    return undefined;
+  return entry.checkedStyleSlot;
+}
+
 export function isShadcnPreviewProvider(id: string): boolean {
   return id === 'shadcn-style-scope' || id === 'shadcn-card-root' || id === 'shadcn-input-shell';
 }
@@ -196,6 +213,7 @@ export type WcComposition = Readonly<{
   dynamic?: boolean;
   parentTrigger?: boolean;
   readouts?: Readonly<Record<string, boolean>>;
+  resizableOwner?: string;
   checkboxOwner?: 'compiled' | 'adapter';
   compiledTabs?: boolean;
   commandPaint?: boolean;
@@ -255,18 +273,27 @@ function directlyTriggers(child: DemoChild): boolean {
 }
 
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
+const resizable = /-(resizable)-(root|panel|handle)$/;
+// These parts subscribe to their owner's compiled context. Never cross into an Adapter root.
+function ownedPart(id: string) {
+  return readout.exec(id) ?? resizable.exec(id);
+}
 
-function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
+function hasUnlinkedPart(child: DemoChild, kind: string, owner?: string): boolean {
   if (typeof child === 'string' || child.kind === 'text') return false;
   if (child.kind === 'proto') {
-    const match = readout.exec(child.prototypeId);
+    const match = ownedPart(child.prototypeId);
     if (match?.[1] === kind) {
       if (match[2] === 'root') return false;
-      if (!isCompiledPreviewWc(child.prototypeId)) return true;
+      if (
+        !isCompiledPreviewWc(child.prototypeId) ||
+        (owner && !child.prototypeId.startsWith(owner))
+      )
+        return true;
     }
-  } else if (child.dynamicChildren?.prototypeIds.some((id) => readout.exec(id)?.[1] === kind))
+  } else if (child.dynamicChildren?.prototypeIds.some((id) => ownedPart(id)?.[1] === kind))
     return true;
-  return child.children?.some((part) => hasUnlinkedPart(part, kind)) ?? false;
+  return child.children?.some((part) => hasUnlinkedPart(part, kind, owner)) ?? false;
 }
 
 /** 同一私有协议的两端必须使用同一个所有者。 */
@@ -289,7 +316,13 @@ export function usesCompiledWc(
     return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
-  const part = readout.exec(id);
+  const part = ownedPart(id);
+  if (part?.[1] === 'resizable') {
+    const prefix = id.slice(0, id.lastIndexOf('-') + 1);
+    return part[2] === 'root'
+      ? !node.children?.some((child) => hasUnlinkedPart(child, 'resizable', prefix))
+      : scope.resizableOwner === prefix;
+  }
   if (part)
     return part[2] === 'root'
       ? !node.children?.some((child) => hasUnlinkedPart(child, part[1]!))
@@ -331,7 +364,10 @@ export function wcChildComposition(
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
-  const part = readout.exec(id);
+  const part = ownedPart(id);
+  if (part?.[1] === 'resizable' && part[2] === 'root') {
+    return { ...next, resizableOwner: compiled ? id.slice(0, -'root'.length) : undefined };
+  }
   if (part?.[2] === 'root')
     return { ...next, readouts: { ...scope.readouts, [part[1]!]: compiled } };
   if (id.endsWith('-checkbox-root'))

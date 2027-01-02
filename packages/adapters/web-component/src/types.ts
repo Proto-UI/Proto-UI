@@ -24,6 +24,8 @@ export type WebComponentAdapterElement<
   TProto extends Prototype<any, any> = Prototype<any, Record<string, unknown>>,
 > = HTMLElement &
   WebComponentAdapterHandle<TProto> & {
+    /** Host renderer for an authored fixed window; never a JSON prototype prop. */
+    renderItem?: (key: string) => HTMLElement;
     /** Type-only carrier used to recover the Prototype props for host tooling. */
     readonly __protoUiProps?: ProtoWebComponentProps<TProto>;
   };

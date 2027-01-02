@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
-import { omittedInput, presentInput, readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readCallback, readNumber, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
     readonly kind: "omitted";
@@ -81,7 +81,7 @@ const ControlledNumber = Vue.extend({
                 }
                 const operand = next;
                 const previous = stateCell.value["st_local:1"];
-                stateCell.value = Object.freeze({ $inputs: stateCell.value.$inputs, "st_local:1": local_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ $inputs: stateCell.value.$inputs, "st_local:1": local_2 }));
                 const changed_2 = !Object.is(previous, stateCell.value["st_local:1"]);
                 if (changed_2)
                     observeCallback(changed());
@@ -110,7 +110,7 @@ const ControlledNumber = Vue.extend({
                 created() {
                     $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
                         const previous = stateCell.value["st_local:1"];
-                        stateCell.value = Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !Object.is(stateCell.value.$inputs.value.value, $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] });
+                        stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !Object.is(stateCell.value.$inputs.value.value, $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] }));
                         const changed_2 = !Object.is(previous, stateCell.value["st_local:1"]);
                         if (changed_2)
                             observeCallback(changed());

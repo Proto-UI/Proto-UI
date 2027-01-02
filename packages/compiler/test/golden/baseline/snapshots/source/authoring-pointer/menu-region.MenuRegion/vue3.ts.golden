@@ -2,7 +2,7 @@ import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, commit
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ContextMenuInputTarget, contextMenuInputAccepted } from "@proto.ui/compiler/support/context-menu-input";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { ownMember, readBool, readCallback, readNumber, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ownMember, readBool, readCallback, readNumber, readObject, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, onUpdated, provide, shallowRef } from "vue";
 interface Menu_regionParts {
     readonly root: {};
@@ -77,7 +77,7 @@ const MenuRegion = defineComponent({
                 x_2 = intent.x;
                 y_2 = intent.y;
                 const operand = $inputs.takes;
-                stateCell.value = Object.freeze({ "st_asked:1": asked_2, "st_origin:3": origin_2, "st_x:5": x_2, "st_y:7": y_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_asked:1": asked_2, "st_origin:3": origin_2, "st_x:5": x_2, "st_y:7": y_2 }));
                 $publishContextMenuInput();
                 return actionValue(committed, operand);
             });

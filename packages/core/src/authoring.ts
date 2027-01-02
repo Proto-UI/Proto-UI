@@ -5,6 +5,7 @@ import type {
   SemanticEventType,
 } from '@proto.ui/types';
 import type { ScrollAxis } from './scroll.ts';
+import { markAdapterWindowLeaf } from './adapter-window-leaf.ts';
 import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
@@ -157,6 +158,7 @@ import type {
   ListOperations,
   ViewDefinition,
   WatchedHandle,
+  WindowSample,
 } from './authoring-types.ts';
 import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
@@ -962,6 +964,8 @@ function createAuthoringOwner(
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
   let nativeControlHosted = false;
+  let adapterWindow: Parameters<Definition['view']['window']>[0] | undefined;
+  let adapterWindowAxis: ScrollAxis | undefined;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
   let methodObservers: Signal[] | undefined;
@@ -2558,6 +2562,13 @@ function createAuthoringOwner(
         if (!scroll) throw new Error('[Authoring] scroll unavailable');
         const facts = scroll.declare(options, fact, scrollbarsOf);
         if (options.mode === 'both') return facts;
+        if (
+          (options.mode === 'vertical' || options.mode === 'horizontal') &&
+          options.follow === undefined &&
+          (options.preserveAnchor === undefined || options.preserveAnchor === false) &&
+          (options.projection === undefined || options.projection === 'system')
+        )
+          adapterWindowAxis = options.mode;
         const { mode, preserveAnchor = false } = options as {
           mode: ScrollAxis | ReadHandle<ScrollAxis>;
           preserveAnchor?: boolean | ReadHandle<boolean>;
@@ -2609,6 +2620,7 @@ function createAuthoringOwner(
         if (!options || !isCoreHandle(options.keys) || options.itemExtent === undefined)
           throw new TypeError('[Authoring] view.window requires keys and itemExtent');
         if (options.onSample !== undefined) actions.get(options.onSample);
+        if (host?.target === 'web-components') adapterWindow = options;
       },
       presence(options) {
         claimSingletonCap('presence');
@@ -3431,7 +3443,10 @@ function createAuthoringOwner(
         return;
       }
       const accept = () => publish(next, []);
-      observeDelivery(methodObservers ? runSynchronous(accept) : dispatch(accept));
+      const result = methodObservers ? runSynchronous(accept) : dispatch(accept);
+      // The synchronous raw-prop setter keeps the legacy subscriber exception contract.
+      if (result.status === 'effect-failed') throwLegacyDeliveryError(result.errors);
+      observeDelivery(result);
     });
     def.lifecycle.onCreated((run) => {
       declaring = false;
@@ -3605,6 +3620,52 @@ function createAuthoringOwner(
           },
         });
         if (result === null) return null;
+        if (adapterWindow) {
+          const options = adapterWindow;
+          if (
+            !adapterWindowAxis ||
+            [...declaredCaps].some((cap) => cap !== 'scroll' && cap !== 'window') ||
+            claimedRoles.size ||
+            nativeControlKind ||
+            !('type' in result) ||
+            result.type !== 'div' ||
+            result.style !== undefined ||
+            result.disabled !== undefined ||
+            result.tabIndex !== undefined ||
+            (result.children != null &&
+              (!Array.isArray(result.children) || result.children.length > 0))
+          )
+            throw new Error(
+              '[WC Adapter] window requires a standalone fixed scroll root with an empty authored template'
+            );
+          const generation = viewGeneration;
+          const current = () => alive && viewPhase === 'mounted' && generation === viewGeneration;
+          const read = readView(undefined, () => rendering && alive, { track: reads });
+          return markAdapterWindowLeaf(renderer.el('div'), {
+            owner: options,
+            generation,
+            axis: adapterWindowAxis,
+            current,
+            inputs: {
+              keys: read.get(options.keys),
+              itemExtent: Number(resolveInput(read, options.itemExtent)),
+              overscan: Number(resolveInput(read, options.overscan ?? 2)),
+              limit: Number(resolveInput(read, options.limit ?? 100)),
+            },
+            sample(value) {
+              const action = options.onSample;
+              if (!current() || !action) return;
+              fromHost(() => {
+                if (current())
+                  observeDelivery(
+                    dispatch(() =>
+                      runSegment<[WindowSample], void>(current, action, [value], generation)
+                    )
+                  );
+              });
+            },
+          });
+        }
         if (
           (nativeControlKind === 'image-view' || nativeControlKind === 'text-control') &&
           nativeControlHosted &&

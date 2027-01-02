@@ -18,7 +18,9 @@ export function attachWebVirtualList(options: {
   let disposed = false,
     refreshing = false,
     queued = false,
-    epoch = 0;
+    epoch = 0,
+    measurementRevision = 0,
+    visibilityIntent = 0;
   const views = new Map<string, HTMLElement>(),
     measurements = new Map<string, number>(),
     measuredThisTurn = new Set<string>();
@@ -66,6 +68,8 @@ export function attachWebVirtualList(options: {
       // Root exposes are callback-scoped. Retirement revokes those callables,
       // so test this host's lifetime before consulting the former owner.
       if (disposed || currentEpoch !== epoch || !lease.isCurrent()) return false;
+      const current = collection.isRequestCurrent?.(request);
+      if (current !== undefined) return current;
       const snapshot = collection.snapshot();
       return (
         snapshot.generation === request.generation &&
@@ -166,7 +170,10 @@ export function attachWebVirtualList(options: {
             return;
           }
           if (height > 0 && Number.isFinite(height)) {
-            if (height !== (measurements.get(key) ?? estimate)) measurementsChanged = true;
+            if (height !== (measurements.get(key) ?? estimate)) {
+              measurementsChanged = true;
+              measurementRevision++;
+            }
             if (!measuredThisTurn.has(key)) discoveredMeasurement = true;
             measuredThisTurn.add(key);
             measurements.set(key, height);
@@ -240,20 +247,54 @@ export function attachWebVirtualList(options: {
     refresh,
     ensureVisible(key, align = 'nearest') {
       if (disposed || !lease.isCurrent()) return false;
+      const currentEpoch = epoch,
+        intent = ++visibilityIntent,
+        beforeMeasurement = measurementRevision;
+      const current = () =>
+        !disposed && epoch === currentEpoch && visibilityIntent === intent && lease.isCurrent();
       const { keys, offsets } = geometry(),
         index = keys.indexOf(key);
       if (index < 0) return false;
       const start = offsets[index]!,
         end = offsets[index + 1]!,
         height = viewport.clientHeight;
-      if (align === 'start') viewport.scrollTop = start;
-      else if (align === 'end') viewport.scrollTop = end - height;
-      else if (align === 'center') viewport.scrollTop = (start + end - height) / 2;
-      else if (start < viewport.scrollTop) viewport.scrollTop = start;
-      else if (end > viewport.scrollTop + height) viewport.scrollTop = end - height;
+      const targetFor = (from: number, to: number, extent: number): number | undefined => {
+        if (align === 'start') return from;
+        if (align === 'end') return to - extent;
+        if (align === 'center') return (from + to - extent) / 2;
+        const offset = viewport.scrollTop;
+        if (from < offset) return from;
+        if (to > offset + extent) return to - extent;
+      };
+      const move = (target: number | undefined) => {
+        // Reads and host writes can synchronously replace the collection or
+        // revoke the materializer. Never correct an obsolete owner's viewport.
+        if (!current()) return false;
+        if (target !== undefined) viewport.scrollTop = target;
+        return current();
+      };
+      if (!move(targetFor(start, end, height))) return false;
       refresh();
-      if (disposed || !lease.isCurrent()) return false;
-      return collection.snapshot().materializedKeys.includes(key);
+      if (!current()) return false;
+      // Jumping to an estimated range can discover real sizes of the target
+      // and preceding overscan rows. Recompute the intended alignment once
+      // using that measured geometry, without extending the bounded render
+      // loop or touching a generation superseded during the first refresh.
+      if (beforeMeasurement !== measurementRevision) {
+        const measured = geometry(),
+          measuredIndex = measured.keys.indexOf(key);
+        if (!current() || measuredIndex < 0) return false;
+        const from = measured.offsets[measuredIndex]!,
+          to = measured.offsets[measuredIndex + 1]!,
+          extent = viewport.clientHeight;
+        if (from !== start || to !== end || extent !== height) {
+          if (!move(targetFor(from, to, extent))) return false;
+          refresh();
+          if (!current()) return false;
+        }
+      }
+      const materialized = collection.snapshot().materializedKeys.includes(key);
+      return current() && materialized;
     },
     dispose() {
       // A Root expose wraps the lease in its callback scope. Retirement may

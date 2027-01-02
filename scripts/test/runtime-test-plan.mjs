@@ -19,6 +19,9 @@ export const READY_ROUTES = Object.freeze([
 ]);
 
 export const BROWSER_SUITES = Object.freeze([
+  'apps/www/test/checked-style-controls.browser.test.ts',
+  'apps/www/test/checked-style-editor.browser.test.ts',
+  'apps/www/test/checked-style-slot.browser.test.ts',
   'apps/www/test/component-consumer-repairs.browser.test.ts',
   'packages/adapters/web-component/test/view-operation-withdrawal.browser.test.ts',
   'packages/adapters/web-component/test/authoring-children.browser.test.ts',
@@ -38,6 +41,7 @@ export const BROWSER_SUITES = Object.freeze([
   'packages/prototypes/base/test/async-region.browser.test.ts',
   'packages/prototypes/base/test/command-ownership.browser.test.ts',
   'packages/prototypes/base/test/dropdown-submenu.browser.test.ts',
+  'packages/prototypes/base/test/select-retirement.browser.test.ts',
   'packages/prototypes/base/test/toast-pointer.browser.test.ts',
   'packages/adapters/base/test/focus-intent-retries.browser.test.ts',
   'packages/adapters/base/test/content-lens.browser.test.ts',
@@ -60,6 +64,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/preferences.browser.test.ts',
   'apps/www/test/button-view-lifetime.browser.test.ts',
   'apps/www/test/radio-group-entry.browser.test.ts',
+  'apps/www/test/duostrap-resizable-compiler.browser.test.ts',
   'apps/www/test/tabs-drag.browser.test.ts',
   'apps/www/test/tree-navigation.browser.test.ts',
   'apps/www/test/virtual-list-resize.browser.test.ts',
@@ -311,6 +316,9 @@ for (const file of [
 }
 // Estimates, not completion samples.
 const estimatedSuiteReserves = {
+  'apps/www/test/checked-style-controls.browser.test.ts': 30,
+  'apps/www/test/checked-style-editor.browser.test.ts': 30,
+  'apps/www/test/checked-style-slot.browser.test.ts': 30,
   'apps/www/test/docs/demo-families.browser.test.ts': 400,
   'apps/www/test/docs/site-journeys.browser.test.ts': 330,
   'apps/www/test/docs/demo-shadcn-toast-position.browser.test.ts': 300,

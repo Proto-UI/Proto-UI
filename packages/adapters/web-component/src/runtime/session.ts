@@ -1,4 +1,5 @@
-import { runAllSteps as completeCleanup } from '@proto.ui/core/internal';
+import { runAllSteps as completeCleanup, readAdapterWindowLeaf } from '@proto.ui/core/internal';
+import { createWindowOwner, type WindowOwnerInput } from './window-owner';
 import type { RuntimeHost } from '@proto.ui/runtime';
 import {
   withWebComponentCallerDomMove,
@@ -465,6 +466,7 @@ function captureSplitAttributes(element: Element, decoration: boolean): string {
 export function createWebComponentHostSession<Props extends PropsBaseType>(args: {
   proto: Prototype<Props>;
   createChild?: (prototype: Prototype) => HTMLElement;
+  window?: WindowOwnerInput;
   tagName: string;
   shadow: boolean;
   host: HTMLElement;
@@ -520,6 +522,7 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
     initialMount,
   } = args;
 
+  let windowOwner: ReturnType<typeof createWindowOwner> | undefined;
   let capsHub: any = null;
   const reconcile = args.createChild && createChildReconciler(args.createChild);
   let commitTurn = 0;
@@ -763,6 +766,28 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
 
   const commitWebComponentChildren = (children: TemplateChildren) => {
     const turn = ++commitTurn;
+    const leaf = readAdapterWindowLeaf(
+      Array.isArray(children) && children.length === 1 ? children[0] : children
+    );
+    if (leaf) {
+      if (args.window) windowOwner ??= createWindowOwner(args.window);
+      if (
+        !windowOwner ||
+        shadow ||
+        shadowViewTarget ||
+        textControlTarget ||
+        imageViewTarget ||
+        filePickerTarget ||
+        root !== host ||
+        decorationCommit
+      )
+        throw new Error('[WC Adapter] unsupported physical fixed-window profile');
+      const retained = windowOwner.track(leaf);
+      if (retained && retained.parentNode === root && root.childNodes.length === 1) {
+        windowOwner.publish(retained, leaf);
+        return;
+      }
+    }
     if (decorationCommit) {
       const record = decorationCommit;
       if (
@@ -896,8 +921,19 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
         enableMO: result.hasSlot,
       });
       decorations.recordCommit();
+      if (leaf) {
+        const track = root.firstElementChild;
+        if (
+          !(track instanceof host.ownerDocument.defaultView!.HTMLElement) ||
+          !decorations.owned.has(track) ||
+          root.childNodes.length !== 1
+        )
+          throw new Error('[WC Adapter] missing owned window track from template commit');
+        windowOwner!.publish(track, leaf);
+      } else windowOwner?.clear();
       return;
     }
+    windowOwner?.clear();
     clearSlotProjector();
   };
 
@@ -922,11 +958,16 @@ export function createWebComponentHostSession<Props extends PropsBaseType>(args:
       },
       onUnmountBegin: () => {
         commitTurn++;
-        reconcile?.clear();
-        decorationCommit = null;
-        portalDecorationGate?.dispose();
-        portalDecorationGate = null;
-        eventGate.disable();
+        completeCleanup([
+          () => windowOwner?.clear(),
+          () => {
+            reconcile?.clear();
+            decorationCommit = null;
+            portalDecorationGate?.dispose();
+            portalDecorationGate = null;
+            eventGate.disable();
+          },
+        ]);
       },
       afterUnmount: () => {
         try {

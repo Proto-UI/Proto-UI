@@ -86,7 +86,7 @@ export function webComponentsLocalBinding(context: LocalHostContext): LocalHost 
     stable: (name, initializer) => variable(name, initializer),
     geometryEffects: (effects) => bindGeometryEffects(state, effects),
     viewCommit: createViewCommit(state),
-    portal: () => bindPortal(state),
+    portal: (retainClosedContent) => bindPortal(state, retainClosedContent),
     sync: (dependencies, effect, onRender) => bindSync(state, dependencies, effect, onRender),
     publicOwner: createPublicOwner(state, context.providesInputs),
     publishProvider: (index) => publishProvider(state, index, capturedHost(state)),

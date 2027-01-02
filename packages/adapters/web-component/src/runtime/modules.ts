@@ -1,4 +1,5 @@
 import type { WebShaderHostOptions } from '@proto.ui/adapter-base';
+import type { WindowScrollBinding } from './window-owner';
 import { subscribeScrollTarget } from './scroll-target';
 import { createWebPresencePresentationSink } from '@proto.ui/adapter-base';
 import { createWebRootMotionSink, createWebShaderPresentationSink } from '@proto.ui/adapter-base';
@@ -501,6 +502,7 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
     listener: (document: Document, phase: 'retire' | 'ready') => void
   ) => () => void;
   retryTargetReady: () => void;
+  onWindowScrollBinding?: (binding: WindowScrollBinding) => void;
   overlayLayerScheduler?: OverlayLayerScheduler;
   overlayModal?: OverlayModal;
 }) {
@@ -812,24 +814,29 @@ export function createWebComponentModules<Props extends PropsBaseType>(args: {
     .use('scroll', [
       [
         SCROLL_SURFACE_HOST_CAP,
-        createBoundWebScrollSurfaceHost({
-          boundary: el,
-          getTarget: () =>
-            (args.feedbackSurfaceProjection ?? args.surfaceProjection).getSurfaceTarget(),
-          isReady: args.isViewReady,
-          subscribeTarget: (listener) =>
-            subscribeScrollTarget(
-              (fn) =>
-                (args.feedbackSurfaceProjection ?? args.surfaceProjection).subscribeSurfaceTarget(
-                  fn
-                ),
-              args.subscribeTargetReady,
-              listener
-            ),
-          subscribeDocumentChange: args.subscribeDocumentChange,
-          moveGestureHost: createWebMoveGestureHost(),
-          preference: scrollProjection,
-        }),
+        (() => {
+          const getTarget = () =>
+            (args.feedbackSurfaceProjection ?? args.surfaceProjection).getSurfaceTarget();
+          const host = createBoundWebScrollSurfaceHost({
+            boundary: el,
+            getTarget,
+            isReady: args.isViewReady,
+            subscribeTarget: (listener) =>
+              subscribeScrollTarget(
+                (fn) =>
+                  (args.feedbackSurfaceProjection ?? args.surfaceProjection).subscribeSurfaceTarget(
+                    fn
+                  ),
+                args.subscribeTargetReady,
+                listener
+              ),
+            subscribeDocumentChange: args.subscribeDocumentChange,
+            moveGestureHost: createWebMoveGestureHost(),
+            preference: scrollProjection,
+          });
+          args.onWindowScrollBinding?.({ host, target: getTarget, ready: args.isViewReady });
+          return host;
+        })(),
       ],
     ])
     .use('overlay', () => [

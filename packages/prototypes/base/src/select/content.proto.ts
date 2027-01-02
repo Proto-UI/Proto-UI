@@ -26,6 +26,9 @@ export function setupSelectContent(
   defaults: {
     position: 'popper' | 'item-aligned' | 'auto';
     overAnchor: boolean;
+    sideOffset?: number;
+    // Explicit authoring-time content policy; defaults and unsupported targets remain unchanged.
+    content?: 'retain';
     enterDuration: number;
     leaveDuration: number;
   }
@@ -50,7 +53,7 @@ export function setupSelectContent(
       default: 'center',
       empty: 'fallback',
     },
-    sideOffset: { type: 'number', default: 4, empty: 'fallback' },
+    sideOffset: { type: 'number', default: defaults.sideOffset ?? 4, empty: 'fallback' },
     alignOffset: { type: 'number', default: 0, empty: 'fallback' },
     avoidCollisions: { type: 'boolean', default: true, empty: 'fallback' },
     collisionPadding: { type: 'number', default: 10, empty: 'fallback' },
@@ -400,6 +403,7 @@ export function setupSelectContent(
     mode: 'transition',
     duration,
     interrupt: props.interrupt,
+    content: defaults.content,
     onSample: sample,
   });
   def.expose.action(
@@ -520,6 +524,10 @@ export function setupSelectContent(
     placedBy,
     transitionState,
     isPresent,
+    // Requested input facts, not the resolved collision/alignment position.
+    position: props.position,
+    side: props.side,
+    sideOffset: props.sideOffset,
     asTransition: { configure, controls: presence.controls, owner: presence.owner },
   };
 }

@@ -174,10 +174,14 @@ export function createReactChildBindings(
 
 export function createReactElementBinding(
   env: ReactHostEnv
-): Pick<LocalHost, 'textareaDefaultValue' | 'element' | 'rootClassName'> {
-  const { react, h, props } = env;
+): Pick<LocalHost, 'textareaDefaultValue' | 'element' | 'rootClassName' | 'decorationInert'> {
+  const { react, h, props, earlier, imports } = env;
   return {
     textareaDefaultValue: true,
+    ...(earlier && {
+      decorationInert: () =>
+        id(imports.add('@proto.ui/compiler/support/react/earlier', 'ownedDecorationInert')),
+    }),
     element(tag, _svg, attributes, children) {
       const narrowAriaEnum = (name: string, value: ts.Expression): ts.Expression => {
         if (

@@ -164,6 +164,11 @@
       "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
     },
     {
+      "file": "packages/compiler/test/brutalist-slider-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Slider must resolve its proto entry and produce checked IR for all thirteen parts."
+    },
+    {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
@@ -382,6 +387,11 @@
       "file": "packages/compiler/test/compile-cache-cli.node-test.mjs",
       "required": true,
       "reason": "Focused PR guard for the compile CLI cache: warm hits without TypeScript, invalidation across sources/config/bindings, output protection, diagnostics replay and --cache-dir handling."
+    },
+    {
+      "file": "packages/compiler/test/duostrap-select-retained-content.node-test.mjs",
+      "required": true,
+      "reason": "Focused family regression: the explicit Web retained Select Content emits on the four Web hosts while the native default remains portable."
     }
   ],
   "prGates": [
@@ -402,6 +412,10 @@
     }
   ],
   "fullOnly": [
+    {
+      "file": "packages/compiler/test/official-liquid-glass-resizable.node-test.mjs",
+      "reason": "Real offline Chromium exercises the authored Liquid Glass Resizable demo with three linked compiled parts in the full compiler suite."
+    },
     {
       "file": "packages/compiler/test/style-variables-browser.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
@@ -891,6 +905,10 @@
       "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
     },
     {
+      "file": "packages/compiler/test/scroll-follow-detail.node-test.mjs",
+      "reason": "Chromium verifies exact scroll-follow state and request receipts across all four Web hosts in the full compiler and consumer suites."
+    },
+    {
       "file": "packages/compiler/test/scroll-move.node-test.mjs",
       "reason": "Chromium moves a surface with one axis on all four Web hosts in the full compiler suite."
     },
@@ -1047,6 +1065,10 @@
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
     },
     {
+      "file": "packages/compiler/test/retained-overlay-children.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
       "file": "packages/compiler/test/retirement.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
     },
@@ -1189,6 +1211,10 @@
     {
       "file": "packages/compiler/test/vue-keyed-composition.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/vue-publication-cell-noop.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/vue-root-view-lifecycle.node-test.mjs",

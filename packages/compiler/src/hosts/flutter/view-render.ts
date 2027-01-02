@@ -1,5 +1,6 @@
 /** Recursive Flutter ViewNode lowering: text, slot, child, SVG painter, native-control, and element nodes. */
 import type { CapabilityUse, MaterialCandidate, ViewNode } from '../../ir.ts';
+import { styleRulesForTarget } from '../../middle/style-rules.ts';
 import type { Arg, Class, Expr, Stmt } from '../../emit/dart-ast.ts';
 import { guardedActivation, presentControlLabel } from '../flutter-control-label.ts';
 import { lowerFlutterSvg } from '../flutter-svg.ts';
@@ -406,7 +407,8 @@ export function createFlutterViewRenderer(
       return drawn;
     }
     if (node.kind !== 'element') throw new Error(`${node.kind} views are not admitted to Flutter`);
-    const rules = root ? body.capabilities.filter((cap) => cap.kind === 'style-rule') : [];
+    const rules =
+      root || node.decoration ? styleRulesForTarget(body.capabilities, node.decoration) : [];
     const restyled = styled || Boolean(node.style) || rules.length > 0;
     const flex = (tag: string) => (tag === 'div' || tag === 'section' ? 'Column' : 'Row');
     const collectItems = (child: ViewNode, cond: Expr | undefined): Expr[] => {

@@ -281,8 +281,20 @@
       "@proto.ui/prototypes-base/context-menu/trigger/proto": [
         "packages/prototypes/base/src/context-menu/trigger.proto.ts"
       ],
+      "@proto.ui/prototypes-base/context-menu/root/proto": [
+        "packages/prototypes/base/src/context-menu/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/context-menu/content/proto": [
+        "packages/prototypes/base/src/context-menu/content.proto.ts"
+      ],
       "@proto.ui/prototypes-base/context-menu/item/proto": [
         "packages/prototypes/base/src/context-menu/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/root/proto": [
+        "packages/prototypes/base/src/dropdown/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/dropdown/content/proto": [
+        "packages/prototypes/base/src/dropdown/content.proto.ts"
       ],
       "@proto.ui/prototypes-base/dropdown/item/proto": [
         "packages/prototypes/base/src/dropdown/item.proto.ts"
@@ -355,6 +367,12 @@
       ],
       "@proto.ui/prototypes-base/number-field/control/proto": [
         "packages/prototypes/base/src/number-field/control.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/root/proto": [
+        "packages/prototypes/base/src/toast/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/toast/viewport/proto": [
+        "packages/prototypes/base/src/toast/viewport.proto.ts"
       ],
       "@proto.ui/prototypes-base/field/description/proto": [
         "packages/prototypes/base/src/field/description.proto.ts"
@@ -451,6 +469,9 @@
       ],
       "@proto.ui/prototypes-base/virtual-list/content/proto": [
         "packages/prototypes/base/src/virtual-list/content.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/virtual-list/viewport/proto": [
+        "packages/prototypes/base/src/virtual-list/viewport.proto.ts"
       ],
       "@proto.ui/prototypes-base/dialog/authoring": [
         "packages/prototypes/base/src/dialog/authoring.ts"
@@ -621,6 +642,9 @@
       ],
       "@proto.ui/prototypes-brutalist/checkbox-group/item/proto": [
         "packages/prototypes/brutalist/src/checkbox-group/item.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/resizable/proto": [
+        "packages/prototypes/brutalist/src/resizable/resizable.proto.ts"
       ],
       "@proto.ui/prototypes-brutalist/tabs/content/proto": [
         "packages/prototypes/brutalist/src/tabs/content.proto.ts"
