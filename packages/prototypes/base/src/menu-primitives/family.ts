@@ -728,8 +728,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     const sync = def.action('syncItem', (run) => {
       const next =
         run.get(props.disabled) ||
-        !!run.context.tryRead(context)?.disabled ||
-        !!run.context.tryRead(extensions.subContext)?.disabled;
+        run.context.tryRead(context)?.disabled === true ||
+        run.context.tryRead(extensions.subContext)?.disabled === true;
       run.set(disabled, next);
       if (next || !run.get(open)) clear(run);
     });
@@ -776,13 +776,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         value: run.get(props.value),
         menuValue: run.context.tryRead(contentContext)?.value ?? '',
       });
-      if (native && navigate) run.emit(navigate, native);
+      if (native !== undefined && navigate !== null) run.emit(navigate, native);
       if (
         run.get(props.closeOnSelect) &&
-        (!native || (!native.modified && native.target !== '_blank'))
+        (native === undefined || (!native.modified && native.target !== '_blank'))
       ) {
         const roots = run.anatomy.order.partsOf(family, 'root');
-        if (roots.length) roots.at(0).call('close');
+        if (roots.length > 0) roots.at(0).call('close');
       }
     }
     if (link) {
