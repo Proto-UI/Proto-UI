@@ -1,0 +1,172 @@
+--- a/apps/www/scripts/compiled-components-manifest.mjs
++++ b/apps/www/scripts/compiled-components-manifest.mjs
+@@ -83,6 +83,14 @@
+ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
+   prototypeEntry('liquid-glass/src/surface/root'),
+ ]);
++
++// A number field can only run compiled when its owner, physical editor and
++// step/label siblings all share the same native family and context identities.
++export const LIVE_NUMBER_FIELD_VIRTUAL_IDS = new Set(
++  ['root', 'input', 'label', 'increment', 'decrement'].map(
++    (part) => `duostrap-number-field-${part}`
++  )
++);
+ 
+ // 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
+ export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
+@@ -172,6 +180,10 @@
+     'tree/root',
+     'tree/toggle',
+   ]),
++  ...familyEntries(
++    ['duostrap'],
++    ['number-field/root', 'number-field/input', 'number-field/label']
++  ).map((entry) => ({ ...entry, wcPreviewOnly: true })),
+   ...familyEntries(['liquid-glass'], ['progress/root', 'progress/indicator']),
+   ...familyEntries(['base', 'brutalist', 'duostrap', 'liquid-glass'], ['slider/thumb']),
+   ...familyEntries(['base', 'brutalist', 'duostrap'], ['slider/track']),
+@@ -1471,6 +1483,7 @@
+   [
+     ...linkedReadouts.map((entry) => entry.id),
+     ...duostrapResizable.map((entry) => entry.id),
++    ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
+     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
+     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
+       `${family}-tabs-root`,
+--- a/apps/www/scripts/compiled-framework-hosts-manifest.mjs
++++ b/apps/www/scripts/compiled-framework-hosts-manifest.mjs
+@@ -85,7 +85,9 @@
+ 
+ // 编译模式按完整依赖图加载，原有混合模式只使用上面的独立宿主。
+ const independentSources = new Map(frameworkEntries.map((e) => [e.source, e.id]));
+-export const compilerEntries = COMPILER_PREVIEW_ENTRIES.map((entry) => {
++export const compilerEntries = COMPILER_PREVIEW_ENTRIES.filter(
++  (entry) => !('wcPreviewOnly' in entry)
++).map((entry) => {
+   const id = previewId(entry);
+   if (independentSources.has(entry.source) && independentSources.get(entry.source) !== id)
+     throw new Error(`Inconsistent framework ID for ${entry.source}`);
+--- a/apps/www/scripts/generate-compiled-components.mjs
++++ b/apps/www/scripts/generate-compiled-components.mjs
+@@ -15,6 +15,7 @@
+   COMPILED_WC_ENTRIES,
+   IR_ONLY_PROTOTYPE_ENTRIES,
+   LINKED_WC_ENTRIES,
++  LIVE_NUMBER_FIELD_VIRTUAL_IDS,
+   PREVIEW_REGISTRY_FILE,
+   ISOLATED_PREVIEW_ENTRIES,
+   VIRTUAL_PREVIEW_ENTRIES,
+@@ -74,6 +75,17 @@
+     ` Source: ${entry.source}`,
+     ' Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled',
+   ]);
++}
++
++/** A Vite-only WC module never has a sibling file to statically import. */
++export function shouldDeferWcModule(id, hasDiskModule, extension) {
++  return (
++    !hasDiskModule ||
++    extension ||
++    /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
++    id.startsWith('duostrap-resizable-') ||
++    id.startsWith('liquid-glass-')
++  );
+ }
+ 
+ /** @returns {Promise<Map<string, string>>} Standalone, byte-for-byte checked-in products. */
+@@ -105,9 +117,13 @@
+     const disk = 'surface' in entry;
+     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
+     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
+-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
++    const liveVirtual = LIVE_NUMBER_FIELD_VIRTUAL_IDS.has(entry.id);
++    if (
++      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
++      (!disk && REQUIRED_WC_LINKS.has(entry) && !liveVirtual)
++    )
+       continue;
+-    const extension = !disk || !isPreviewEntry(entry);
++    const extension = !liveVirtual && (!disk || !isPreviewEntry(entry));
+     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
+     if (!disk)
+       virtualTypes.push(
+@@ -138,19 +154,14 @@
+     const propKeys = ir.props.map((p) => p.name);
+     // This host callback is deliberately public only on these existing interactive products.
+     if (
+-      (extension && emitted.includes('set styleProjection(')) ||
++      ((extension || liveVirtual) && emitted.includes('set styleProjection(')) ||
+       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
+         id
+       )
+     )
+       propKeys.push('styleProjection');
+-    // 大型联编族、编辑器与 Liquid Glass 部件只在第一次实际挂载前加载。注册仍同步完成。
+-    const lazy =
+-      extension ||
+-      /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
+-      id.startsWith('duostrap-resizable-') ||
+-      id.startsWith('liquid-glass-');
+-    if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
++    const lazy = shouldDeferWcModule(id, disk, extension);
++    if (!lazy) imports.push(`import { ${componentName} } from '${specifier}';`);
+     const fields = [
+       `tagName: '${tagName}'`,
+       lazy
+@@ -209,8 +220,8 @@
+       '',
+     ].join('\n')
+   );
+-  // Keep virtual modules out of the ordinary preview's import graph. Only
+-  // consumers of the full compiler registry should request their factories.
++  // Non-admitted virtual modules belong only to the full compiler registry.
++  // Admitted Number Field groups are dynamically imported by the ordinary preview.
+   outputs.set(
+     'compiler-registry.generated.ts',
+     [
+--- a/apps/www/src/components/PrototypePreviewer/wc-registry.ts
++++ b/apps/www/src/components/PrototypePreviewer/wc-registry.ts
+@@ -197,6 +197,8 @@
+   parentTrigger?: boolean;
+   readouts?: Readonly<Record<string, boolean>>;
+   checkboxOwner?: 'compiled' | 'adapter';
++  /** Adapter-owned Field/Fieldset contexts are not shared with compiled editors. */
++  adapterFieldContext?: boolean;
+   compiledTabs?: boolean;
+   commandPaint?: boolean;
+   shellControlSlot?: boolean;
+@@ -255,10 +257,11 @@
+ }
+ 
+ const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
++const numberFieldPart = /-(number-field)-([a-z][a-z-]*)$/;
+ const resizable = /-(resizable)-(root|panel|handle)$/;
+ // These parts subscribe to their owner's compiled context. Never cross into an Adapter root.
+ function ownedPart(id: string) {
+-  return readout.exec(id) ?? resizable.exec(id);
++  return readout.exec(id) ?? resizable.exec(id) ?? numberFieldPart.exec(id);
+ }
+ 
+ function hasUnlinkedPart(child: DemoChild, kind: string): boolean {
+@@ -294,6 +297,7 @@
+     return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
+   }
+   if (tabsPart.test(id)) return scope.compiledTabs === true;
++  if (id === 'duostrap-number-field-root' && scope.adapterFieldContext) return false;
+   const part = ownedPart(id);
+   if (part)
+     return part[2] === 'root'
+@@ -335,6 +339,12 @@
+ 
+ function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
+   const next = { ...scope, parentTrigger: trigger(id) };
++  if (
++    !compiled &&
++    (/^(?:base|shadcn|brutalist|duostrap|liquid-glass)-(?:field-root|form-field)$/.test(id) ||
++      id === 'liquid-glass-fieldset-rows')
++  )
++    return { ...next, adapterFieldContext: true };
+   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
+   const part = ownedPart(id);
+   if (part?.[2] === 'root')
