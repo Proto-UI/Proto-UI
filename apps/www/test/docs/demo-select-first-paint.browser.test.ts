@@ -47,6 +47,16 @@ async function showRuntime(
 let browser: Browser;
 let baseUrl = '';
 
+// The existing tests intentionally inspect Adapter-specific runtime roots and
+// detached views. Select the actual public engine control before observing them.
+async function chooseAdapterEngine(previewer: Locator): Promise<void> {
+  await previewer.scrollIntoViewIfNeeded();
+  await previewer.locator('[data-preview-segments="engine"] [data-value="adapter"]').click();
+  await expect
+    .poll(() => previewer.page().evaluate(() => document.documentElement.dataset.previewEngine))
+    .toBe('adapter');
+}
+
 async function retainObservation(page: Page, runtime: string, stage: string, observed: unknown) {
   const directory = process.env.PROTO_UI_RUNTIME_EVIDENCE_DIR;
   if (!directory) return;
@@ -144,7 +154,7 @@ describe.sequential('Select first paint with the popup never opened', () => {
     const previewer = page.locator(`[data-demo-id="${SELECT_DEMO_ID}"]`);
 
     try {
-      await previewer.scrollIntoViewIfNeeded();
+      await chooseAdapterEngine(previewer);
       for (const runtime of SELECT_RUNTIMES) {
         await showRuntime(page, previewer, runtime);
         const closed = await readClosedSelect(previewer);
@@ -174,7 +184,7 @@ describe.sequential('Select first paint with the popup never opened', () => {
     const previewer = page.locator(`[data-demo-id="${SELECT_DEMO_ID}"]`);
 
     try {
-      await previewer.scrollIntoViewIfNeeded();
+      await chooseAdapterEngine(previewer);
       for (const runtime of SELECT_RUNTIMES) {
         await showRuntime(page, previewer, runtime);
         const closed = await readClosedSelect(previewer);
@@ -201,7 +211,7 @@ describe.sequential('React Select retained native entry focus', () => {
     const previewer = page.locator(`[data-demo-id="${SELECT_DEMO_ID}"]`);
 
     try {
-      await previewer.scrollIntoViewIfNeeded();
+      await chooseAdapterEngine(previewer);
       await showRuntime(page, previewer, 'react');
       const trigger = previewer.locator('.host [role="combobox"]');
       await trigger.click();
@@ -281,6 +291,84 @@ describe.sequential('React Select retained native entry focus', () => {
       expect(await selected.getAttribute('aria-selected')).toBe('true');
       expect(await first.getAttribute('aria-selected')).toBe('false');
       expect(await last.getAttribute('aria-selected')).toBe('false');
+    } finally {
+      await context.close();
+    }
+  }, 180_000);
+});
+
+describe.sequential('Compiled Select retains the full authored collection', () => {
+  it('admits all four Web hosts and retains controlled first paint, selection and focus', async () => {
+    const { context, page } = await openRoute(browser, baseUrl, SELECT_ROUTE, {
+      width: 1440,
+      height: 900,
+    });
+    const previewer = page.locator(`[data-demo-id="${SELECT_DEMO_ID}"]`);
+    const trigger = previewer.locator('.host [role="combobox"]');
+    try {
+      await previewer.scrollIntoViewIfNeeded();
+      for (const runtime of SELECT_RUNTIMES) {
+        await showRuntime(page, previewer, runtime);
+        // Compiler is the default engine in this independent browser context.
+        await expect
+          .poll(() => previewer.locator('[data-preview-engine-note]').textContent())
+          .toBe('');
+        await expect.poll(() => trigger.innerText()).toBe(AUTHORED_LABEL);
+        expect(await trigger.getAttribute('aria-expanded')).toBe('false');
+        if (runtime === 'wc') {
+          expect(await previewer.locator('.host wc-compiled-brutalist-select-root').count()).toBe(
+            1
+          );
+          expect(await previewer.locator('.host wc-compiled-brutalist-select-item').count()).toBe(
+            REGISTERED_ITEM_COUNT
+          );
+        }
+        const controlledId = await trigger.getAttribute('aria-controls');
+        if (!controlledId)
+          throw new Error('Select root must identify the retained option surface.');
+        const content = page.locator(`[id=${JSON.stringify(controlledId)}]`);
+        const items = content.locator('[role="option"]');
+        await expect.poll(() => items.count()).toBe(REGISTERED_ITEM_COUNT);
+        expect(
+          await items.evaluateAll((nodes) =>
+            nodes.every(
+              (node) =>
+                node.getClientRects().length === 0 && !!node.closest('[aria-hidden="true"][inert]')
+            )
+          )
+        ).toBe(true);
+        const first = items.filter({ hasText: FIRST_LABEL }).first();
+        const before = await first.elementHandle();
+        await trigger.click();
+        await first.waitFor({ state: 'visible' });
+        expect(await first.evaluate((element, saved) => element === saved, before)).toBe(true);
+        await first.click();
+        await expect.poll(() => trigger.innerText()).toBe(FIRST_LABEL);
+        await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false');
+        await first.waitFor({ state: 'hidden' });
+        await trigger.click();
+        await first.waitFor({ state: 'visible' });
+        expect(await first.getAttribute('aria-selected')).toBe('true');
+        expect(await first.evaluate((element, saved) => element === saved, before)).toBe(true);
+        await retainObservation(page, runtime, 'compiled-retained-selected', {
+          selectedLabel: await trigger.innerText(),
+          retained: true,
+          count: await items.count(),
+        });
+        await page.keyboard.press('Escape');
+        await first.waitFor({ state: 'hidden' });
+        await expect
+          .poll(() =>
+            trigger.evaluate((element) => element.ownerDocument.activeElement === element)
+          )
+          .toBe(true);
+        await previewer
+          .locator('.host')
+          .getByRole('button', { name: 'Reset', exact: true })
+          .click();
+        await expect.poll(() => trigger.innerText()).toBe(AUTHORED_LABEL);
+        await before?.dispose();
+      }
     } finally {
       await context.close();
     }
