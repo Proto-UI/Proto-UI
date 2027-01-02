@@ -6,6 +6,8 @@ import { Window } from 'happy-dom';
 import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { ComponentIRDiagnostic } from '../src/targets/validate.ts';
+import { WEB_TARGETS } from '../src/ir.ts';
+import { emitters } from './fixtures/input-consumer.mjs';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -347,10 +349,17 @@ test('surfaceStyle remains an authored prop except in the explicit native attrib
     'AuthoredSurfaceStyle'
   );
   assert.doesNotThrow(() => emitWebComponents(ir));
+  const binding = ir.props.find((prop) => prop.name === 'surfaceStyle');
+  assert.ok(binding);
+  // This is an authored-name collision, not an unimplemented native feature.
   assert.throws(
     () => emitWebComponents(ir, { styleTokens: 'attribute' }),
-    (error) => error instanceof ComponentIRDiagnostic && /surfaceStyle/.test(error.message)
+    (error) =>
+      error instanceof ComponentIRDiagnostic &&
+      error.code === 'host-name' &&
+      error.category === 'backend-missing' &&
+      error.bindings.includes(binding.id)
   );
-  for (const emit of [emitReact, emitVue2, emitVue3])
-    assert.doesNotThrow(() => emit(ir, { styleTokens: 'attribute' }));
+  for (const target of WEB_TARGETS.filter((target) => target !== 'web-components'))
+    assert.doesNotThrow(() => emitters[target](ir, { styleTokens: 'attribute' }));
 });
