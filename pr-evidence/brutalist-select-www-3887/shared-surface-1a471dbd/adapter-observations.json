@@ -1,0 +1,268 @@
+{
+  "exactProductTree": "1a471dbd36d98568c03fef925164e514de185059",
+  "sourcePublicEquivalentCommit": "c1a14bf1eecae4cfd3d889973d7e9763d6c02b72",
+  "sourceObservedLocalCommit": "45b1f275065c393245690228662a62e9aa32eb24",
+  "prewarmedMountedPass": [
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "react",
+      "stage": "closed-mounted-content",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "vue",
+      "stage": "closed-mounted-content",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "vue2",
+      "stage": "closed-mounted-content",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "wc",
+      "stage": "closed-mounted-content",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    }
+  ],
+  "prewarmedAdapterRetryPass": [
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "react",
+      "stage": "native-End",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "focus": {
+          "selected": {
+            "nativeFocused": false,
+            "observedFocused": false
+          },
+          "first": {
+            "nativeFocused": false,
+            "observedFocused": false
+          },
+          "last": {
+            "nativeFocused": true,
+            "observedFocused": true
+          }
+        },
+        "selected": {
+          "selected": "true",
+          "first": "false",
+          "last": "false"
+        }
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "react",
+      "stage": "native-Home",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "focus": {
+          "selected": {
+            "nativeFocused": false,
+            "observedFocused": false
+          },
+          "first": {
+            "nativeFocused": true,
+            "observedFocused": true
+          },
+          "last": {
+            "nativeFocused": false,
+            "observedFocused": false
+          }
+        },
+        "selected": {
+          "selected": "true",
+          "first": "false",
+          "last": "false"
+        }
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "react",
+      "stage": "never-opened-label",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "react",
+      "stage": "selected-entry",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "focus": {
+          "selected": {
+            "nativeFocused": true,
+            "observedFocused": true
+          },
+          "first": {
+            "nativeFocused": false,
+            "observedFocused": false
+          },
+          "last": {
+            "nativeFocused": false,
+            "observedFocused": false
+          }
+        },
+        "selected": {
+          "selected": "true",
+          "first": "false",
+          "last": "false"
+        }
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "vue",
+      "stage": "never-opened-label",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "vue2",
+      "stage": "never-opened-label",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    },
+    {
+      "testSource": "45b1f275065c393245690228662a62e9aa32eb24",
+      "servedPageRevision": null,
+      "sourceBinding": "The supervising release receipt binds the separately served page; this file records the test checkout.",
+      "runtime": "wc",
+      "stage": "never-opened-label",
+      "route": "/en/ui-libraries/brutalist/components/select/",
+      "demoId": "demo-brutalist-select-input",
+      "browser": "145.0.7632.6",
+      "observed": {
+        "label": "Japan Standard Time (JST)",
+        "displayValue": "Japan Standard Time (JST)",
+        "registeredItems": 12,
+        "mountedRoots": 17,
+        "detachedHosts": 1,
+        "everOpened": false
+      },
+      "outcome": "observation-only; the corresponding Vitest result records assertion acceptance",
+      "scope": "Native public Select projection and focus; not an OS assistive-technology session."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "exactProductTree": "1a471dbd36d98568c03fef925164e514de185059",
+  "sourcePublicEquivalentCommit": "c1a14bf1eecae4cfd3d889973d7e9763d6c02b72",
+  "sourceObservedLocalCommit": "45b1f275065c393245690228662a62e9aa32eb24",
+  "scope": "isolated actual public Select documentation route and checked-style controls; not deployed and not a full integration gate",
+  "browser": "Chromium 145.0.7632.6",
+  "sharedProductionBlobCount": 7,
+  "compiledCase": {
+    "status": "PASS",
+    "durationMs": 29922,
+    "hosts": [
+      "wc",
+      "react",
+      "vue",
+      "vue2"
+    ],
+    "observations": "four separate screenshot/JSON pairs",
+    "newGeometryThemeAssertions": true
+  },
+  "actualRuns": [
+    {
+      "suite": "docs Select with original cold hook",
+      "status": "FAIL",
+      "testsSkipped": 4,
+      "reason": "cold startup beforeAll timeout (150s); no product assertions"
+    },
+    {
+      "suite": "docs Select prewarmed SSR",
+      "status": "2 of 4 passed",
+      "passed": [
+        "old mounted/detached collection",
+        "new compiled all four Web hosts"
+      ],
+      "failed": [
+        "first paint wait for networkidle 30000ms",
+        "React Adapter entry focus first poll 1000ms"
+      ]
+    },
+    {
+      "suite": "docs Select same tree browser-warmed retry of existing two cases",
+      "status": "2/2 PASS, other two explicitly skipped",
+      "durationMs": 39868,
+      "passed": [
+        "old authored label in every runtime",
+        "old React selected entry + End/Home"
+      ]
+    },
+    {
+      "suite": "checked-style-controls.browser.test.ts",
+      "status": "3/3 PASS",
+      "durationMs": 14864
+    }
+  ],
+  "logSha256": {
+    "select-website-shared-surface-proof.log": "4d44765bea9f97706d39f60aecdd9b936bdb4fa363ca2e7b9ed59588c5ad39bf",
+    "select-website-shared-surface-proof-prewarmed.log": "c7edc9fc71663817ce99edc6bf7654dcfa23312035243ea756e02fb366d9712a",
+    "select-website-shared-adapter-retry.log": "0cc0949e10ceb8e430c54559d6f94d7b1bc25f38c3ce4f001f1bdecff0d4d11a",
+    "select-website-shared-checked-controls.log": "d84da714940460f6b443e4980944f645f24ac4ce1a319aa71d3e3ed276f9eff7"
+  }
+}
