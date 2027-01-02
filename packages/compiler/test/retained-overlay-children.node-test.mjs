@@ -182,11 +182,55 @@ function mountVue2() {
   };
 }
 
-async function exercise(page, retain, mountAgain) {
+function mountWebComponents() {
+  const { Root, Trigger, Content, Item, Value } = window.consumer;
+  for (const [name, part] of Object.entries({ Root, Trigger, Content, Item, Value })) {
+    const tag = 'retained-select-' + name.toLowerCase();
+    if (!customElements.get(tag)) customElements.define(tag, part);
+  }
+  const host = document.body.appendChild(document.createElement('main'));
+  const root = new Root(),
+    trigger = new Trigger(),
+    content = new Content(),
+    value = new Value();
+  root.defaultValue = 'alpha';
+  trigger.accessibleLabel = 'Choose';
+  value.placeholder = 'Pick a letter';
+  content.position = 'popper';
+  const item = (value, label) => {
+    const node = new Item();
+    node.value = value;
+    node.textValue = label;
+    node.append(document.createTextNode(label));
+    return node;
+  };
+  const alpha = item('alpha', 'Alpha'),
+    beta = item('beta', 'Beta');
+  const alphaText = alpha.firstChild;
+  content.append(alpha, beta);
+  trigger.append(value);
+  root.append(trigger, content);
+  host.append(root);
+  window.renameAlpha = (label) => {
+    alpha.textValue = label;
+    alphaText.textContent = label;
+  };
+  window.appendFixtureOption = () => {
+    window.extraFixtureOption = item('gamma', 'Gamma');
+    content.append(window.extraFixtureOption);
+  };
+  window.removeFixtureOption = () => window.extraFixtureOption.remove();
+  window.releaseFixture = () => host.remove();
+}
+
+async function exercise(page, retain, target, mountAgain) {
   page.setDefaultTimeout(3500);
   const trigger = page.getByRole('combobox');
   await trigger.waitFor();
-  assert.equal((await trigger.innerText()).trim(), retain ? 'Alpha' : 'alpha');
+  assert.equal(
+    (await trigger.innerText()).trim(),
+    retain || target === 'web-components' ? 'Alpha' : 'alpha'
+  );
   const closed = await page.evaluate(() => {
     const options = [...document.querySelectorAll('[role=option]')];
     window.firstOptions = options;
@@ -212,6 +256,22 @@ async function exercise(page, retain, mountAgain) {
     await page.waitForFunction(() =>
       document.querySelector('[role=combobox]').textContent.includes('Alpha v2')
     );
+    if (target === 'web-components') {
+      // A caller can insert/remove a real slotted item while the holder is closed.
+      await page.evaluate(() => window.appendFixtureOption());
+      await page.waitForFunction(() => {
+        const options = [...document.querySelectorAll('[role=option]')];
+        return (
+          options.length === 3 &&
+          options.every(
+            (node) =>
+              node.getClientRects().length === 0 && node.closest('[inert][aria-hidden=true]')
+          )
+        );
+      });
+      await page.evaluate(() => window.removeFixtureOption());
+      await page.waitForFunction(() => document.querySelectorAll('[role=option]').length === 2);
+    }
   }
   await trigger.click();
   const option = page.getByRole('option', { name: 'Beta' });
@@ -235,18 +295,24 @@ async function exercise(page, retain, mountAgain) {
     await page.evaluate(() => window.releaseFixture());
     return;
   }
-  assert.equal(
-    await page.evaluate(
-      () =>
-        window.firstOptions.every(
-          (node) =>
-            node.isConnected &&
-            node.getClientRects().length === 0 &&
-            node.closest('[inert][aria-hidden=true]')
-        ) && !window.firstOptions.includes(document.activeElement)
-    ),
-    true
-  );
+  const closedCommit = () =>
+    window.firstOptions.every(
+      (node) =>
+        node.isConnected &&
+        node.getClientRects().length === 0 &&
+        node.closest('[inert][aria-hidden=true]')
+    ) && !window.firstOptions.includes(document.activeElement);
+  // A trigger's aria-expanded publication and the retained overlay view commit
+  // can be scheduled independently. Require the actual withdrawal before reopening.
+  await page.waitForFunction(closedCommit);
+  assert.equal(await page.evaluate(closedCommit), true);
+  if (target === 'web-components')
+    assert.equal(
+      await page.evaluate(
+        () => document.activeElement === document.querySelector('[role=combobox]')
+      ),
+      true
+    );
   await trigger.click();
   await option.waitFor();
   assert.equal(await option.getAttribute('aria-selected'), 'true');
@@ -260,14 +326,24 @@ async function exercise(page, retain, mountAgain) {
   );
   await trigger.press('Escape');
   await page.waitForFunction(() => document.querySelector('[role=combobox][aria-expanded=false]'));
+  if (target === 'web-components') {
+    await page.waitForFunction(closedCommit);
+    assert.equal(await page.evaluate(closedCommit), true);
+    assert.equal(
+      await page.evaluate(
+        () => document.activeElement === document.querySelector('[role=combobox]')
+      ),
+      true
+    );
+  }
   await page.evaluate(() => window.releaseFixture());
   assert.equal(
     await page.evaluate(() => window.firstOptions.every((node) => !node.isConnected)),
     true
   );
   if (mountAgain) {
-    // Vue 2 also must remove the vnode-owned holder when its owner dies while the
-    // portal is physically elsewhere, not only after the normal close path.
+    // A framework or native host must remove its holder when its owner dies while
+    // the portal is physically elsewhere, not only after the normal close path.
     await page.evaluate(mountAgain);
     await trigger.waitFor();
     await trigger.click();
@@ -315,7 +391,6 @@ test(
         /presence content 'retain' requires an element-rooted overlay/
       );
       for (const [target, emit] of Object.entries({
-        'web-components': emitters['web-components'],
         flutter: emitFlutter,
         gpui: emitGpui,
       })) {
@@ -333,6 +408,7 @@ test(
         ['react', mountReact],
         ['vue3', mountVue],
         ['vue2', mountVue2],
+        ['web-components', mountWebComponents],
       ]) {
         for (const [retain, inputs] of [
           [false, defaultInputs],
@@ -356,7 +432,13 @@ test(
             await inputTraces(browser, target, names, { select: source }, mount, {
               imports,
               build: 'development',
-              exercise: (page) => exercise(page, retain, target === 'vue2' ? mount : undefined),
+              exercise: (page) =>
+                exercise(
+                  page,
+                  retain,
+                  target,
+                  target === 'vue2' || target === 'web-components' ? mount : undefined
+                ),
             });
           });
         }

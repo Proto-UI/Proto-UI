@@ -181,13 +181,19 @@ export function createViewCommit(state: WcHostState): NonNullable<LocalHost['vie
   };
 }
 
-export function bindPortal(state: WcHostState): ReturnType<NonNullable<LocalHost['portal']>> {
+export function bindPortal(
+  state: WcHostState,
+  retainClosedContent = false
+): ReturnType<NonNullable<LocalHost['portal']>> {
   const ownerHost = capturedHost(state);
   const bridge = id(state.imports.add('@proto.ui/compiler/support/overlay', 'bridgePortal'));
   return {
     setup: [],
     owner: () => ownerHost,
-    beforeAttach: (rootEl, ownerEl, signal) => [stmt(call(bridge, [rootEl, ownerEl, signal]))],
+    beforeAttach: (rootEl, ownerEl, signal, overlay) => [
+      stmt(call(bridge, [rootEl, ownerEl, signal])),
+      ...(retainClosedContent ? [stmt(call(member(overlay, 'wrapRoot'), [ownerEl, rootEl]))] : []),
+    ],
     wrap: (view) => view,
   };
 }

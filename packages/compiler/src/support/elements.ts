@@ -365,30 +365,7 @@ export function placeChildren(p: Element, ref: Node | null, kids: readonly Eleme
   }
 }
 
-export function bindContentSlot(el: HTMLElement, root: Element, s0: Text, s1: Text) {
-  const move = () => {
-    const p = s1.parentNode,
-      first = s0.nextSibling;
-    let before = root.parentNode === el;
-    if (p)
-      for (let n = el.firstChild, nx: ChildNode | null; n; n = nx) {
-        nx = n.nextSibling;
-        n === root
-          ? (before = false)
-          : p.insertBefore(n, before && first?.parentNode === p ? first : s1);
-      }
-  };
-  const Observer = el.ownerDocument?.defaultView?.MutationObserver ?? MutationObserver;
-  const obs = new Observer(move);
-  obs.observe(el, { childList: true });
-  move();
-  return () => {
-    obs.disconnect();
-    if (s0.parentNode === s1.parentNode)
-      while (s0.nextSibling && s0.nextSibling !== s1)
-        el.insertBefore(s0.nextSibling, root.parentNode === el ? root : null);
-  };
-}
+export { bindContentSlot } from './content-slot.ts';
 
 type HostStyles = Partial<CSSStyleDeclaration> & { readonly [name: `--${string}`]: string };
 

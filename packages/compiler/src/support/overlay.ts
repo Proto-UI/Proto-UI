@@ -1,5 +1,9 @@
 import { type ContextRequestEvent, createContextRequestEvent } from './elements.ts';
-export { OverlaySurface, WebTargetAlignment, observeFocusOutside } from '@proto.ui/module-overlay/web';
+export {
+  OverlaySurface,
+  WebTargetAlignment,
+  observeFocusOutside,
+} from '@proto.ui/module-overlay/web';
 
 export function bridgePortal(root: HTMLElement, owner: HTMLElement, signal: AbortSignal) {
   root.addEventListener(
@@ -8,7 +12,7 @@ export function bridgePortal(root: HTMLElement, owner: HTMLElement, signal: Abor
       // Some DOM implementations keep a listener past its abort signal; the bridge ends with it.
       if (
         signal.aborted ||
-        root.parentNode === owner ||
+        owner.contains(root) ||
         (typeof root.contains === 'function' && root.contains(owner))
       )
         return;
