@@ -53,7 +53,7 @@ function setupRoot(def: DefHandle<VirtualListRootProps, VirtualListRootExposes>)
   def.expose.method('getCollection', () => collection);
   def.expose.method('getWindow', () => collection.snapshot());
   const syncCount = () => {
-    count.set(collection.snapshot().keys.length, 'logical collection count');
+    count.set(collection.getLogicalCount(), 'logical collection count');
   };
   const unsubscribeCollection = collection.subscribe(syncCount);
   const syncLabel = (run: RunHandle<VirtualListRootProps>) => {
