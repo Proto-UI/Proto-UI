@@ -2122,3 +2122,73 @@ test('sourceBinding keyed cache isolates keys on one node and caches negative lo
   assert.equal(sourceBinding(checker, cfgObj, 'preventDefault'), pdInit);
   assert.equal(sourceBinding(checker, cfgObj), cfgObj);
 });
+
+test('legacy NumberField barrels resolve their actual type-only formatting declarations', () => {
+  const repo = path.resolve(import.meta.dirname, '../../..');
+  const families = ['base', 'brutalist'];
+  const files = families.map((family) =>
+    path.join(repo, 'packages/prototypes', family, 'src/number-field/index.ts')
+  );
+  const program = createProtoProgram({
+    rootNames: files,
+    project: path.join(repo, 'tsconfig.json'),
+    currentDirectory: repo,
+  });
+  assert.deepEqual(analyzeProtoProgram(program).diagnostics, []);
+  for (const [index, family] of families.entries())
+    for (const part of ['Root', 'Label', 'Input', 'Control', 'Increment', 'Decrement']) {
+      const result = produceComponentIR(program, {
+        fileName: files[index],
+        exportName: 'numberField' + part,
+        publicName: family + 'NumberField' + part,
+      });
+      assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
+      assert.deepEqual(result.diagnostics, []);
+    }
+});
+
+test('NumberFormatOptions and Omit are type-only carriers, not a runtime Intl capability', (t) => {
+  const accepted = fixture(t, {
+    'entry.ts': `
+      type Shape = Omit<Pick<Intl.NumberFormatOptions, 'style' | 'currency' | 'useGrouping' | 'signDisplay'>, 'style'>;
+      type Check<T extends true> = T;
+      export type Removed = Check<'style' extends keyof Shape ? false : true>;
+      export type Grouping = Check<'min2' extends Shape['useGrouping'] ? true : false>;
+      export type Sign = Check<'negative' extends Shape['signDisplay'] ? true : false>;
+    `,
+  });
+  assert.deepEqual(accepted.analyze().diagnostics, []);
+  const invalidKey = fixture(t, {
+    'entry.ts': `export type Bad = Pick<Intl.NumberFormatOptions, 'unknownField'>;`,
+  });
+  assert.ok(invalidKey.analyze().diagnostics.some((item) => item.code === 'PUI_TYPESCRIPT_2344'));
+
+  const runtime = fixture(t, {
+    'entry.ts': `
+      import { definePrototype } from '@proto.ui/core/authoring';
+      export default definePrototype({
+        name: 'no-intl-runtime',
+        setup(def) {
+          def.expose.action('format', def.action<[], string>('format', () => {
+            return new Intl.NumberFormat('en-US').format(12);
+          }));
+          return r => r.el('div', {}, []);
+        }
+      });
+    `,
+  });
+  const program = createProtoProgram({
+    rootNames: [runtime.file()],
+    currentDirectory: runtime.directory,
+  });
+  assert.ok(
+    analyzeProtoProgram(program).diagnostics.some(
+      (item) => item.code === 'PUI_TYPESCRIPT_2708' && /Intl/.test(item.message)
+    )
+  );
+  const result = produceComponentIR(program, {
+    fileName: runtime.file(),
+    publicName: 'NoIntlRuntime',
+  });
+  assert.notEqual(result.status, 'produced');
+});
