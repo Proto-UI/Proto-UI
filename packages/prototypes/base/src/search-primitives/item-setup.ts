@@ -135,6 +135,8 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
   ] as const;
   def.observe(fields, sync);
   const refresh = def.action('refreshItems', (run) => {
+    // A final prop notification can arrive after the logical Root has retired.
+    if (run.anatomy.order.indexOfSelf(family) < 0) return;
     const roots = run.anatomy.order.partsOf(family, 'root');
     if (roots.length) roots.at(0).call('__refresh');
   });

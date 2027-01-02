@@ -372,11 +372,19 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
         first: false,
         last: true,
       });
+      root.session.invokeInCallbackScope(() => root.exposes.setInputValue('renamed-pear'));
+      expect(root.exposes.visibleCount.get()).toBe(0);
+      last.session.controller.applyRawProps({ value: 'pear', textValue: 'renamed-pear' });
+      expect(root.exposes.visibleCount.get()).toBe(1);
+      expect(read()).toMatchObject({ text: 'renamed-pear', index: 1, total: 2 });
+
       await root.session.dispose();
+      // Local metadata is still live, but no former Root should receive a refresh.
+      last.session.controller.applyRawProps({ value: 'pear', textValue: 'Pear revised' });
       expect(read()).toMatchObject({
         value: 'pear',
-        text: 'Pear',
-        completion: 'Pear',
+        text: 'Pear revised',
+        completion: 'Pear revised',
         index: -1,
         total: 0,
         first: false,
