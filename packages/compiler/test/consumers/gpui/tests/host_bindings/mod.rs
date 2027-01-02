@@ -4,6 +4,7 @@ use generated_gpui_consumer::host_bindings::{
     async_region::{AsyncRegion, AsyncRegionProps},
     busy_panel::{BusyPanel, BusyPanelProps},
     choice::{Choice, ChoiceProps, ContextScope},
+    guarded_listbox::{GuardedListbox, GuardedListboxProps},
     plain_press::{PlainPress, PlainPressProps},
     popup::{self, Popup},
     press_facts::PressFacts,
@@ -54,6 +55,46 @@ fn busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root(cx: 
     let node = panel.update(cx, |view, window, cx| accessible(view.render(window, cx))).unwrap();
     assert_eq!(node.role(), accesskit::Role::Group);
     assert!(node.is_busy());
+}
+
+#[gpui::test]
+fn conditional_multiselection_updates_the_generated_listbox_node(cx: &mut TestAppContext) {
+    let props = |enabled, value| GuardedListboxProps { enabled, value, label: "Options".into() };
+    let window = cx.add_window(|_, _| GuardedListbox::new(props(false, false)));
+    // AccessKit represents this particular fact as a boolean flag: a fresh
+    // node cannot distinguish absence from explicitly clearing the flag.
+    for (enabled, value, expected) in [
+        (false, false, false),
+        (true, false, false),
+        (true, true, true),
+        (false, true, false),
+        (false, false, false),
+        (true, false, false),
+        (true, true, true),
+        (false, true, false),
+    ] {
+        window.update(cx, |view, _, cx| view.set_props(props(enabled, value), cx)).unwrap();
+        let node = window.update(cx, |view, window, cx| accessible(view.render(window, cx))).unwrap();
+        assert_eq!((node.role(), node.label()), (accesskit::Role::ListBox, Some("Options")));
+        assert_eq!(node.is_multiselectable(), expected);
+    }
+}
+
+#[test]
+fn conditional_multiselection_preserves_an_inner_contribution_only_while_absent() {
+    use proto_ui_gpui_support::{accessible_multi_selectable, accessible_multi_selectable_when};
+    for (outer_enabled, outer_value, inner_value, expected) in [
+        (false, false, true, true),
+        (false, true, false, false),
+        (true, false, true, false),
+        (true, true, false, true),
+    ] {
+        let inner = accessible_multi_selectable(div(), inner_value);
+        let outer = accessible_multi_selectable_when(inner, outer_value, outer_enabled);
+        let mut node = accesskit::Node::new(accesskit::Role::ListBox);
+        outer.write_a11y_info(&mut node);
+        assert_eq!(node.is_multiselectable(), expected);
+    }
 }
 
 #[gpui::test]

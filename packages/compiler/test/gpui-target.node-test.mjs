@@ -50,6 +50,7 @@ import {
   officialPart,
 } from './fixtures/authoring-source.mjs';
 import { NULLABLE_PROPS, NULLABLE_TEXT } from './fixtures/fallback-props.mjs';
+import { guardedMultiSelectableProgram } from './fixtures/a11y-programs.mjs';
 import { numberWords, numberWordsRust } from './fixtures/number-words.mjs';
 import { listPosition, listPositionRust } from './fixtures/list-position.mjs';
 import { plainValue, plainValueRust } from './fixtures/plain-value.mjs';
@@ -1362,6 +1363,7 @@ test('external Rust consumer renders and interacts with generated views in headl
         const module = name.replace(/(?!^)[A-Z]/g, '_$&').toLowerCase();
         return `pub mod ${module} {\n${emitGpui(produced.component)}\n}\n`;
       })
+      .concat(`pub mod guarded_listbox {\n${emitGpui(guardedMultiSelectableProgram())}\n}\n`)
       .join('\n'),
     { flag: 'wx' }
   );

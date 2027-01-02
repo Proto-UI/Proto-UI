@@ -158,7 +158,8 @@ cases:
     title: Conditional accessible boolean distinguishes absent from explicit false
     covers: [C-COMPILER-AUTHORING-0001-TRAITS]
     expectation: >-
-      The same authored listbox uses independent boolean value and guard inputs. Across the Adapter and four Web code generators the guard withdraws the state, a true guard projects explicit false or true, and a hidden value update is read when the guard reopens. The same physical element and unrelated accessible label remain intact through these transitions. Missing the guarded value or a nonboolean guard in checked IR fails validation. Flutter and GPUI report source-bound missing conditional lowering without substituting false for absence.
+      The same authored listbox uses independent boolean value and guard inputs. Across the Adapter and four Web code generators the guard withdraws the state, a true guard projects explicit false or true, and a hidden value update is read when the guard reopens. The same physical element and unrelated accessible label remain intact through these transitions. Missing the guarded value or a nonboolean guard in checked IR fails validation. The GPUI native consumer checks generated listbox flag changes and verifies that withdrawing the guarded contribution preserves the underlying native contribution. Flutter behavior remains incomplete (Proto-UI/Proto-UI#3897); its missing lowering is not counted as behavioral coverage.
+
 
 implementations:
   - id: compiler-conditional-accessible-boolean

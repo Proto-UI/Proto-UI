@@ -330,6 +330,7 @@ const gpui = {
       'hasPopup',
       'selected',
       'multiSelectable',
+      'multiSelectableWhen',
       'busy',
       'modal',
       'role',

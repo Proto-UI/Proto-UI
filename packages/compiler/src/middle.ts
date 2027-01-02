@@ -1415,6 +1415,33 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   // Validate before cache lookup, matching the initial plan boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
   validateComponent(ir);
+  const description = TARGET_DESCRIPTIONS[target];
+  const accessibleBinding = description.realizations.accessible;
+  // The guard and its value are one semantic contribution. A host without the
+  // guard must reject before it can prune the associated unexpressed state.
+  if (
+    accessibleBinding.role === 'unsupported' ||
+    (accessibleBinding.inputs && !accessibleBinding.inputs.includes('multiSelectableWhen'))
+  ) {
+    for (const body of componentBodies(ir)) {
+      const guarded = capabilityOf(body.capabilities, 'accessible')?.inputs.find(
+        (input) => input.name === 'multiSelectableWhen'
+      );
+      if (guarded)
+        reject(
+          'host-lowering',
+          guarded.source,
+          `${target} cannot project a conditional multiselectable state.`,
+          [body.id],
+          'backend-missing',
+          {
+            criterion: ['capability-lowering'],
+            capabilityKey: 'accessible.multiSelectableWhen',
+            trackingRef: 'github:Proto-UI/Proto-UI#3897',
+          }
+        );
+    }
+  }
   if (target === 'flutter' || target === 'gpui') {
     for (const body of componentBodies(ir)) {
       for (const fn of body.behaviors)
@@ -1431,16 +1458,6 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
             });
         });
       const accessible = capabilityOf(body.capabilities, 'accessible');
-      const conditionalMultiSelectable = accessible?.inputs.find(
-        (input) => input.name === 'multiSelectableWhen'
-      );
-      if (conditionalMultiSelectable)
-        reject(
-          'host-lowering',
-          conditionalMultiSelectable.source,
-          `${target} does not implement accessible input multiSelectableWhen.`,
-          [body.id]
-        );
       if (accessible?.meta?.relationGroups?.length)
         reject(
           'host-lowering',
@@ -1461,7 +1478,6 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     // retain the replacement itself. Only share snapshots for the same object graph.
     shape = match === 'same' ? prior!.shape : inputShape(ir);
   }
-  const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const warnings: ComponentIRDiagnostic[] = [];
   const trimmed = dropUnusedFacts(ir, description, warnings);
