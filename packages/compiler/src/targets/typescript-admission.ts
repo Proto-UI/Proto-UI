@@ -481,6 +481,7 @@ const ANATOMY_OPS = new Set(
     'step',
     'matchPrefix',
     'tableCell',
+    'tableValidity',
     'call',
     'request',
     'focusSelf',

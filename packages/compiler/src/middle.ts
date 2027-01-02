@@ -22,6 +22,7 @@ import {
   componentBodies,
   inputFields,
   lookupDataType,
+  stmtExprs,
   viewNodes,
   walkExpr,
   walkStmts,
@@ -397,6 +398,8 @@ function readRoles(
         else if (op === 'indexOfSelf' || op === 'idOfSelf') {
           const claim = own(family);
           if (claim && 'role' in claim) read(family, claim.role);
+        } else if (op === 'tableValidity') {
+          for (const role of ['root', 'caption', 'row', 'headerCell', 'cell']) read(family, role);
         } else if (op === 'tableCell') {
           read(family, text(args[1]));
           read(family, text(args[2]));
@@ -1414,6 +1417,19 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   validateComponent(ir);
   if (target === 'flutter' || target === 'gpui') {
     for (const body of componentBodies(ir)) {
+      for (const fn of body.behaviors)
+        walkStmts(fn.body, (stmt) => {
+          for (const value of stmtExprs(stmt))
+            walkExpr(value, (expr) => {
+              if (expr.kind === 'capOp' && expr.cap === 'anatomy' && expr.op === 'tableValidity')
+                reject(
+                  'host-lowering',
+                  expr.source,
+                  target + ': Table domain validity is not supported.',
+                  [body.id]
+                );
+            });
+        });
       const accessible = capabilityOf(body.capabilities, 'accessible');
       if (accessible?.meta?.relationGroups?.length)
         reject(

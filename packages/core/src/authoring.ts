@@ -1523,6 +1523,8 @@ function createAuthoringOwner(
       ? { family: overlayFamily!, parts: new WeakMap() }
       : undefined;
     const anatomyOrder = createAnatomyOrder({
+      structure: (activeContext?.ports as Record<string, unknown> | undefined)
+        ?.anatomy as Parameters<typeof createAnatomyOrder>[0]['structure'],
       refs,
       bindReply,
       getAnatomy: () => runtime?.anatomy,

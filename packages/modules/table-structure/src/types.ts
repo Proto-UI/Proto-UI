@@ -16,62 +16,18 @@ export type TablePartConfig = Readonly<{
   columnSpan?: number;
 }>;
 
-export type TableStructureDiagnosticCode =
-  | 'multiple-captions'
-  | 'missing-row'
-  | 'empty-row'
-  | 'missing-header-cell'
-  | 'missing-cell'
-  | 'invalid-span'
-  | 'row-span-out-of-range'
-  | 'column-range-out-of-range'
-  | 'missing-row-parent'
-  | 'role-mismatch'
-  | 'missing-header-key'
-  | 'duplicate-header-key'
-  | 'missing-header-kind'
-  | 'missing-cell-headers'
-  | 'empty-header-reference'
-  | 'duplicate-header-reference'
-  | 'missing-header-target'
-  | 'ambiguous-header-target'
-  | 'unprojectable-header-target'
-  | 'non-upstream-header-target';
-
-export type TableStructureDiagnostic = Readonly<{
-  code: TableStructureDiagnosticCode;
-  ref?: A11ySemanticObjectRef;
-  row?: number;
-  headerKey?: string;
-}>;
-
-export type TableStructureCellSnapshot = Readonly<{
-  ref: A11ySemanticObjectRef;
-  kind: 'column-header' | 'row-header' | 'cell';
-  row: number;
-  column: number;
-  rowSpan: number;
-  columnSpan: number;
-  columnHeaders: readonly A11ySemanticObjectRef[];
-  rowHeaders: readonly A11ySemanticObjectRef[];
-  orderedHeaders: readonly A11ySemanticObjectRef[];
-}>;
-
-export type TableStructureRowSnapshot = Readonly<{
-  ref: A11ySemanticObjectRef;
-  index: number;
-  cells: readonly TableStructureCellSnapshot[];
-}>;
-
-export type TableStructureSnapshot = Readonly<{
-  root: A11ySemanticObjectRef;
-  caption: A11ySemanticObjectRef | undefined;
-  rowCount: number;
-  columnCount: number;
-  rows: readonly TableStructureRowSnapshot[];
-  valid: boolean;
-  diagnostics: readonly TableStructureDiagnostic[];
-}>;
+import type {
+  TableStructureDiagnosticCode as DiagnosticCode,
+  TableStructureDiagnostic as Diagnostic,
+  TableStructureCellSnapshot as CellSnapshot,
+  TableStructureRowSnapshot as RowSnapshot,
+  TableStructureSnapshot as StructureSnapshot,
+} from '@proto.ui/core/internal';
+export type TableStructureDiagnosticCode = DiagnosticCode;
+export type TableStructureDiagnostic = Diagnostic<A11ySemanticObjectRef>;
+export type TableStructureCellSnapshot = CellSnapshot<A11ySemanticObjectRef>;
+export type TableStructureRowSnapshot = RowSnapshot<A11ySemanticObjectRef>;
+export type TableStructureSnapshot = StructureSnapshot<A11ySemanticObjectRef>;
 
 export type TableStructureStateHandles = Readonly<{
   a11yRole: OwnedStateHandle<string>;

@@ -152,6 +152,12 @@ export class PartDomain<Roles> {
     const entry = this.#entries.get(lease);
     return !!entry && (entry.node === null || entry.node.isConnected);
   }
+  nearestAncestorOf<K extends keyof Roles>(member: object, role: K): Lease<Roles[K]> | undefined {
+    if (!this.hasLiveLease(member)) return;
+    const ancestor = nearestRoleAncestor.get(member)?.(role);
+    if (!ancestor || !this.hasLiveLease(ancestor)) return;
+    return this.#entries.get(ancestor)?.read as Lease<Roles[K]> | undefined;
+  }
   descendantsOf<K extends keyof Roles>(ancestor: object, role: K): readonly Lease<Roles[K]>[] {
     if (!this.hasLiveLease(ancestor)) return [];
     const descendants: Lease<Roles[K]>[] = [];
@@ -337,6 +343,9 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     const owner = this.#read;
     if (!domain || !owner) return;
     return domain.resolveOwnedTarget(this.#role, owner, member, surface);
+  }
+  nearestAncestorOf<R extends keyof Roles>(member: object, role: R) {
+    return this.#domain?.nearestAncestorOf(member, role);
   }
   descendantsOf<R extends keyof Roles>(ancestor: object, role: R) {
     return this.#domain?.descendantsOf(ancestor, role) ?? [];
