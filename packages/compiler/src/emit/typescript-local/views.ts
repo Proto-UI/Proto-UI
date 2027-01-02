@@ -228,7 +228,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     if (decoration) {
       attributes.push(
         ['aria-hidden', f.createStringLiteral('true')],
-        ['inert', f.createTrue()],
+        ['inert', host.decorationInert?.() ?? f.createTrue()],
         [
           'style',
           f.createObjectLiteralExpression([
