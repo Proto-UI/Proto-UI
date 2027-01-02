@@ -39,7 +39,7 @@ import type { ModuleFactoryArgs } from '@proto.ui/module-base';
 import type { PropsBaseType } from '@proto.ui/types';
 import type { FocusFacade, FocusModule, FocusPort } from './types';
 import type { EventPort } from '@proto.ui/module-event';
-import type { StateFacade, StatePort } from '@proto.ui/module-state';
+import type { StateFacade, StatePort, WithStateMeta } from '@proto.ui/module-state';
 import {
   FOCUS_BLUR_CAP,
   FOCUS_RELEASE_PENDING_CAP,
@@ -187,24 +187,26 @@ class FocusModuleImpl extends ModuleBase {
   private lastHostFocusableTarget: HTMLElement | null = null;
   private lastHostEntryTarget: HTMLElement | null = null;
 
-  private readonly focusedOwned: OwnedStateHandle<boolean>;
-  private readonly focusVisibleOwned: OwnedStateHandle<boolean>;
-  private readonly focusableOwned: OwnedStateHandle<boolean>;
-  private readonly activeOwned: OwnedStateHandle<boolean>;
-  private readonly hasFocusedOwned: OwnedStateHandle<boolean>;
+  private readonly focusedOwned: WithStateMeta<OwnedStateHandle<boolean>>;
+  private readonly focusVisibleOwned: WithStateMeta<OwnedStateHandle<boolean>>;
+  private readonly focusableOwned: WithStateMeta<OwnedStateHandle<boolean>>;
+  private readonly activeOwned: WithStateMeta<OwnedStateHandle<boolean>>;
+  private readonly hasFocusedOwned: WithStateMeta<OwnedStateHandle<boolean>>;
 
-  private readonly focusedState: ObservedStateHandle<boolean, any>;
-  private readonly focusVisibleState: ObservedStateHandle<boolean, any>;
-  private readonly focusableState: ObservedStateHandle<boolean, any>;
-  private readonly activeState: ObservedStateHandle<boolean, any>;
-  private readonly hasFocusedState: ObservedStateHandle<boolean, any>;
+  private readonly focusedState: ReturnType<typeof this.statePort.createObservedHandle<boolean>>;
+  private readonly focusVisibleState: ReturnType<
+    typeof this.statePort.createObservedHandle<boolean>
+  >;
+  private readonly focusableState: ReturnType<typeof this.statePort.createObservedHandle<boolean>>;
+  private readonly activeState: ReturnType<typeof this.statePort.createObservedHandle<boolean>>;
+  private readonly hasFocusedState: ReturnType<typeof this.statePort.createObservedHandle<boolean>>;
   private rovingSelected = false;
   private rovingActive = false;
 
-  private readonly focusableHandle: FocusableHandle<any>;
-  private readonly entryHandle: FocusEntryHandle<any>;
-  private readonly scopeHandle: FocusScopeHandle<any>;
-  private readonly rovingHandle: FocusRovingHandle<any>;
+  private readonly focusableHandle: FocusableHandle;
+  private readonly entryHandle: FocusEntryHandle;
+  private readonly scopeHandle: FocusScopeHandle;
+  private readonly rovingHandle: FocusRovingHandle;
 
   constructor(
     caps: ModuleFactoryArgs['caps'],
@@ -221,22 +223,25 @@ class FocusModuleImpl extends ModuleBase {
     this.focusableOwned = stateFacade.bool('@focus/focusable', false);
     this.activeOwned = stateFacade.bool('@focus/active', false);
     this.hasFocusedOwned = stateFacade.bool('@focus/hasFocused', false);
-    (this.focusedOwned as any).__stateName = 'focused';
-    (this.focusVisibleOwned as any).__stateName = 'focusVisible';
-    (this.focusableOwned as any).__stateName = 'focusable';
-    (this.activeOwned as any).__stateName = 'active';
-    (this.hasFocusedOwned as any).__stateName = 'hasFocused';
+    this.focusedOwned.__stateName = 'focused';
+    this.focusVisibleOwned.__stateName = 'focusVisible';
+    this.focusableOwned.__stateName = 'focusable';
+    this.activeOwned.__stateName = 'active';
+    this.hasFocusedOwned.__stateName = 'hasFocused';
 
-    this.focusedState = statePort.createObservedHandle(this.focusedOwned) as any;
-    this.focusVisibleState = statePort.createObservedHandle(this.focusVisibleOwned) as any;
-    this.focusableState = statePort.createObservedHandle(this.focusableOwned) as any;
-    this.activeState = statePort.createObservedHandle(this.activeOwned) as any;
-    this.hasFocusedState = statePort.createObservedHandle(this.hasFocusedOwned) as any;
+    this.focusedState = statePort.createObservedHandle(this.focusedOwned);
+    this.focusVisibleState = statePort.createObservedHandle(this.focusVisibleOwned);
+    this.focusableState = statePort.createObservedHandle(this.focusableOwned);
+    this.activeState = statePort.createObservedHandle(this.activeOwned);
+    this.hasFocusedState = statePort.createObservedHandle(this.hasFocusedOwned);
 
+    // StatePort stays opaque internally. Live delivery gets its RunHandle from
+    // the runtime; terminal disconnect retains the existing StatePort contract.
+    // Narrow only at the author-facing facade boundary.
     this.focusableHandle = {
-      focused: this.focusedState,
-      focusVisible: this.focusVisibleState,
-      focusable: this.focusableState,
+      focused: this.focusedState as ObservedStateHandle<boolean, PropsBaseType>,
+      focusVisible: this.focusVisibleState as ObservedStateHandle<boolean, PropsBaseType>,
+      focusable: this.focusableState as ObservedStateHandle<boolean, PropsBaseType>,
       focus: (options?: FocusRequestOptions) => this.requestFocus(options),
       focusSelf: (options?: FocusRequestOptions) => this.requestNativeFocus(options),
       blur: () => this.blur(),
@@ -256,8 +261,8 @@ class FocusModuleImpl extends ModuleBase {
     };
 
     this.scopeHandle = {
-      active: this.activeState,
-      hasFocused: this.hasFocusedState,
+      active: this.activeState as ObservedStateHandle<boolean, PropsBaseType>,
+      hasFocused: this.hasFocusedState as ObservedStateHandle<boolean, PropsBaseType>,
       focusFirst: () => this.focusFirst(),
       focusLast: () => this.focusLast(),
       focusNext: () => this.focusNext(),
@@ -275,8 +280,8 @@ class FocusModuleImpl extends ModuleBase {
     };
 
     this.rovingHandle = {
-      active: this.activeState,
-      hasFocused: this.hasFocusedState,
+      active: this.activeState as ObservedStateHandle<boolean, PropsBaseType>,
+      hasFocused: this.hasFocusedState as ObservedStateHandle<boolean, PropsBaseType>,
       focusFirst: (options?: FocusRovingEntryRequestOptions) => this.focusFirst(options),
       focusLast: (options?: FocusRovingEntryRequestOptions) => this.focusLast(options),
       focusNext: () => this.focusNext(),
