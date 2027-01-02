@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { type MaterialCandidate, type MaterialHostProvider, MaterialSurface } from "@proto.ui/compiler/support/material";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
@@ -140,7 +140,7 @@ type LiquidGlassInputRootView = {
 class LiquidGlassInputRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "material", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations", "surfaceClass"]);
+        upgradeProperties(this, ["value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "material", "preferenceSource", "materialProvider", "styleProjection", "instanceAssociations", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -322,6 +322,14 @@ class LiquidGlassInputRoot extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         inputMode: LiquidGlassInputRootInputMode | undefined;
         enterKeyHint: LiquidGlassInputRootEnterKeyHint | undefined;
@@ -344,6 +352,7 @@ class LiquidGlassInputRoot extends HTMLElement {
         styleProjection: ((projection: LiquidGlassInputRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "inputMode")) {
             this.#has_inputMode = true;
@@ -512,6 +521,12 @@ class LiquidGlassInputRoot extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -859,6 +874,7 @@ class LiquidGlassInputRoot extends HTMLElement {
         }, () => observeCallback(retireComposition(dispatchViewCleanup)));
         let $created = false;
         const _root = this.ownerDocument.createElement("input");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         let $styleKeys: string[] = [];
         _root.setAttribute("role", "textbox");
         let $stale = false;
@@ -874,6 +890,7 @@ class LiquidGlassInputRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $renderInputs = $owner.read();
             this.#sync?.();
             const $rendered: readonly [
@@ -886,6 +903,7 @@ class LiquidGlassInputRoot extends HTMLElement {
             _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            $surfaceStyles.write(this.#in_surfaceStyle);
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassInputRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 disabled: disabled,
@@ -926,6 +944,7 @@ class LiquidGlassInputRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             handle: Object.freeze({

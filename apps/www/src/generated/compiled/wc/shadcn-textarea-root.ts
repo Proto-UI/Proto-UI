@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ContextSlot, bindViewEpoch, createElementContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
@@ -158,7 +158,7 @@ type ShadcnTextareaRootView = {
 class ShadcnTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "styleProfile", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
+        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "styleProfile", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -348,6 +348,14 @@ class ShadcnTextareaRoot extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         rows: number | undefined;
         wrap: ShadcnTextareaRootWrap | undefined;
@@ -369,6 +377,7 @@ class ShadcnTextareaRoot extends HTMLElement {
         styleProjection: ((projection: ShadcnTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "rows"))
             this.rows = $nextProps["rows"] as number | undefined;
@@ -522,6 +531,12 @@ class ShadcnTextareaRoot extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -861,6 +876,7 @@ class ShadcnTextareaRoot extends HTMLElement {
         }, () => observeCallback(retireComposition(dispatchViewCleanup)));
         let $created = false;
         const _root = this.ownerDocument.createElement("textarea");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         _root.setAttribute("role", "textbox");
         let $stale = false;
         const $invalidate = () => {
@@ -875,6 +891,7 @@ class ShadcnTextareaRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             const $t: number[] = [];
@@ -983,6 +1000,7 @@ class ShadcnTextareaRoot extends HTMLElement {
             _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 disabled: disabled,
@@ -1017,6 +1035,7 @@ class ShadcnTextareaRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,

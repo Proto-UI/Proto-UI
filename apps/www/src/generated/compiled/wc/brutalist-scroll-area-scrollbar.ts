@@ -3,7 +3,7 @@
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
-import { ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { prevProp, readCallback, readFallbackEnum, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_scroll_areaParts {
     readonly root: {};
@@ -40,7 +40,7 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["orientation", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["orientation", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #in_orientation: BrutalistScrollAreaScrollbarOrientation | undefined;
@@ -67,10 +67,19 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         orientation: BrutalistScrollAreaScrollbarOrientation | undefined;
         styleProjection: ((projection: BrutalistScrollAreaScrollbarProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "orientation"))
             this.orientation = $nextProps["orientation"] as BrutalistScrollAreaScrollbarOrientation | undefined;
@@ -90,6 +99,12 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -135,6 +150,7 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
         });
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("div");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
         const slotEnd = _root.appendChild(this.ownerDocument.createTextNode(""));
         const node = this.ownerDocument.createElement("span");
@@ -154,10 +170,12 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             const $renderInputs = $owner.read();
             _root.setAttribute("data-pui-style", String(["flex select-none touch-none bg-lavender p-0.5", $renderInputs.orientation === "vertical" ? "absolute right-0 top-0 h-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] w-4 border-l-2 border-foreground" : $renderInputs.orientation === "horizontal" ? "absolute bottom-0 left-0 h-4 w-[calc(100%_-_var(--proto-ui-scroll-track-end-inset,0px))] border-t-2 border-foreground" : ""].filter(Boolean).join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistScrollAreaScrollbar.styleProjection")?.(Object.freeze({
                 orientation: orientation
             })));
@@ -191,6 +209,7 @@ class BrutalistScrollAreaScrollbar extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             handle: Object.freeze({

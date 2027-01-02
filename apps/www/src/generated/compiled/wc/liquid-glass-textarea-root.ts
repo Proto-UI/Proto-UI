@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -136,7 +136,7 @@ type LiquidGlassTextareaRootView = {
 class LiquidGlassTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
+        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -317,6 +317,14 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         rows: number | undefined;
         wrap: LiquidGlassTextareaRootWrap | undefined;
@@ -337,6 +345,7 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         styleProjection: ((projection: LiquidGlassTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "rows"))
             this.rows = $nextProps["rows"] as number | undefined;
@@ -483,6 +492,12 @@ class LiquidGlassTextareaRoot extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -799,6 +814,7 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         }, () => observeCallback(retireComposition(dispatchViewCleanup)));
         let $created = false;
         const _root = this.ownerDocument.createElement("textarea");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         _root.setAttribute("role", "textbox");
         let $stale = false;
         const $invalidate = () => {
@@ -813,11 +829,13 @@ class LiquidGlassTextareaRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $renderInputs = $owner.read();
             this.#sync?.();
             _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["block", "min-h-24", "w-full", "min-w-0", "resize-y", "rounded-[24px]", "border", "border-transparent", "bg-field", "px-[14px]", "py-3", "text-[1.0625rem]", "leading-[1.375rem]", "text-foreground", "placeholder:text-placeholder", "outline-none", ...(preference_contrast === "more" ? ["border", "border-muted-foreground"] : []), ...(focusVisible ? ["outline-none", "forced-colors-focus-outline", "ring-2", "ring-ring"] : []), ...(disabled ? ["bg-field-disabled", "cursor-not-allowed"] : [])]).tokens.join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 disabled: disabled,
@@ -852,6 +870,7 @@ class LiquidGlassTextareaRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             handle: Object.freeze({

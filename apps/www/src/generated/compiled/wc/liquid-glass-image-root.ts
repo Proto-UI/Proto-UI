@@ -2,7 +2,7 @@
 // Source: packages/prototypes/liquid-glass/src/image/root.proto.ts
 // Run: corepack pnpm@10.32.1 --filter apps-www generate:compiled
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createImageView } from "@proto.ui/compiler/support/native-controls";
 import { prevProp, readCallback, readFallbackEnum, readFallbackText, readText, retainInputs } from "@proto.ui/compiler/support/values";
 type LiquidGlassImageRootRadius = ("none" | "sm" | "md" | "lg" | "xl" | "2xl" | "full");
@@ -62,7 +62,7 @@ type LiquidGlassImageRootView = {
 class LiquidGlassImageRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["radius", "source", "a11yMode", "alternativeText", "fit", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["radius", "source", "a11yMode", "alternativeText", "fit", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -126,6 +126,14 @@ class LiquidGlassImageRoot extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         radius: LiquidGlassImageRootRadius | undefined;
         source: string | undefined;
@@ -134,6 +142,7 @@ class LiquidGlassImageRoot extends HTMLElement {
         fit: LiquidGlassImageRootFit | undefined;
         styleProjection: ((projection: LiquidGlassImageRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "radius"))
             this.radius = $nextProps["radius"] as LiquidGlassImageRootRadius | undefined;
@@ -180,6 +189,12 @@ class LiquidGlassImageRoot extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -241,6 +256,7 @@ class LiquidGlassImageRoot extends HTMLElement {
             });
         });
         const _root = this.ownerDocument.createElement("img");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         let $styleKeys: string[] = [];
         let $stale = false;
         const $invalidate = () => {
@@ -255,12 +271,14 @@ class LiquidGlassImageRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $renderInputs = $owner.read();
             this.#sync?.();
             _root.setAttribute("data-pui-style", String(["block max-w-full h-auto", $tw.get($renderInputs.radius) ?? ""].filter(Boolean).join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            $surfaceStyles.write(this.#in_surfaceStyle);
             const $style = readCallback(this.#in_styleProjection, "LiquidGlassImageRoot.styleProjection")?.(Object.freeze({
                 source: source($renderInputs.source, $renderInputs.a11yMode, $renderInputs.alternativeText),
                 loadingStatus: loadingStatus,
@@ -276,6 +294,7 @@ class LiquidGlassImageRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                $surfaceStyles.clear();
             },
             handle: Object.freeze({
                 get source(): string {

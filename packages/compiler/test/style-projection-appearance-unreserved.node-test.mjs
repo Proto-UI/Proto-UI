@@ -340,3 +340,17 @@ test('styleProjection prop is reserved only when projections are present across 
     typecheckNativeModule(code, target);
   }
 });
+
+test('surfaceStyle remains an authored prop except in the explicit native attribute-mode carrier', () => {
+  const ir = produce(
+    STYLE_PROJECTION_PROP_WITHOUT_PROJECTIONS_SOURCE.replaceAll('styleProjection', 'surfaceStyle'),
+    'AuthoredSurfaceStyle'
+  );
+  assert.doesNotThrow(() => emitWebComponents(ir));
+  assert.throws(
+    () => emitWebComponents(ir, { styleTokens: 'attribute' }),
+    (error) => error instanceof ComponentIRDiagnostic && /surfaceStyle/.test(error.message)
+  );
+  for (const emit of [emitReact, emitVue2, emitVue3])
+    assert.doesNotThrow(() => emit(ir, { styleTokens: 'attribute' }));
+});

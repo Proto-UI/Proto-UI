@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type Lease, PartParticipant, type PartScope, createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { PreferenceObserver, type WebPreferenceSource } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
@@ -101,7 +101,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["disabled", "puiTriggerParent", "preferenceSource", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["disabled", "puiTriggerParent", "preferenceSource", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -143,12 +143,21 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         disabled: boolean | undefined;
         puiTriggerParent: TriggerRoute | undefined;
         preferenceSource: WebPreferenceSource | undefined;
         styleProjection: ((projection: LiquidGlassCollapsibleTriggerProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "disabled"))
             this.disabled = $nextProps["disabled"] as boolean | undefined;
@@ -179,6 +188,12 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -538,6 +553,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         let $created = false;
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("div");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         _root.setAttribute("role", "button");
         _root.setAttribute("data-pui-a11y-actions", "activate");
         const slotStart = _root.appendChild(this.ownerDocument.createTextNode(""));
@@ -561,6 +577,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $owner.read();
             const $t: number[] = [];
             $t.push(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18);
@@ -579,6 +596,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             _root.setAttribute("data-pui-style", String([...$merged.values()].join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "LiquidGlassCollapsibleTrigger.styleProjection")?.(Object.freeze({
                 expanded: expanded,
                 disabled: disabled,
@@ -639,6 +657,7 @@ class LiquidGlassCollapsibleTrigger extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,

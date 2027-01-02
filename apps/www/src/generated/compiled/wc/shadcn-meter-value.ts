@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { type ContextOption, absentContext, missingProvider, someContext } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ContextSlot, ElementProvider, bindViewEpoch, createElementContext, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { checkConstrainedNumber, readCallback, readEnum } from "@proto.ui/compiler/support/values";
 interface Base_meterParts {
     readonly root: {};
@@ -76,7 +76,7 @@ class ShadcnMeterValue extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["styleProfile", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["styleProfile", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #in_styleProfile: ShadcnMeterValueStyleProfile | undefined;
@@ -104,10 +104,19 @@ class ShadcnMeterValue extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         styleProfile: ShadcnMeterValueStyleProfile | undefined;
         styleProjection: ((projection: ShadcnMeterValueProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "styleProfile"))
             this.styleProfile = $nextProps["styleProfile"] as ShadcnMeterValueStyleProfile | undefined;
@@ -126,6 +135,12 @@ class ShadcnMeterValue extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -213,6 +228,7 @@ class ShadcnMeterValue extends HTMLElement {
         });
         let $created = false;
         const _root = this.ownerDocument.createElement("div");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         const text = _root.appendChild(this.ownerDocument.createTextNode(""));
         let $stale = false;
         const $invalidate = () => {
@@ -227,11 +243,13 @@ class ShadcnMeterValue extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             const $renderInputs = $owner.read();
             const $s = shadcnStyleSelection($renderInputs.styleProfile, $ctx());
             _root.setAttribute("data-pui-style", String(["ms-auto tabular-nums text-muted-foreground", $s === "lyra" || $s === "mira" || $s === "sera" ? "text-xs" : "", $s === "mira" ? "leading-relaxed" : $s !== "lyra" && $s !== "sera" ? "text-sm" : ""].filter(Boolean).join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "ShadcnMeterValue.styleProjection")?.(Object.freeze({
                 value: value,
                 percentage: percentage,
@@ -273,6 +291,7 @@ class ShadcnMeterValue extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             captureObserved: $captureObserved,
