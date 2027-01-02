@@ -8,6 +8,7 @@ import { createProtoProgram } from '../src/frontend.ts';
 import { planMultiPartSharing } from '../src/multi-part.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { emitWebComponents } from '../src/targets/web-components.ts';
+import { renderProtoStyleSheets } from '../../cli/src/services/proto-style-css.ts';
 import { createResizableHandleDemo } from '../../../apps/www/src/content/docs/zh-cn/resizable-demo.shared.ts';
 
 const require = createRequire(import.meta.url);
@@ -124,7 +125,10 @@ test('authored Glass resize demo preserves adjacent sizes and its three handle t
             : (n.tag ?? 'div')
         );
         Object.assign(el, n.props);
-        if (n.className) el.className = n.className;
+        if (n.className) {
+          el.className = n.className;
+          if (n.kind !== 'proto') el.setAttribute('data-pui-style', n.className);
+        }
         for (const child of n.children ?? []) el.append(render(child));
         return el;
       }
@@ -166,6 +170,67 @@ test('authored Glass resize demo preserves adjacent sizes and its three handle t
       .locator('[role=separator][aria-valuenow="25"]')
       .waitFor({ state: 'attached', timeout: 3000 });
     assert.deepEqual(await values(), [25, 50, 50]);
+    // The surrounding document may size a flex row from its content instead of
+    // specifying a height. The divider must still span the panels and take a
+    // real pointer drag; an absolute decorative bar alone is not a hit surface.
+    const sceneTokens = () =>
+      page
+        .locator('[data-pui-style]')
+        .evaluateAll((nodes) => [
+          ...new Set(
+            nodes.flatMap((n) => n.getAttribute('data-pui-style').split(/\s+/)).filter(Boolean)
+          ),
+        ]);
+    const tokens = await sceneTokens();
+    await page.addStyleTag({ content: renderProtoStyleSheets(tokens).documentCss });
+    const { x, y, width, height } = await first.boundingBox();
+    assert.equal(width, 1);
+    assert.ok(height > 16, 'the real divider spans its content-sized panel');
+    await page.mouse.move(x + width / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + width / 2 + 24, y + height / 2, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      () => Number(document.querySelector('[role=separator]').getAttribute('aria-valuenow')) > 25
+    );
+    const [left, right, independent] = await values();
+    assert.ok(left > 25 && right < 50);
+    assert.ok(Math.abs(left + right - 75) < 1e-8);
+    assert.equal(independent, 50);
+
+    // Rotate only the second group, then drag its (horizontal) separator.
+    await page
+      .locator('glass-root')
+      .nth(1)
+      .evaluate((el) => {
+        el.style.height = '160px';
+        el.orientation = 'vertical';
+      });
+    const horizontal = page.locator('[role=separator][aria-orientation=horizontal]');
+    await horizontal.waitFor({ state: 'attached', timeout: 3000 });
+    // Build the same two-orientation utility set from the actual states.
+    await page.addStyleTag({
+      content: renderProtoStyleSheets([...new Set([...tokens, ...(await sceneTokens())])])
+        .documentCss,
+    });
+    const box = await horizontal.boundingBox();
+    assert.equal(box.height, 1);
+    assert.ok(box.width > 16);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 16, { steps: 5 });
+    await page.mouse.up();
+    await page.waitForFunction(
+      () =>
+        Number(
+          document
+            .querySelector('[role=separator][aria-orientation=horizontal]')
+            .getAttribute('aria-valuenow')
+        ) > 50
+    );
+    const [stillLeft, stillRight, lower] = await values();
+    assert.deepEqual([stillLeft, stillRight], [left, right]);
+    assert.ok(lower > 50);
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);
   } finally {

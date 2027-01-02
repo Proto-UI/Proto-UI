@@ -1855,6 +1855,9 @@
     "min-h-[80px]": {
       "min-height": "80px"
     },
+    "min-h-full": {
+      "min-height": "100%"
+    },
     "min-w-0": {
       "min-width": "0px"
     },
@@ -1911,6 +1914,9 @@
     },
     "min-w-[var(--proto-ui-anchor-width)]": {
       "min-width": "var(--proto-ui-anchor-width)"
+    },
+    "min-w-full": {
+      "min-width": "100%"
     },
     "ml-[-1px]": {
       "margin-left": "-1px"
@@ -4875,6 +4881,7 @@
     "min-h-[52px]",
     "min-h-[60px]",
     "min-h-[80px]",
+    "min-h-full",
     "min-w-0",
     "min-w-10",
     "min-w-11",
@@ -4894,6 +4901,7 @@
     "min-w-[calc(var(--proto-ui-anchor-width)+1.75rem)]",
     "min-w-[max(var(--proto-ui-anchor-width),84px)]",
     "min-w-[var(--proto-ui-anchor-width)]",
+    "min-w-full",
     "ml-[-1px]",
     "ml-auto",
     "mr-2",
