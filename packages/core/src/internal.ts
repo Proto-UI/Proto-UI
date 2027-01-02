@@ -1,4 +1,5 @@
 export type * from './authoring-layer';
+export { readAdapterWindowLeaf, type AdapterWindowLeaf } from './adapter-window-leaf';
 export type { AuthoringScroll } from './authoring-types';
 export { bindUnboundAuthoring } from './internal/authoring-host.ts';
 export {
