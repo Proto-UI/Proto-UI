@@ -121,15 +121,10 @@ The former GPUI lowercase-only folding is replaced by the full rule; the former 
 
 ## R5: native capability evidence is not a successful rejection
 
-`R5-target-support-debt` ratchets the actual compiler source/test debt for inline target rosters and missing-support message assertions. Derive target cohorts from `PROTO_TARGETS` (the `WEB_TARGETS` and `NATIVE_TARGETS` exports share that roster) and use the selected `TargetCapabilities` realization where a specific capability determines admission.
-
-Do not increase the checked-in baseline. The check is intentionally a bounded AST shape check, not a capability coverage matrix.
-
-A valid portable feature needs positive execution on every supported target.
-
-If a target remains unimplemented, report that target as incomplete (an explicit skipped, tracked feature case), never as a passed throw assertion. Test a rejection contract separately with the existing structured diagnostic fields `code`, `category`, `capabilityKey` and an actual `trackingRef` for known gaps. A target being deliberately rejected is not evidence of implementation.
-
-Reuse the browser test fixture's `withChromium` for Web execution; it does not stand in for a native SDK.
+- **Roster:** Derive target cohorts from `PROTO_TARGETS` (`WEB_TARGETS` and `NATIVE_TARGETS`) and select capability admission through `TargetCapabilities`. `R5-target-support-debt` ratchets inline target rosters and missing-support message assertions. The measured baseline is source-shape debt, not a coverage matrix; never increase it.
+- **Feature cases:** Execute valid portable behavior on supported targets. A target not yet implemented is incomplete, with an explicit tracked skip, not a passed throw assertion.
+- **Diagnostic cases:** Verify rejection separately through structured `code`, `category`, `capabilityKey`, and the actual `trackingRef` for a known gap. Rejection is not implementation evidence.
+- **Browser cases:** Use the shared browser fixture's `withChromium` or `withPage`, without treating Web execution as a native SDK test.
 
 ## Edge catalogue
 
