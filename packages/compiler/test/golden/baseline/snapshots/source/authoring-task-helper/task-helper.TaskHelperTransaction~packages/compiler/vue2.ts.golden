@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
-import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type copyView = {
     "st_message:1": string;
@@ -52,7 +52,7 @@ const TaskHelperTransaction = Vue.extend({
             const staged = $view["st_message:1"];
             $view["st_message:1"] = "published";
             $view["st_observed:3"] = staged;
-            stateCell.value = Object.freeze({ "st_message:1": $view["st_message:1"], "st_observed:3": $view["st_observed:3"] });
+            stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_message:1": $view["st_message:1"], "st_observed:3": $view["st_observed:3"] }));
             return $task.complete(undefined);
         }
         const $copyTasks = new OwnedTaskGroup<copyView, void>("latest", $enter => dispatchAction($owner, () => $enter($body => {

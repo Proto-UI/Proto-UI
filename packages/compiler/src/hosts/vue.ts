@@ -57,7 +57,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       contextProvide: (key, rendered, read) => bindContextProvide(state, key, rendered, read),
       contextInputs: () => bindContextInputs(state),
       styleProjection: (type, origin) => bindStyleProjection(state, type, origin),
-      storage: (name, type, writable) => bindStorage(state, name, type, writable),
+      storage: (name, type, writable, hint) => bindStorage(state, name, type, writable, hint),
       slot: () => slotExpr(state),
       flattenSlots: true,
       windowRenderItem: () => bindWindowRenderItem(state),
