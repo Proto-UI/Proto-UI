@@ -815,3 +815,213 @@ void main() {
   );
   if (!run) return;
 });
+
+test('the six official Brutalist NumberField parts edit, step and scrub in Flutter', (t) => {
+  const probe = path.resolve(import.meta.dirname, '../../..', FIELD_PROBE);
+  const parts = ['Root', 'Label', 'Input', 'Control', 'Increment', 'Decrement'];
+  const warnings = [];
+  const files = compile(
+    [
+      ['FieldProbe', probe],
+      ...parts.map((part) => [
+        `BrutalistNumber${part}`,
+        official(`brutalist/number-field/${part.toLowerCase()}`),
+      ]),
+    ],
+    { sources: { [probe]: fieldProbe }, onWarning: (warning) => warnings.push(warning) }
+  );
+  // Host limitations remain visible. This consumer is about editor, stepper,
+  // and pointer behavior; it is not a claim of complete native accessibility.
+  // Faithful numeric-editor accessibility is tracked separately in #3902.
+  for (const warning of warnings)
+    t.diagnostic(`${warning.code} (${warning.category}): ${warning.message}`);
+  t.diagnostic('Compiled six official Brutalist parts with their shared declarations.');
+  project(
+    t,
+    'brutalist_number_field',
+    files,
+    `
+void main() {
+  Widget app(Widget child) => MaterialApp(
+    home: Material(
+      child: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(width: 320, child: child),
+      ),
+    ),
+  );
+
+  testWidgets('the standalone editor and both steppers share one value', (tester) async {
+    final mode = ValueNotifier(0);
+    final changes = <double?>[];
+    final commits = <double?>[];
+    addTearDown(mode.dispose);
+    await tester.pumpWidget(app(
+      ValueListenableBuilder<int>(
+        valueListenable: mode,
+        builder: (_, flags, __) => BrutalistNumberRoot(
+          defaultValue: 12,
+          min: 0,
+          max: 20,
+          disabled: flags == 2,
+          readOnly: flags == 1,
+          onValueChange: (detail) => changes.add(detail.value),
+          onValueCommit: (detail) => commits.add(detail.value),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              BrutalistNumberLabel(child: Text('Quantity')),
+              Row(
+                children: [
+                  BrutalistNumberDecrement(child: Text('Less')),
+                  SizedBox(width: 120, child: BrutalistNumberInput()),
+                  BrutalistNumberIncrement(child: Text('More')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final editor = find.byType(EditableText);
+    expect(editor, findsOneWidget);
+    final original = tester.widget<EditableText>(editor);
+    final root = tester.state<BrutalistNumberRootState>(find.byType(BrutalistNumberRoot));
+    expect(original.controller.text, '12');
+    expect(changes, isEmpty);
+    expect(commits, isEmpty);
+
+    original.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.enterText(editor, '7');
+    await tester.pumpAndSettle();
+    expect(root.handle.value, 7);
+    expect(changes, [7]);
+    expect(commits, isEmpty);
+    original.focusNode.unfocus();
+    await tester.pumpAndSettle();
+    expect(commits, [7]);
+    changes.clear();
+    commits.clear();
+
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Less'));
+    await tester.pumpAndSettle();
+    expect(root.handle.value, 7);
+    expect(original.controller.text, '7');
+    expect(changes, [8, 7]);
+    expect(commits, [8, 7]);
+    changes.clear();
+    commits.clear();
+
+    original.focusNode.requestFocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
+    await tester.pumpAndSettle();
+    expect(root.handle.value, 8);
+    expect(changes, [8]);
+    expect(commits, [8]);
+    original.focusNode.unfocus();
+    await tester.pumpAndSettle();
+    changes.clear();
+    commits.clear();
+
+    for (final flags in [1, 2]) {
+      mode.value = flags;
+      await tester.pumpAndSettle();
+      expect(editor, findsOneWidget);
+      expect(tester.widget<EditableText>(editor).controller, same(original.controller));
+      await tester.tap(find.text('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Less'));
+      await tester.pumpAndSettle();
+      expect(root.handle.value, 8);
+      expect(original.controller.text, '8');
+      expect(changes, isEmpty);
+      expect(commits, isEmpty);
+    }
+    mode.value = 0;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('More'));
+    await tester.pumpAndSettle();
+    expect(root.handle.value, 9);
+    expect(original.controller.text, '9');
+    expect(changes, [9]);
+    expect(commits, [9]);
+  });
+
+  testWidgets('the Field control and visible label scrub the same value, with cancel', (tester) async {
+    final changes = <double?>[];
+    final commits = <double?>[];
+    await tester.pumpWidget(app(
+      FieldProbe(
+        child: BrutalistNumberRoot(
+          defaultValue: 10,
+          min: 0,
+          max: 100,
+          scrub: true,
+          scrubSteps: 10,
+          onValueChange: (detail) => changes.add(detail.value),
+          onValueCommit: (detail) => commits.add(detail.value),
+          child: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: 100,
+                height: 32,
+                child: BrutalistNumberLabel(child: Text('Quantity')),
+              ),
+              SizedBox(width: 120, child: BrutalistNumberControl()),
+            ],
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final root = tester.state<BrutalistNumberRootState>(find.byType(BrutalistNumberRoot));
+    final editor = find.byType(EditableText);
+    expect(editor, findsOneWidget);
+    final field = tester.widget<EditableText>(editor);
+    final label = find.byType(BrutalistNumberLabel);
+    final width = tester.getSize(label).width;
+    final start = tester.getCenter(label);
+    expect(width, greaterThan(0));
+    expect(field.controller.text, '10');
+    expect(changes, isEmpty);
+    expect(commits, isEmpty);
+
+    final gesture = await tester.startGesture(start);
+    await tester.pump();
+    expect(root.handle.dragging, isTrue);
+    await gesture.moveBy(Offset(width / 2, 0));
+    await tester.pumpAndSettle();
+    expect(root.handle.value, 15);
+    expect(field.controller.text, '15');
+    expect(commits, isEmpty);
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(root.handle.dragging, isFalse);
+    expect(commits, [15]);
+    expect(tester.widget<EditableText>(editor).controller, same(field.controller));
+
+    commits.clear();
+    final cancelled = await tester.startGesture(start);
+    await tester.pump();
+    await cancelled.moveBy(Offset(width / 2, 0));
+    await tester.pumpAndSettle();
+    expect(root.handle.value, 20);
+    await cancelled.cancel();
+    await tester.pumpAndSettle();
+    expect(root.handle.dragging, isFalse);
+    expect(root.handle.value, 15);
+    expect(field.controller.text, '15');
+    expect(commits, isEmpty);
+  });
+}
+`,
+    {},
+    ["import 'package:flutter/material.dart' show Material, MaterialApp;"]
+  );
+});
