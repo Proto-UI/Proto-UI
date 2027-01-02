@@ -7,13 +7,17 @@ import {
   tw,
 } from '@proto.ui/core/authoring';
 import type { Prototype } from '@proto.ui/core';
-import { setupMenuContent } from '../menu-primitives/menu-content';
+import { setupMenuContent, type MenuPanelDefaults } from '../menu-primitives/menu-content';
 import { dropdownMenu } from './command';
 import type { DropdownContentProps, DropdownContentExposes } from './types';
 
-/** A skin chooses the timing of the panel's existing presence, without another transition. */
-export function setupDropdownContent(def: Definition, timing: OverlayTiming) {
-  return setupMenuContent(def, dropdownMenu, timing);
+/** A skin chooses defaults for the same panel's presence and positioning. */
+export function setupDropdownContent(
+  def: Definition,
+  timing: OverlayTiming,
+  defaults?: MenuPanelDefaults
+) {
+  return setupMenuContent(def, dropdownMenu, timing, defaults);
 }
 
 export const asDropdownContent: AsHook<ReturnType<typeof setupMenuContent>> = defineAsHook({

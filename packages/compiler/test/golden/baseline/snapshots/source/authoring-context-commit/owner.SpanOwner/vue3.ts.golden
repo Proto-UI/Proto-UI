@@ -1,6 +1,6 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
-import { readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readCallback, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onBeforeUnmount, provide, shallowRef } from "vue";
 const SPAN: InjectionKey<() => string> = Symbol("span");
 export { SPAN as SPAN };
@@ -28,7 +28,7 @@ const SpanOwner = defineComponent({
                 let to_2: string = stateCell.value["st_to:3"];
                 from_2 = next;
                 to_2 = next;
-                stateCell.value = Object.freeze({ "st_from:1": from_2, "st_to:3": to_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_from:1": from_2, "st_to:3": to_2 }));
                 return;
             });
         }
