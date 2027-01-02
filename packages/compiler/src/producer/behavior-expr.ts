@@ -613,6 +613,11 @@ function lowerCallExpr(
   if (member) {
     const recv = unwrap(member.expression),
       method = member.name.text;
+    if (
+      method === 'request' &&
+      host.lookupHandle(comp, expr.expression, bound)?.kind === 'scroll-request'
+    )
+      fail('producer/scroll-request', expr, 'A compiled reveal must discard the request outcome.');
     if (method === 'read' && isActionContext(env, recv)) {
       checkArguments(expr, 1);
       const { kind, binding } = contextLocation(env, expr.arguments[0]!);
@@ -837,7 +842,10 @@ function lowerCallExpr(
       }
     }
   }
-  if (host.lookupHandle(comp, expr.expression, bound)?.kind === 'sub-cancel') env.cancel(expr);
+  const callHandle = host.lookupHandle(comp, expr.expression, bound);
+  if (callHandle?.kind === 'sub-cancel') env.cancel(expr);
+  if (callHandle?.kind === 'scroll-request')
+    fail('producer/scroll-request', expr, 'A compiled reveal must discard the request outcome.');
   const fn = host.calleeOf(expr),
     rt = expected ?? host.exprType(expr);
   const helper = fn && env.lowerHelperCall(expr, fn, rt, 'pure');
