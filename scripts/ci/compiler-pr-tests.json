@@ -164,6 +164,11 @@
       "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
     },
     {
+      "file": "packages/compiler/test/brutalist-number-field-package.node-test.mjs",
+      "required": true,
+      "reason": "Packed Brutalist NumberField must resolve all six source and declaration entries and produce checked IR without changing the runtime barrel."
+    },
+    {
       "file": "packages/compiler/test/brutalist-select-package.node-test.mjs",
       "required": true,
       "reason": "The packed Brutalist Select must resolve its native family and explicit Web retained entry."
