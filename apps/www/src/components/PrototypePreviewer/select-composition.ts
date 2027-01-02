@@ -4,17 +4,27 @@ import type { DemoChild, DemoNode } from './demo-types';
 // Shadcn's legacy Select retains its own Surface and is not the five-piece Web group.
 const lean = ['root', 'trigger', 'value', 'content', 'item'] as const;
 const full = [...lean, 'surface', 'viewport', 'group', 'label', 'separator', 'item-text'];
+const shadcnWebOwner = 'shadcn-select-web-';
+const shadcnValueId = 'shadcn-select-value';
 const groups: Readonly<Record<string, readonly string[]>> = {
   'brutalist-select-': lean,
   'duostrap-select-': full,
   'liquid-glass-select-': full,
-  'shadcn-select-web-': lean,
+  [shadcnWebOwner]: lean,
 };
 
 type SelectPart = { owner: string; role: string };
 type ProtoNode = Extract<DemoNode, { kind: 'proto' }>;
 
+// The Web shape reuses the existing Value producer and Adapter loader. A
+// canonical Value is only compiled under its explicit Web root; the legacy
+// root remains Adapter, and framework ID-wide bindings cannot mix the two.
+function memberId(owner: string, role: string): string {
+  return owner === shadcnWebOwner && role === 'value' ? shadcnValueId : owner + role;
+}
+
 export function selectPart(id: string): SelectPart | undefined {
+  if (id === shadcnValueId) return { owner: shadcnWebOwner, role: 'value' };
   const match =
     /^((?:base|brutalist|duostrap|liquid-glass|shadcn)-select-(?:web-)?)([a-z][a-z-]*)$/.exec(id);
   return match ? { owner: match[1]!, role: match[2]! } : undefined;
@@ -33,7 +43,7 @@ export function completeSelectGroup(root: ProtoNode, available: (id: string) => 
   if (!part || part.role !== 'root') return false;
   const owner = part.owner;
   const members = groups[owner];
-  if (!members?.every((role) => available(owner + role))) return false;
+  if (!members?.every((role) => available(memberId(owner, role)))) return false;
   const framed = members.includes('surface');
   const counts = new Map<string, number>();
   const count = (role: string) => counts.get(role) ?? 0;
@@ -75,7 +85,12 @@ export function completeSelectGroup(root: ProtoNode, available: (id: string) => 
     // A nested root at the root's own slot starts a separate group. Its parts
     // cannot supply any missing role here, nor nest a command under a trigger/item.
     if (other.role === 'root') return parent === 'root';
-    if (other.owner !== owner || !members.includes(other.role) || !parentFor(other.role, parent))
+    if (
+      other.owner !== owner ||
+      !members.includes(other.role) ||
+      child.prototypeId !== memberId(owner, other.role) ||
+      !parentFor(other.role, parent)
+    )
       return false;
     counts.set(other.role, count(other.role) + 1);
     const beforeText = count('item-text');

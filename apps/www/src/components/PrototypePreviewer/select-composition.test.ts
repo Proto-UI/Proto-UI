@@ -8,6 +8,11 @@ import { completeSelectGroup, selectAdapterIds, selectPart } from './select-comp
 import type { DemoChild, DemoNode } from './demo-types';
 import { planPreviewWc } from './wc-registry';
 import { planCompiledHosts } from './renderers/compiled-framework';
+import {
+  COMPILED_WC_ENTRIES,
+  IR_ONLY_PROTOTYPE_ENTRIES,
+  VIRTUAL_PREVIEW_ENTRIES,
+} from '../../../scripts/compiled-components-manifest.mjs';
 
 type Proto = Extract<DemoNode, { kind: 'proto' }>;
 const proto = (prototypeId: string, children: DemoChild[] = []): Proto => ({
@@ -47,7 +52,7 @@ const duo = findRoot(duoDemo.root)!;
 const brutal = findRoot(brutalDemo.root)!;
 // The explicit Web-only Shadcn variant has a different owner from the existing legacy full Surface demo.
 const shadcnWeb = proto('shadcn-select-web-root', [
-  proto('shadcn-select-web-trigger', [proto('shadcn-select-web-value')]),
+  proto('shadcn-select-web-trigger', [proto('shadcn-select-value')]),
   proto('shadcn-select-web-content', [proto('shadcn-select-web-item', ['Theme'])]),
 ]);
 const known = new Set([glass, duo, brutal, shadcnWeb].flatMap(ids));
@@ -68,6 +73,34 @@ describe('Select admission, nearest author owner and real composition', () => {
       false
     );
     expect(completeSelectGroup(findRoot(shadcnLegacyDemo.root)!, () => true)).toBe(false);
+  });
+
+  it('reuses one canonical Shadcn Value binding only under the explicit Web owner', () => {
+    const binding = [
+      ...COMPILED_WC_ENTRIES,
+      ...IR_ONLY_PROTOTYPE_ENTRIES,
+      ...VIRTUAL_PREVIEW_ENTRIES,
+    ].filter(
+      (entry) =>
+        entry.source === 'packages/prototypes/shadcn/src/select/value.proto.ts' &&
+        entry.exportName === 'default'
+    );
+    expect(binding.map((entry) => entry.id)).toEqual(['shadcn-select-value']);
+    expect(completeSelectGroup(shadcnWeb, available)).toBe(true);
+    expect(blocked(shadcnWeb).size).toBe(0);
+    expect(completeSelectGroup(shadcnWeb, (id) => id !== 'shadcn-select-value')).toBe(false);
+    const duplicate = proto(shadcnWeb.prototypeId, [
+      proto('shadcn-select-web-trigger', [proto('shadcn-select-web-value')]),
+      shadcnWeb.children![1]!,
+    ]);
+    expect(completeSelectGroup(duplicate, () => true)).toBe(false);
+    expectAllAdapter(duplicate);
+    expectAllAdapter(proto('shadcn-select-value'));
+    expect(selectionIds(shadcnLegacyDemo.root)).toContain('shadcn-select-value');
+    expectAllAdapter(shadcnLegacyDemo.root);
+    // A framework render binds factories by ID. Sharing the Value with a
+    // legacy sibling must not create a half-compiled explicit group.
+    expectAllAdapter(box(shadcnWeb, shadcnLegacyDemo.root));
   });
 
   it('does not borrow roles from a nested root, but allows two independent complete roots', () => {
