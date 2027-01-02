@@ -316,6 +316,8 @@ export interface AnatomyOrder {
     options: {
       rowRole: RowRole;
       cellRole: CellRole;
+      /** Include a second cell role in domain order; cellIndex still indexes cellRole. */
+      additionalCellRole?: keyof R & string;
       rowIdState: RoleStateKeysOf<R[CellRole], 'string'>;
       rowSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
       columnSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;

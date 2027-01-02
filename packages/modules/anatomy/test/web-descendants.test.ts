@@ -186,3 +186,53 @@ it('keeps a logical scope alive without borrowing surfaces while its children re
     container.remove();
   }
 });
+
+it('queries mixed cell roles in one scope, preserving DOM interleaving and node-less registration positions', () => {
+  type GridRoles = { root: object; cell: { label: string }; headerCell: { label: string } };
+  const root = new PartParticipant<GridRoles, 'root'>('root', true);
+  const nested = new PartParticipant<GridRoles, 'root'>('root', true);
+  const life = new AbortController();
+  const headerLife = new AbortController();
+  const host = document.createElement('div');
+  document.body.append(host);
+  try {
+    const first = document.createElement('div');
+    const header = document.createElement('div');
+    const second = document.createElement('div');
+    host.append(header, first, second);
+    const d1 = new PartParticipant<GridRoles, 'cell'>('cell', false);
+    const logical = new PartParticipant<GridRoles, 'headerCell'>('headerCell', false);
+    const h = new PartParticipant<GridRoles, 'headerCell'>('headerCell', false);
+    const d2 = new PartParticipant<GridRoles, 'cell'>('cell', false);
+    const outside = new PartParticipant<GridRoles, 'headerCell'>('headerCell', false);
+    for (const part of [d1, logical, h, d2]) part.bind(root);
+    outside.bind(nested);
+    d1.attach(first, life.signal, { label: 'data1' });
+    logical.attach(null, life.signal, { label: 'logical' });
+    h.attach(header, headerLife.signal, { label: 'header' });
+    d2.attach(second, life.signal, { label: 'data2' });
+    outside.attach(null, life.signal, { label: 'foreign' });
+
+    const union = () => root.partsOfRoles('cell', 'headerCell').map((lease) => lease().label);
+    const primary = () => root.partsOf('cell').map((lease) => lease().label);
+    expect(primary()).toEqual(['data1', 'data2']);
+    expect(union()).toEqual(['header', 'logical', 'data1', 'data2']);
+    const lease = root.partsOfRoles('cell', 'headerCell')[0]!;
+    host.append(header);
+    expect(union()).toEqual(['data1', 'logical', 'data2', 'header']);
+    expect(root.partsOfRoles('cell', 'headerCell')[3]).toBe(lease);
+    expect(primary()).toEqual(['data1', 'data2']);
+    header.remove();
+    expect(union()).toEqual(['data1', 'logical', 'data2']);
+    host.prepend(header);
+    expect(root.partsOfRoles('cell', 'headerCell')[0]).toBe(lease);
+    headerLife.abort();
+    expect(union()).toEqual(['data1', 'logical', 'data2']);
+    expect(() => lease()).toThrow();
+    expect(() => root.partsOfRoles('cell', 'cell')).toThrow(TypeError);
+  } finally {
+    headerLife.abort();
+    life.abort();
+    host.remove();
+  }
+});
