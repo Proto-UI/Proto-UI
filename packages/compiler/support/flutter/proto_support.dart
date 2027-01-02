@@ -661,50 +661,63 @@ final class ProtoParts<T extends Object> {
     return _partIdentity(part);
   }
 
+  bool get _building => _members.values.any(
+    (member) => (member.at as Element).owner?.debugBuilding ?? false,
+  );
+  static const _wholeTreeRequired =
+      'Related parts were read during a build, before the tree is whole. '
+      'Read them from an event, or after the frame.';
+
   /// The current parts in tree order. The tree has to be whole: a keyed reorder that is still
   /// building has moved the widgets, and not yet the elements.
   List<T> get ordered {
-    assert(
-      !_members.values.any(
-        (member) => (member.at as Element).owner?.debugBuilding ?? false,
-      ),
-      'Related parts were read during a build, before the tree is whole. '
-      'Read them from an event, or after the frame.',
-    );
+    assert(!_building, _wholeTreeRequired);
     if (_members.length < 2) return _members.keys.toList();
-    final parts = <Element, T>{};
-    // The elements above the parts, each with its children on the way to one.
-    final below = <Element, Set<Element>>{};
-    late Element top;
-    for (final MapEntry(key: part, value: member) in _members.entries) {
-      var child = member.at as Element;
-      parts[child] = part;
-      var joined = false;
-      child.visitAncestorElements((element) {
-        final known = below[element];
-        if (known == null) {
-          below[element] = {child};
-        } else {
-          known.add(child);
-        }
-        child = element;
-        return !(joined = known != null);
-      });
-      if (!joined) top = child;
-    }
-    final order = <T>[];
-    void visit(Element element) {
-      if (parts[element] case final part?) order.add(part);
-      final next = below[element];
-      if (next == null) return;
-      if (next.length == 1) return visit(next.single);
-      element.visitChildren((child) {
-        if (next.contains(child)) visit(child);
-      });
-    }
+    return _orderedPartValues(
+      _members.entries.map(
+        (entry) => (at: entry.value.at as Element, value: entry.key),
+      ),
+    );
+  }
 
-    visit(top);
-    return order;
+  /// The union of two distinct roles of the same family, in the current
+  /// Element tree order. Project each nominal role only after the order is
+  /// known: combining their separate ordered lists would lose interleaving.
+  /// Both roles keep their existing membership; this builds no second owner.
+  List<R> orderedTogether<U extends Object, R extends Object>(
+    ProtoParts<U> other,
+    R Function(T) primary,
+    R Function(U) additional,
+  ) {
+    if (identical(this, other)) {
+      throw ArgumentError('Expected distinct anatomy roles.');
+    }
+    assert(!_building && !other._building, _wholeTreeRequired);
+    final Iterable<({Element at, R Function() value})> entries = _members.entries
+        .map(
+          (entry) => (
+            at: entry.value.at as Element,
+            value: () => primary(entry.key),
+          ),
+        )
+        .followedBy(
+          other._members.entries.map(
+            (entry) => (
+              at: entry.value.at as Element,
+              value: () => additional(entry.key),
+            ),
+          ),
+        );
+    if (_members.length + other._members.length < 2) {
+      return [for (final entry in entries) entry.value()];
+    }
+    return [
+      for (final project in _orderedPartValues<R Function()>(
+        entries,
+        distinct: true,
+      ))
+        project(),
+    ];
   }
 
   /// The parts below [ancestor], a part of any role, in tree order.
@@ -756,6 +769,49 @@ final class ProtoParts<T extends Object> {
     }
     return _keys = keys;
   }
+}
+
+/// Order entries by the actual Element tree, not the order of role joins.
+List<T> _orderedPartValues<T extends Object>(
+  Iterable<({Element at, T value})> members, {
+  bool distinct = false,
+}) {
+  final parts = <Element, T>{};
+  // The elements above the parts, each with its children on the way to one.
+  final below = <Element, Set<Element>>{};
+  late Element top;
+  for (final member in members) {
+    var child = member.at;
+    if (distinct && parts.containsKey(child)) {
+      throw StateError('Distinct anatomy parts must have distinct Elements.');
+    }
+    parts[child] = member.value;
+    var joined = false;
+    child.visitAncestorElements((element) {
+      final known = below[element];
+      if (known == null) {
+        below[element] = {child};
+      } else {
+        known.add(child);
+      }
+      child = element;
+      return !(joined = known != null);
+    });
+    if (!joined) top = child;
+  }
+  final order = <T>[];
+  void visit(Element element) {
+    if (parts[element] case final part?) order.add(part);
+    final next = below[element];
+    if (next == null) return;
+    if (next.length == 1) return visit(next.single);
+    element.visitChildren((child) {
+      if (next.contains(child)) visit(child);
+    });
+  }
+
+  visit(top);
+  return order;
 }
 
 /// Provides one root's parts to the components below it.

@@ -1,11 +1,12 @@
 // Parts compiled into separate Dart libraries find each other through the library that declares their
 // anatomy family. The real SDK runs the widgets; each mutant fails exactly the cases it breaks.
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { text } from '../../core/src/authoring.ts';
 import { compile, official, project } from './fixtures/flutter-parts.mjs';
+import { flutter, sdk } from './fixtures/flutter-sdk.mjs';
 
 test('the official Collapsible parts work from separate Dart libraries in the SDK', async (t) => {
   const parts = ['root', 'trigger', 'content'].map((part) => [
@@ -1398,4 +1399,184 @@ void main() {
     run.mutant('[(label, target)] ??= ControlLabelRef()', '[(label, target)] = ControlLabelRef()'),
     ['a press on the label runs the target of its own root']
   );
+});
+
+test('Flutter native mixed Table role ordering uses one actual Element traversal', (t) => {
+  const env = sdk(t);
+  if (!env) return;
+  const testFile = 'test/mixed_table_order_test.dart';
+  writeFileSync(
+    path.join(env.dir, testFile),
+    `
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ledger_probe/proto_support.dart';
+
+final class Header {
+  Header(this.label);
+  final String label;
+}
+
+final class Cell {
+  Cell(this.label);
+  final String label;
+}
+
+final class Member<T extends Object> extends StatefulWidget {
+  const Member({super.key, required this.parts, required this.part});
+  final ProtoParts<T> parts;
+  final T part;
+
+  @override
+  State<Member<T>> createState() => _MemberState<T>();
+}
+
+final class _MemberState<T extends Object> extends State<Member<T>> {
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.parts.join(context, widget.part);
+  }
+
+  @override
+  void didUpdateWidget(covariant Member<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(widget.parts, oldWidget.parts) ||
+        !identical(widget.part, oldWidget.part)) {
+      oldWidget.parts.leave(oldWidget.part);
+      widget.parts.join(context, widget.part);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.parts.leave(widget.part);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => const SizedBox(width: 10, height: 10);
+}
+
+typedef Projection = ({String label, String id, bool isHeader});
+
+void main() {
+  testWidgets('mixed role order follows keyed sibling moves, not role order', (tester) async {
+    final headers = ProtoParts<Header>();
+    final cells = ProtoParts<Cell>();
+    final unrelatedHeaders = ProtoParts<Header>();
+    final unrelatedCells = ProtoParts<Cell>();
+    final h1 = Header('A');
+    final h2 = Header('B');
+    final c1 = Cell('C');
+    final c2 = Cell('D');
+    final c3 = Cell('E');
+    final outside = Header('outside');
+    final outsideCell = Cell('other');
+    Widget header(Header part) =>
+        Member(key: ValueKey(part.label), parts: headers, part: part);
+    Widget cell(Cell part) =>
+        Member(key: ValueKey(part.label), parts: cells, part: part);
+    Widget app(List<Widget> first, List<Widget> second) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(children: [
+        Row(children: first),
+        Row(children: second),
+        Row(children: [
+          Member(parts: unrelatedHeaders, part: outside),
+          Member(parts: unrelatedCells, part: outsideCell),
+        ]),
+      ]),
+    );
+    final projected = <String>[];
+    List<Projection> mixed() {
+      projected.clear();
+      return headers.orderedTogether<Cell, Projection>(
+        cells,
+        (header) {
+          projected.add(header.label);
+          return (label: header.label, id: headers.idOfSelf(header), isHeader: true);
+        },
+        (cell) {
+          projected.add(cell.label);
+          return (label: cell.label, id: cells.idOfSelf(cell), isHeader: false);
+        },
+      );
+    }
+    List<String> labels(List<Projection> parts) =>
+        parts.map((part) => part.label).toList();
+
+    await tester.pumpWidget(app([header(h1), cell(c1), header(h2), cell(c2)], [cell(c3)]));
+    final initial = mixed();
+    expect(labels(initial), ['A', 'C', 'B', 'D', 'E']);
+    expect(projected, labels(initial));
+    expect(initial.map((part) => part.isHeader), [true, false, true, false, false]);
+    expect(initial.map((part) => part.id).toSet(), hasLength(5));
+    expect(initial.every((part) => part.id.isNotEmpty), isTrue);
+    expect(headers.ordered, [h1, h2]);
+    expect(cells.ordered, [c1, c2, c3]);
+    expect(unrelatedHeaders.ordered, [outside]);
+    expect(unrelatedCells.ordered, [outsideCell]);
+
+    final previousIds = {for (final part in initial) part.label: part.id};
+    await tester.pumpWidget(app([cell(c2), header(h2), cell(c1), header(h1)], [cell(c3)]));
+    final reordered = mixed();
+    expect(labels(reordered), ['D', 'B', 'C', 'A', 'E']);
+    expect(projected, labels(reordered));
+    expect(headers.ordered, [h2, h1]);
+    expect(cells.ordered, [c2, c1, c3]);
+    expect({for (final part in reordered) part.label: part.id}, previousIds);
+
+    final replacement = Header('F');
+    await tester.pumpWidget(app([cell(c2), header(replacement), cell(c1)], []));
+    final replaced = mixed();
+    expect(labels(replaced), ['D', 'F', 'C']);
+    expect(previousIds.values, isNot(contains(headers.idOfSelf(replacement))));
+    expect(headers.idOfSelf(h1), isEmpty);
+    expect(headers.idOfSelf(h2), isEmpty);
+    expect(cells.idOfSelf(c3), isEmpty);
+    expect(labels(initial), ['A', 'C', 'B', 'D', 'E']);
+
+    await tester.pumpWidget(app([cell(c1)], []));
+    expect(labels(mixed()), ['C']);
+    await tester.pumpWidget(app([], []));
+    expect(mixed(), isEmpty);
+    expect(headers.ordered, isEmpty);
+    expect(cells.ordered, isEmpty);
+    expect(unrelatedHeaders.ordered, [outside]);
+    expect(unrelatedCells.ordered, [outsideCell]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('mixed role order refuses an ambiguous shared Element', (tester) async {
+    final headers = ProtoParts<Header>();
+    final cells = ProtoParts<Cell>();
+    final header = Header('A');
+    final cell = Cell('B');
+    const key = ValueKey('shared');
+    await tester.pumpWidget(const Directionality(
+      textDirection: TextDirection.ltr,
+      child: SizedBox(key: key),
+    ));
+    final at = tester.element(find.byKey(key));
+    headers.join(at, header);
+    cells.join(at, cell);
+    expect(
+      () => headers.orderedTogether(cells, (part) => part.label, (part) => part.label),
+      throwsStateError,
+    );
+    expect(
+      () => headers.orderedTogether(headers, (part) => part.label, (part) => part.label),
+      throwsArgumentError,
+    );
+    headers.leave(header);
+    cells.leave(cell);
+  });
+}
+`
+  );
+  env.ok(env.dart, ['analyze', '--fatal-infos', 'lib/proto_support.dart', testFile]);
+  const result = env.run(flutter, ['--suppress-analytics', 'test', '-r', 'expanded', testFile]);
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  t.diagnostic(result.stdout.trim().split('\n').at(-1));
 });
