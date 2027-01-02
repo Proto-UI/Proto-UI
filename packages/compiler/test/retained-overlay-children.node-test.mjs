@@ -295,18 +295,24 @@ async function exercise(page, retain, target, mountAgain) {
     await page.evaluate(() => window.releaseFixture());
     return;
   }
-  assert.equal(
-    await page.evaluate(
-      () =>
-        window.firstOptions.every(
-          (node) =>
-            node.isConnected &&
-            node.getClientRects().length === 0 &&
-            node.closest('[inert][aria-hidden=true]')
-        ) && !window.firstOptions.includes(document.activeElement)
-    ),
-    true
-  );
+  const closedCommit = () =>
+    window.firstOptions.every(
+      (node) =>
+        node.isConnected &&
+        node.getClientRects().length === 0 &&
+        node.closest('[inert][aria-hidden=true]')
+    ) && !window.firstOptions.includes(document.activeElement);
+  // A trigger's aria-expanded publication and the retained overlay view commit
+  // can be scheduled independently. Require the actual withdrawal before reopening.
+  await page.waitForFunction(closedCommit);
+  assert.equal(await page.evaluate(closedCommit), true);
+  if (target === 'web-components')
+    assert.equal(
+      await page.evaluate(
+        () => document.activeElement === document.querySelector('[role=combobox]')
+      ),
+      true
+    );
   await trigger.click();
   await option.waitFor();
   assert.equal(await option.getAttribute('aria-selected'), 'true');
@@ -320,6 +326,16 @@ async function exercise(page, retain, target, mountAgain) {
   );
   await trigger.press('Escape');
   await page.waitForFunction(() => document.querySelector('[role=combobox][aria-expanded=false]'));
+  if (target === 'web-components') {
+    await page.waitForFunction(closedCommit);
+    assert.equal(await page.evaluate(closedCommit), true);
+    assert.equal(
+      await page.evaluate(
+        () => document.activeElement === document.querySelector('[role=combobox]')
+      ),
+      true
+    );
+  }
   await page.evaluate(() => window.releaseFixture());
   assert.equal(
     await page.evaluate(() => window.firstOptions.every((node) => !node.isConnected)),
