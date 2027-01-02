@@ -1,9 +1,12 @@
 import { asAccessible, tw, type Definition, type DismissReason } from '@proto.ui/core/authoring';
 import { setupSearchPresence } from './presence';
-import type { SearchFamilyEnv, SearchItem } from './family';
+import type { SearchFamilyEnv, SearchItem } from './authoring';
 import { searchIncludes } from './membership';
 
-export function setupSearchContent(def: Definition, env: SearchFamilyEnv) {
+export function setupSearchContent(
+  def: Definition,
+  env: Pick<SearchFamilyEnv, 'inline' | 'isCombobox' | 'family' | 'context'>
+) {
   const { inline, isCombobox, family, context } = env;
   def.anatomy.claim(family, { role: 'content' });
   const owner = def.context.consume(context);
