@@ -411,6 +411,11 @@
       "reason": "Executed on PRs by check:compiler-gates earlier in pr-typecheck and in slim-budget.yml."
     },
     {
+      "file": "packages/compiler/test/target-support-ratchet.node-test.mjs",
+      "runner": "scripts/ci/compiler-gates.mjs",
+      "reason": "Executed on PRs by check:compiler-gates after dependency installation; the AST ratchet uses the compiler's TypeScript dependency."
+    },
+    {
       "file": "packages/compiler/test/differential.node-test.mjs",
       "runner": "scripts/ci/compiler-gates.mjs",
       "reason": "Executed on PRs by check:compiler-gates earlier in pr-typecheck and in slim-budget.yml."

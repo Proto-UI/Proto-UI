@@ -12,7 +12,12 @@ import type { CapabilityKind } from './capabilities.ts';
 export type { CapabilityKind } from './capabilities.ts';
 
 import type { ProtoTarget } from '../../core/src/targets.ts';
-export { PROTO_TARGETS, type ProtoTarget } from '../../core/src/targets.ts';
+export {
+  PROTO_TARGETS,
+  WEB_TARGETS,
+  NATIVE_TARGETS,
+  type ProtoTarget,
+} from '../../core/src/targets.ts';
 
 /** Ordered operands of positioning.targetAlignment. No operands means withdrawal. */
 export const alignmentFields = [

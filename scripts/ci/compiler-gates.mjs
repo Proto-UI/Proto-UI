@@ -56,7 +56,7 @@ if (unbuilt.length) {
   if (built) process.exit(built);
 }
 
-const tests = ['slim-budget', 'architecture', 'differential'].map(
+const tests = ['slim-budget', 'architecture', 'target-support-ratchet', 'differential'].map(
   (name) => `packages/compiler/test/${name}.node-test.mjs`
 );
 process.exit(run(process.execPath, ['--test', ...tests]));
