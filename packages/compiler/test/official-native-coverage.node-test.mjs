@@ -205,6 +205,9 @@ const both = [
 const brutalistSelectParts = ['root', 'trigger', 'content', 'item'].map(
   (part) => `brutalist/select/${part}`
 );
+const shadcnSelectParts = ['root', 'trigger', 'content', 'item'].map(
+  (part) => `shadcn/select/${part}`
+);
 const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
   ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
     (part) => `${library}/slider/values-${part}`
@@ -436,6 +439,9 @@ const gpuiRelationWarnings = libraries
     'brutalist/select/trigger controls',
     'brutalist/select/content id',
     'brutalist/select/content target',
+    'shadcn/select/trigger controls',
+    'shadcn/select/content id',
+    'shadcn/select/content target',
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
@@ -514,6 +520,7 @@ const targets = {
       'liquid-glass/resizable/handle',
       ...carouselParts,
       ...brutalistSelectParts,
+      ...shadcnSelectParts,
       ...shadcnLayoutParts,
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
@@ -644,6 +651,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       ...brutalistSelectParts,
+      ...shadcnSelectParts,
       ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
@@ -860,6 +868,14 @@ const targets = {
       'brutalist/select/content portal',
       'brutalist/select/content target',
       'brutalist/select/item option',
+      'shadcn/select/trigger combobox',
+      'shadcn/select/trigger hasPopup',
+      'shadcn/select/content id',
+      'shadcn/select/content orientation',
+      'shadcn/select/content listbox',
+      'shadcn/select/content portal',
+      'shadcn/select/content target',
+      'shadcn/select/item option',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
@@ -1080,10 +1096,11 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 // Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
-// 两个显式保留内容的 Select 入口仅供 Web 使用，默认入口仍参与共享 GPUI 编译。
+// 三个显式保留内容的 Select 入口仅供 Web 使用，默认入口仍参与共享 GPUI 编译。
 const sourceOnlyParts = [
   'base/select/content#webRetainedSelectContent',
   'brutalist/select/content#webRetainedSelectContent',
+  'shadcn/select/content#webRetainedSelectContent',
 ];
 
 const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');

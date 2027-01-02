@@ -1,4 +1,4 @@
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 import type {
   SelectContentAsHookContract,
   SelectContentExposes,

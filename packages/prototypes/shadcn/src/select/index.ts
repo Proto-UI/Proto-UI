@@ -23,6 +23,7 @@ import type {
 export { default as selectRoot } from './root.proto';
 export { default as selectTrigger } from './trigger.proto';
 export { default as selectContent } from './content.proto';
+export { webRetainedSelectContent } from './content.proto';
 export { default as selectItem } from './item.proto';
 export { default as shadcnSelectRoot } from './root.proto';
 export { default as shadcnSelectTrigger } from './trigger.proto';

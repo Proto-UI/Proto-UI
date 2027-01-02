@@ -32,6 +32,13 @@ it('retains the real Select host, value part and focus while repainting the deco
   expect(trigger.querySelector('svg')?.parentElement?.getAttribute('data-pui-style')).not.toContain(
     'opacity-50'
   );
+  expect(trigger.querySelector('svg')?.getAttribute('width')).toBe('16');
+  setElementProps(root, { styleProfile: 'mira' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(trigger.querySelector('svg')?.getAttribute('width')).toBe('14');
+  expect(trigger.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+  expect(trigger.querySelector('shadcn-select-value')).toBe(value);
+  expect(document.activeElement).toBe(trigger);
   // Internal decorative SVG identity is intentionally not promised; caller parts are.
   expect(oldSvg).not.toBeNull();
 });
