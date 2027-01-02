@@ -29,6 +29,7 @@ import {
   tw,
   type AsHookCaller,
   type DefHandle,
+  type ExposeMethod,
   type Prototype,
   type RunHandle,
 } from '@proto.ui/core';
@@ -84,7 +85,10 @@ export const DATA_TABLE_CONTEXT = AUTHORING_DATA_TABLE_CONTEXT as unknown as Ret
   }>
 >;
 export const DATA_TABLE_ROW_CONTEXT = createContextKey<{ rowKey: string }>('base-data-table-row');
-function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
+type DataTableOwnedRootExposes = DataTableRootExposes & {
+  __collectionRowKeyAt: ExposeMethod<(index: number) => string | null>;
+};
+function setupRoot(def: DefHandle<DataTableRootProps, DataTableOwnedRootExposes>) {
   tableRootBehavior();
   def.anatomy.claim(DATA_TABLE_FAMILY, { role: 'root' });
   asCollection().configure({ family: DATA_TABLE_FAMILY, itemRole: 'row' });
@@ -195,6 +199,8 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
     });
   };
   def.expose.method('getRows', () => view.rows.map((row) => ({ ...row })));
+  // Row consumers need only the current page identity, not an app-owned snapshot.
+  def.expose.method('__collectionRowKeyAt', (index: number) => view.rows[index]?.id ?? null);
   def.expose.method('getSelectedKeys', () => [...selected]);
   def.expose.method(
     'getRecord',
@@ -297,7 +303,10 @@ export const asDataTableRoot = defineAsHook<
   DataTableRootExposes,
   DataTableRootAsHookContract
 >({ name: 'as-data-table-root', setup: setupRoot });
-export const dataTableRoot = definePrototype({ name: 'base-data-table-root', setup: setupRoot });
+export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootExposes>({
+  name: 'base-data-table-root',
+  setup: setupRoot,
+});
 function setupRow(def: DefHandle<DataTableRowProps, DataTableRowExposes>) {
   tableRowBehavior();
   asCollectionItem().configure({
@@ -342,13 +351,21 @@ function setupRow(def: DefHandle<DataTableRowProps, DataTableRowExposes>) {
   asTrigger();
   const sync = (run: RunHandle<DataTableRowProps>) => {
     const c = run.context.read(DATA_TABLE_CONTEXT),
-      p = run.props.get(),
-      rows = callOwner(run, DATA_TABLE_FAMILY, 'getRows') as DataRecord[];
-    const row = rows[Math.trunc(p.index ?? 0)],
-      id = p.header ? '' : (row?.id ?? '');
+      p = run.props.get();
+    const index = Math.trunc(p.index ?? 0);
+    const rowKey = callOwner(run, DATA_TABLE_FAMILY, '__collectionRowKeyAt', index);
+    // Preserve the existing snapshot protocol for application-defined owners.
+    const fallback =
+      rowKey === false
+        ? (callOwner(run, DATA_TABLE_FAMILY, 'getRows') as DataRecord[])[index]
+        : undefined;
+    const present = rowKey === false ? !!fallback : rowKey !== null;
+    const id = p.header
+      ? ''
+      : ((rowKey === false ? fallback?.id : (rowKey as string | null)) ?? '');
     key.set(id, 'data row slot identity');
     selected.set(!!id && c.selectedKeys.includes(id), 'data row selection');
-    hidden.set(!p.header && !row, 'data row empty slot');
+    hidden.set(!p.header && !present, 'data row empty slot');
     focus.setDisabled(!!p.header || c.disabled || hidden.get());
     run.context.update(DATA_TABLE_ROW_CONTEXT, { rowKey: id });
   };
