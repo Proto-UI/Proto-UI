@@ -477,6 +477,47 @@ describe('Base Autocomplete completion targets (P-BASE-AUTOCOMPLETE-COMPLETION-T
     expect(editor.getAttribute('aria-autocomplete')).toBe('none');
   });
 
+  it('keeps typed Item metadata and editor labels when empty overrides are changed live', async () => {
+    const root = part('root', { a11yLabel: 'Root label' });
+    const input = part('input');
+    const content = part('content');
+    const item = makeItem('value', { textValue: '', completionText: '' });
+    content.append(item);
+    root.append(input, content);
+    roots.add(root);
+    document.body.append(root);
+    await flush();
+
+    const editor = input.querySelector('input')!;
+    expect(editor.getAttribute('aria-label')).toBe('Root label');
+    const snapshot = () => item.getExposes().getCollectionItem();
+    const original = snapshot();
+    expect(original).toMatchObject({
+      value: 'value',
+      text: 'value',
+      completion: 'value',
+      index: 0,
+      total: 1,
+    });
+    setElementProps(input, { a11yLabel: 'Editor label' });
+    setElementProps(item, { value: 'value', textValue: 'Display', completionText: '' });
+    await flush();
+    expect(editor.getAttribute('aria-label')).toBe('Editor label');
+    expect(snapshot()).toMatchObject({ id: original.id, text: 'Display', completion: 'Display' });
+    setElementProps(item, { value: 'value', textValue: '', completionText: '@value' });
+    setElementProps(input, { a11yLabel: '' });
+    await flush();
+    expect(input.querySelector('input')).toBe(editor);
+    expect(editor.getAttribute('aria-label')).toBe('Root label');
+    expect(snapshot()).toMatchObject({
+      id: original.id,
+      text: 'value',
+      completion: '@value',
+      index: 0,
+      total: 1,
+    });
+  });
+
   it('commits Item completionText separately from textValue and reports completionText on valueChange', async () => {
     const root = part('root');
     const input = part('input', { a11yLabel: 'Assignee' });

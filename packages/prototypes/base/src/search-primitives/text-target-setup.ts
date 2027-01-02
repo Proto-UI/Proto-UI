@@ -60,7 +60,12 @@ export function setupTextTarget(
   focus.configure({ disabled });
   const a11y = asAccessible();
   a11y.role('combobox');
-  a11y.name(def.derive('label', (read) => read.get(props.a11yLabel) || read.get(owner).label));
+  a11y.name(
+    def.derive('label', (read) => {
+      const label = read.get(props.a11yLabel);
+      return label !== '' ? label : read.get(owner).label;
+    })
+  );
   a11y.state('disabled', disabled);
   a11y.state('readOnly', readOnly);
   a11y.state('expanded', expanded);
@@ -108,13 +113,15 @@ export function setupTextTarget(
     name: props.name,
     autoComplete: 'off',
     inputMode: multiline ? 'text' : 'search',
-    ...(textarea && {
-      wrap: textarea.wrap,
-      rows: def.derive('rows', (read) => {
-        const rows = read.get(textarea.rows);
-        return rows > 0 ? rows : 2;
-      }),
-    }),
+    ...(textarea !== null
+      ? {
+          wrap: textarea.wrap,
+          rows: def.derive('rows', (read) => {
+            const rows = read.get(textarea.rows);
+            return rows > 0 ? rows : 2;
+          }),
+        }
+      : {}),
     onEdit,
   });
   const direction = (key: string, open: boolean, active: boolean) => {
@@ -142,7 +149,7 @@ export function setupTextTarget(
         return;
       }
       const move = direction(event.key, run.get(expanded), run.get(hasActive));
-      if (move) invoke(run, '__navigate', move);
+      if (move !== '') invoke(run, '__navigate', move);
     }),
     {
       preventDefault: (read, event) =>
