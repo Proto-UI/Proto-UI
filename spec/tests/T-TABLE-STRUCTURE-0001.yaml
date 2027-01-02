@@ -65,7 +65,39 @@ cases:
       - D-BASE-TABLE-STRUCTURE-0001-DATA-TABLE-BOUNDARY
       - C-TABLE-STRUCTURE-0001-EXCLUSIONS
     expectation: base-table-remains-passive-and-data-table-behavior-is-absent
+  - id: T-TABLE-STRUCTURE-0001-CASE-TYPED-VALIDITY
+    title: Root-owned typed whole-domain validity uses the same topology and header graph without exposing new identities
+    covers:
+      - C-TABLE-STRUCTURE-0001-TYPED-VALIDITY
+    expectation: one-root-canonical-validity-with-explicit-native-rejection
 implementations:
+  - id: table-canonical-validity-parity
+    kind: module-test
+    status: passing
+    path: packages/modules/table-structure/test/validity-parity.test.ts
+    required: true
+    consumesCases:
+      - T-TABLE-STRUCTURE-0001-CASE-TYPED-VALIDITY
+    notes:
+      - Preserves all twenty legacy diagnostic codes, opaque identity/order and the valid projector; the typed query cannot have a separate module-role mismatch.
+  - id: table-typed-validity-admission
+    kind: adapter-test
+    status: passing
+    path: packages/compiler/test/table-validity-admission.node-test.mjs
+    required: true
+    consumesCases:
+      - T-TABLE-STRUCTURE-0001-CASE-TYPED-VALIDITY
+    notes:
+      - Four installed Web SDKs typecheck, invalid source/checked IR reject, Flutter and GPUI remain explicitly unsupported.
+  - id: table-typed-validity-real-browser
+    kind: adapter-test
+    status: passing
+    path: packages/compiler/test/table-validity-browser.node-test.mjs
+    required: false
+    consumesCases:
+      - T-TABLE-STRUCTURE-0001-CASE-TYPED-VALIDITY
+    notes:
+      - Real Chromium, four compiled Web hosts and real WC Adapter, one root validity withdraws all roles and relations, restores the same cell, and honors true upstream order and physical orphan movement; membership retains the existing host commit boundary.
   - id: spec-fixture-table-structure-probe
     kind: fixture
     status: passing
@@ -157,6 +189,7 @@ verifies:
         - C-TABLE-STRUCTURE-0001-CHURN
         - C-TABLE-STRUCTURE-0001-A11Y-PROJECTION
         - C-TABLE-STRUCTURE-0001-EXCLUSIONS
+        - C-TABLE-STRUCTURE-0001-TYPED-VALIDITY
   modules:
     - id: M-TABLE-STRUCTURE-0001
       since: 0.3.0-alpha.1

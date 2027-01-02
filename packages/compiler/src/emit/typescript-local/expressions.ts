@@ -286,6 +286,17 @@ export function lowerBodyExpression(
           ]
         );
       }
+      if (expr.op === 'tableValidity') {
+        const part = parts.get(lit(expr.args[0]));
+        if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
+        const local = (scope ? scope.scope() : names.scope()).take('$c');
+        const reader = (name: string) =>
+          functionArrow([param(local)], call(member(id(local), name)));
+        return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'computeTableValidity')), [
+          part,
+          ...expr.args.slice(1).map((arg) => reader(lit(arg))),
+        ]);
+      }
       if (expr.op === 'tableCell') {
         const part = parts.get(lit(expr.args[0]));
         if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');

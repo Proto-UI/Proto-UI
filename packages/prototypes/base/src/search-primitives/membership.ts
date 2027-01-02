@@ -13,7 +13,8 @@ export function indexedSearchList(
   values: string[],
   previous?: readonly string[]
 ): readonly string[] {
-  if (previous && Object.isFrozen(previous) && sameSearchList(values, previous)) return previous;
+  if (previous !== undefined && Object.isFrozen(previous) && sameSearchList(values, previous))
+    return previous;
   return Object.freeze(values);
 }
 

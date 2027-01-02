@@ -1,6 +1,7 @@
 import type { PartRequestResult, TableCoordinates } from '@proto.ui/core/authoring';
 import {
   computeTableCellCoordinates,
+  tableValidityFromParts,
   matchOrderedPrefix,
   stepOrderedIndex,
 } from '@proto.ui/core/internal';
@@ -125,6 +126,49 @@ export function computeTableCell<Row, Cell>(
     };
   });
   return computeTableCellCoordinates(rowInputs, cellInputs, selectedIndex);
+}
+
+/** Root-only Table validity over the actual domain's attached leases. */
+export function computeTableValidity<
+  Roles extends {
+    root: unknown;
+    caption: unknown;
+    row: unknown;
+    headerCell: unknown;
+    cell: unknown;
+  },
+>(
+  part: PartParticipant<Roles, 'root'>,
+  readKey: (header: Roles['headerCell']) => unknown,
+  readKind: (header: Roles['headerCell']) => unknown,
+  readHeaders: (cell: Roles['headerCell'] | Roles['cell']) => unknown,
+  readRowSpan: (cell: Roles['headerCell'] | Roles['cell']) => unknown,
+  readColumnSpan: (cell: Roles['headerCell'] | Roles['cell']) => unknown
+): boolean {
+  const roots = part.partsOf('root');
+  if (roots.length !== 1 || part.indexOfSelf() !== 0) return false;
+  const headers = new Map<Lease<Roles['headerCell'] | Roles['cell']>, Roles['headerCell']>(
+    part.partsOf('headerCell').map((member) => [member, member()])
+  );
+  return tableValidityFromParts<object>({
+    root: roots[0]!,
+    captions: part.partsOf('caption'),
+    rows: part.partsOf('row'),
+    cells: part.partsOfRoles('headerCell', 'cell').map((member) => {
+      const value = member();
+      const header = headers.get(member);
+      return {
+        ref: member,
+        row: part.nearestAncestorOf(member, 'row') ?? null,
+        kind: headers.has(member) ? 'headerCell' : 'cell',
+        headerKey: header === undefined ? undefined : readKey(header),
+        headerKind: header === undefined ? undefined : readKind(header),
+        headers: readHeaders(value),
+        rowSpan: readRowSpan(value),
+        columnSpan: readColumnSpan(value),
+      };
+    }),
+  });
 }
 
 type PartRelationDomainLike = {

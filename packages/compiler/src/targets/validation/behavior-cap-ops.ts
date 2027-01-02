@@ -69,6 +69,7 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.indexOfSelf': 1,
   'anatomy.idOfSelf': 1,
   'anatomy.tableCell': 7,
+  'anatomy.tableValidity': 6,
   'anatomy.length': 1,
   'anatomy.at': 2,
   'anatomy.indexOfId': 2,
@@ -130,9 +131,14 @@ export function checkCapOpExpr(
         ? 8
         : CAP_OP_ARITY[op]!
       : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
-  const onFamily = ['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(
-    e.op
-  );
+  const onFamily = [
+    'partsOf',
+    'descendantsOf',
+    'indexOfSelf',
+    'idOfSelf',
+    'tableCell',
+    'tableValidity',
+  ].includes(e.op);
   // An operation on parts reports a wrong receiver before a wrong argument count.
   if (!overlayOp && (e.cap !== 'anatomy' || onFamily))
     checkArity(state, args.length, arity, source, op);
@@ -285,6 +291,41 @@ export function checkCapOpExpr(
     if (e.op === 'idOfSelf') return 'text';
     const roleAt = (index: number) =>
       roleOf(state, { family, role: text(index) }) ?? bad(`unknown anatomy role ${text(index)}.`);
+    if (e.op === 'tableValidity') {
+      if (
+        !state.body.capabilities.some(
+          (c) => c.kind === 'anatomy' && c.meta?.family === family && c.meta.role === 'root'
+        )
+      )
+        bad('tableValidity requires the claimed root.');
+      const roleNames = ['root', 'caption', 'row', 'headerCell', 'cell'];
+      const roles = state.context.families.get(family)?.roles;
+      if (
+        !roles ||
+        roles.length !== roleNames.length ||
+        roleNames.some((role) => !roles.some((r) => r.name === role))
+      )
+        bad('tableValidity requires the five Table roles.');
+      for (const [index, kind] of [
+        [1, 'text'],
+        [2, 'text'],
+        [3, 'data'],
+        [4, 'number'],
+        [5, 'number'],
+      ] as const) {
+        for (const role of index < 3 ? ['headerCell'] : ['headerCell', 'cell']) {
+          const stateType = roleOf(state, { family, role })?.states.find(
+            (s) => s.name === text(index)
+          )?.type;
+          if (
+            !stateType ||
+            (kind === 'data' ? dataTypeOf(state, stateType)?.kind !== 'plain' : stateType !== kind)
+          )
+            bad('invalid ' + kind + ' table state ' + text(index));
+        }
+      }
+      return 'bool';
+    }
     const role = roleAt(1).name;
     if (e.op === 'descendantsOf') {
       const ancestor = dataTypeOf(state, args[2]);

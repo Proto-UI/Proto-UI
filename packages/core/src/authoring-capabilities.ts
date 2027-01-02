@@ -37,6 +37,7 @@ import type {
 } from './authoring-types.ts';
 import type { TextControlEvent } from './text-control.ts';
 import { firstAvailableColumn, occupyGrid, type GridInterval } from './table-grid.ts';
+import { tableValidityFromParts } from './table-structure.ts';
 
 const PART_STATES = new Set<string>(['boolean', 'number', 'string', 'data']);
 const PART_SCALARS = new Set<string>(['boolean', 'number', 'string']);
@@ -483,7 +484,16 @@ type AnatomyQuery = {
   ): readonly AnatomyPartView[];
 };
 
+type TableAnatomyPort = {
+  resolveSelfInstance(): unknown;
+  resolvePartInstance(part: AnatomyPartView): unknown | null;
+  resolveSelfRole(family: CoreFamily): string | null;
+  resolveDomainScope(family: CoreFamily): unknown | null;
+  resolveAncestorInstance(family: CoreFamily, part: AnatomyPartView, role: string): unknown | null;
+  order: { parts(family: CoreFamily, options: { missing: 'empty' }): readonly AnatomyPartView[] };
+};
 export function createAnatomyOrder({
+  structure,
   refs,
   bindReply,
   getAnatomy,
@@ -493,6 +503,7 @@ export function createAnatomyOrder({
   snapshot,
   check,
 }: {
+  structure?: TableAnatomyPort;
   refs?: AlignmentParts;
   bindReply: BindReply;
   getAnatomy: () => AnatomyQuery | undefined;
@@ -506,6 +517,72 @@ export function createAnatomyOrder({
   const descendants = (family: CoreFamily, ancestor: AnatomyPartView, role: string) =>
     getAnatomy()?.descendantsOf(family, ancestor, role) ?? [];
   return Object.freeze<AnatomyOrder>({
+    tableValidity(family, options) {
+      check();
+      if (claimedRoles.get(family) !== 'root')
+        throw new Error('[Authoring] tableValidity requires the claimed root');
+      const roles = getAnatomyRoles(family);
+      const names = ['root', 'caption', 'row', 'headerCell', 'cell'];
+      if (
+        !roles ||
+        Object.keys(roles).length !== names.length ||
+        names.some((role) => !Object.hasOwn(roles, role))
+      )
+        throw new TypeError('[Authoring] tableValidity requires the five Table roles');
+      const fields = [
+        'headerKeyState',
+        'headerKindState',
+        'headersState',
+        'rowSpanState',
+        'columnSpanState',
+      ];
+      if (
+        !options ||
+        Object.keys(options).length !== fields.length ||
+        Object.keys(options).some((key) => !fields.includes(key))
+      )
+        throw new TypeError('[Authoring] tableValidity requires five declared state names');
+      for (const [field, kind, used] of [
+        ['headerKeyState', 'string', ['headerCell']],
+        ['headerKindState', 'string', ['headerCell']],
+        ['headersState', 'data', ['headerCell', 'cell']],
+        ['rowSpanState', 'number', ['headerCell', 'cell']],
+        ['columnSpanState', 'number', ['headerCell', 'cell']],
+      ] as const) {
+        const name = options[field];
+        if (used.some((role) => roles[role]?.states?.[name] !== kind))
+          throw new TypeError('[Authoring] tableValidity requires declared state ' + field);
+      }
+      if (!structure)
+        throw new Error('[Authoring] tableValidity requires the Anatomy structure port');
+      const scope = structure.resolveDomainScope(family);
+      if (scope === null || structure.resolveSelfRole(family) !== 'root') return false;
+      const parts = structure.order.parts(family, { missing: 'empty' });
+      const refs = parts.map((part) => ({ part, ref: structure.resolvePartInstance(part) }));
+      if (refs.some((part) => part.ref === null)) return false;
+      const roots = refs.filter((p) => p.part.role === 'root');
+      const root = structure.resolveSelfInstance();
+      if (roots.length !== 1 || roots[0]?.ref !== root) return false;
+      return tableValidityFromParts({
+        root,
+        captions: refs.filter((p) => p.part.role === 'caption').map((p) => p.ref),
+        rows: refs.filter((p) => p.part.role === 'row').map((p) => p.ref),
+        cells: refs
+          .filter((p) => p.part.role === 'cell' || p.part.role === 'headerCell')
+          .map(({ part, ref }) => ({
+            ref,
+            row: structure.resolveAncestorInstance(family, part, 'row'),
+            kind: part.role === 'headerCell' ? 'headerCell' : 'cell',
+            headerKey:
+              part.role === 'headerCell' ? readExpose(part, options.headerKeyState) : undefined,
+            headerKind:
+              part.role === 'headerCell' ? readExpose(part, options.headerKindState) : undefined,
+            headers: readExpose(part, options.headersState),
+            rowSpan: readExpose(part, options.rowSpanState),
+            columnSpan: readExpose(part, options.columnSpanState),
+          })),
+      });
+    },
     partsOf<R extends PartRoles, K extends keyof R & string>(family: AnatomyFamily<R>, role: K) {
       check();
       const roles = getAnatomyRoles(family);

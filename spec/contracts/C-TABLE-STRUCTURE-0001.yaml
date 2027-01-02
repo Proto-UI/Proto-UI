@@ -124,6 +124,10 @@ criteria:
       decisions:
         - id: D-BASE-TABLE-STRUCTURE-0001
           anchors: [D-BASE-TABLE-STRUCTURE-0001-DATA-TABLE-BOUNDARY]
+  - id: C-TABLE-STRUCTURE-0001-TYPED-VALIDITY
+    text:
+      zh-CN: '0.4 tableValidity 仅在已 claim 的 Table root 内接受五个固定语义角色及静态 header key/kind、header refs data、row/column span state 名。它使用实际逻辑 Row ownership、当前混合顺序和与 legacy 完全相同的 canonical projector 计算整域 boolean，不从作者提供的 Row id 猜父级、不返回内部逻辑 identity、不替代原有 opaque getStructure/diagnostics。由实际 root 保有单一有效性状态，可据此统一撤回各 part 语义；原生 target 未有实证时须明确拒绝。'
+      en: 'The 0.4 tableValidity query is root-only for a claimed Table with the five structural roles and statically declared header key/kind, header-reference data, and row/column span states. It relies on actual logical Row ownership, mixed current order, and the same canonical projector as the legacy Table to return a whole-domain boolean; it neither infers parents from authored row IDs nor exposes private logical identities, replaces the existing opaque getStructure API, or claims its diagnostic snapshot. A single real root may hold that validity to withdraw part semantics coherently. Targets without native evidence explicitly reject the query.'
 sources:
   - path: spec/decisions/D-BASE-TABLE-STRUCTURE-0001.yaml
   - path: https://github.com/Proto-UI/Proto-UI/issues/387
