@@ -55,17 +55,18 @@ Fragment,createElement:h,useEffect:useEffect2,useLayoutEffect,useMemo,useSyncExt
 version:domVersion}=dom,{useEffect,useImperativeHandle,useInsertionEffect,useRef:useRef2}=runtime;var useRetainedHandle=(_lease,ref,create,deps,view,_keep)=>(useImperativeHandle(
 ref,create,deps),view),useTaskLifetime=end=>useInsertionEffect(()=>end,[end]);function useCreatedActions(lease,run){const ran=useRef2(
 !1);useEffect(()=>{!ran.current&&lease.active()&&(ran.current=!0,run())},[lease,run])}var oldReact=/^(?:18\.|19\.[01]\.)/.test(version),
-oldDom=/^(?:18\.3|19\.[01])\./.test(domVersion),detached=new WeakMap,yes=()=>!0,no=()=>!1,noop=()=>()=>{},detachedHost=()=>detached.
-get(document)??detached.set(document,document.createDocumentFragment()).get(document);function useEarlierInputs(inputs,make){const owner=usePublishedInputs(
-inputs,make);return useEffect2(()=>()=>owner.release(),[owner]),useLayoutEffect(()=>{owner.active()||owner.publish(inputs)},[owner,inputs]),
-owner}var EarlierInputs=class extends PublishedInputs2{marker;#sync(){this.marker?.parentNode===null&&(this.marker=void 0,super.release())}active(){
-return this.#sync(),super.active()}read(){return this.#sync(),super.read()}release(){super.release(),this.#sync()}};function useMarker(lease,watch,view){
-if(!(lease instanceof EarlierInputs))throw new TypeError("Retained React handle requires a retained input lease from useRetainedInpu\
-ts.");const ok=useStore2(noop,yes,no),attach=ok&&(watch||lease.marker!==void 0),portal=useMemo(()=>attach?createPortal(h("span",{ref:el=>{
-el&&(lease.marker=el)}}),detachedHost()):null,[attach,lease]);return[ok,portal?h(Fragment,null,view,portal):view]}var usePublishedInputs2=oldReact||
-oldDom?useEarlierInputs:usePublishedInputs,useProvidedContext2=oldReact?(k,v,r)=>useProvidedContext(k,v,r,usePublishedInputs2(r)):useProvidedContext,
-useRetainedInputs=oldDom?i=>useEarlierInputs(i,()=>new EarlierInputs):usePublishedInputs2,useRetainedHandle2=oldDom?(lease,ref,create,deps,view,keep=!1)=>{
-const[ok,marked]=useMarker(lease,keep||ref!=null,view);return useRetainedHandle(lease,ok?ref:null,create,deps,marked)}:useRetainedHandle;
-return cache.set(runtime,{createNativeContext,createTextContext,useContextSnapshot,useCreatedActions,useFallbackInputs,useInputPublication,
+oldDom=/^(?:18\.3|19\.[01])\./.test(domVersion),ownedDecorationInert=domVersion.startsWith("18.")?"":!0,detached=new WeakMap,yes=()=>!0,
+no=()=>!1,noop=()=>()=>{},detachedHost=()=>detached.get(document)??detached.set(document,document.createDocumentFragment()).get(document);
+function useEarlierInputs(inputs,make){const owner=usePublishedInputs(inputs,make);return useEffect2(()=>()=>owner.release(),[owner]),
+useLayoutEffect(()=>{owner.active()||owner.publish(inputs)},[owner,inputs]),owner}var EarlierInputs=class extends PublishedInputs2{marker;#sync(){
+this.marker?.parentNode===null&&(this.marker=void 0,super.release())}active(){return this.#sync(),super.active()}read(){return this.#sync(),
+super.read()}release(){super.release(),this.#sync()}};function useMarker(lease,watch,view){if(!(lease instanceof EarlierInputs))throw new TypeError(
+"Retained React handle requires a retained input lease from useRetainedInputs.");const ok=useStore2(noop,yes,no),attach=ok&&(watch||
+lease.marker!==void 0),portal=useMemo(()=>attach?createPortal(h("span",{ref:el=>{el&&(lease.marker=el)}}),detachedHost()):null,[attach,
+lease]);return[ok,portal?h(Fragment,null,view,portal):view]}var usePublishedInputs2=oldReact||oldDom?useEarlierInputs:usePublishedInputs,
+useProvidedContext2=oldReact?(k,v,r)=>useProvidedContext(k,v,r,usePublishedInputs2(r)):useProvidedContext,useRetainedInputs=oldDom?i=>useEarlierInputs(
+i,()=>new EarlierInputs):usePublishedInputs2,useRetainedHandle2=oldDom?(lease,ref,create,deps,view,keep=!1)=>{const[ok,marked]=useMarker(
+lease,keep||ref!=null,view);return useRetainedHandle(lease,ok?ref:null,create,deps,marked)}:useRetainedHandle;return cache.set(runtime,
+{createNativeContext,createTextContext,ownedDecorationInert,useContextSnapshot,useCreatedActions,useFallbackInputs,useInputPublication,
 useOptionalContext,useProvidedContext:useProvidedContext2,usePublishedInputs:usePublishedInputs2,useRequiredContext,useRetainedHandle:useRetainedHandle2,
 useRetainedInputs,useTaskLifetime}),cache.get(runtime)}export{bind as default};
