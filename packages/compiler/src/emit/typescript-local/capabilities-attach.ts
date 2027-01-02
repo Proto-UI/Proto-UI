@@ -81,7 +81,8 @@ export function emitPartRelationsAndControlLabel(ctx: LowerBodyContext): void {
     const module = '@proto.ui/compiler/support/anatomy',
       controller = id(partRelationsName),
       ownParts = accessible.meta?.parts ?? [],
-      relations = accessible.meta?.relations ?? [];
+      relations = accessible.meta?.relations ?? [],
+      relationGroups = accessible.meta?.relationGroups ?? [];
     const partRelSyncEnv =
       captureInRender || (host.reactiveInputSync && publicOwner) ? new Map(rendered) : rendered;
     if (captureInRender || (host.reactiveInputSync && publicOwner)) {
@@ -133,6 +134,18 @@ export function emitPartRelationsAndControlLabel(ctx: LowerBodyContext): void {
         property('mode', mode),
       ]);
     });
+    for (const group of relationGroups) {
+      factExprs.push(
+        f.createObjectLiteralExpression([
+          property('kind', f.createStringLiteral('partGroup')),
+          property('family', f.createStringLiteral(group.family)),
+          property('attribute', f.createStringLiteral(`aria-${group.key.toLowerCase()}`)),
+          property('role', f.createStringLiteral(group.role)),
+          property('targetKeys', keyValue(group.keys)),
+          property('mode', f.createStringLiteral('append')),
+        ])
+      );
+    }
     const deps = [
       ...(ownParts.length ? [ownKeyExpr] : []),
       ...relations.map((rel) => {
@@ -146,6 +159,7 @@ export function emitPartRelationsAndControlLabel(ctx: LowerBodyContext): void {
           return keyValue(target.key as string | { fn: string });
         return keyValue(target as string | { fn: string });
       }),
+      ...relationGroups.map((group) => keyValue(group.keys)),
     ];
     const onRender = keyFns.some((fn) =>
       [...(info.behaviors.get(fn)?.reads ?? [])].some((dep) => info.writtenFields.has(dep))

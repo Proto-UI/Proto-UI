@@ -340,3 +340,85 @@ it('watches observed and borrowed State handles via statePort outside setup with
   mod.hooks.dispose?.();
   stateMod.dispose();
 });
+
+it('publishes one ordered lease per key and withdraws every group member together', () => {
+  const f = fixture();
+  const secondRef = createA11ySemanticObjectRef();
+  const second = f.registry.createOwner(secondRef, () => {});
+  const secondInput = {
+    ...f.targetInput,
+    epoch: 2,
+    parts: [{ ...f.targetInput.parts[0]!, key: 'second' }],
+  };
+  second.update(secondInput);
+  const group = (keys: readonly string[]): A11yPartOwnerSnapshot => ({
+    ...f.sourceInput,
+    relationships: [
+      {
+        family: f.anatomy,
+        scope: f.scope,
+        role: 'source',
+        relation: 'labelledBy',
+        targetRole: 'target',
+        keys,
+      },
+    ],
+  });
+  const keys = ['second', 'a+b'];
+  f.source.update(group(keys));
+  const view = () =>
+    f.source.getRelationships().map((r) => ({
+      key: r.key,
+      target: r.target,
+      epoch: r.targetEpoch,
+    }));
+  const valid = [
+    { key: 'second', target: secondRef, epoch: 2 },
+    { key: 'a+b', target: f.targetRef, epoch: 1 },
+  ];
+  expect(view()).toEqual(valid);
+  f.notify.mockClear();
+  f.source.update(group([...keys]));
+  expect(f.notify).not.toHaveBeenCalled();
+  keys.reverse(); // the declaration owns a snapshot, not the caller's array.
+  expect(view()).toEqual(valid);
+  f.source.update(group(keys));
+  expect(view()).toEqual([...valid].reverse());
+  const duplicate = f.registry.createOwner(createA11ySemanticObjectRef(), () => {});
+  duplicate.update({ ...secondInput, available: false });
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  duplicate.dispose();
+  expect(view()).toEqual([...valid].reverse());
+  f.source.update(group(['second', 'second']));
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  expect(f.source.getDiagnostics()).toContainEqual({
+    relation: 'labelledBy',
+    code: 'duplicate-key',
+  });
+  f.source.update(group(['second', 'missing']));
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  f.source.update(group([]));
+  expect(view().map((entry) => entry.target)).toEqual([null]);
+  f.source.update(group(['second', 'a+b']));
+  expect(view()).toEqual(valid);
+
+  const seen: unknown[][] = [];
+  f.notify.mockImplementation(() => {
+    const refs = view().map((entry) => entry.target);
+    seen.push(refs);
+    if (refs.every((ref) => ref === null)) second.update({ ...secondInput, epoch: 3 });
+  });
+  second.update({ ...secondInput, available: false });
+  expect(seen).toEqual([
+    [null, null],
+    [secondRef, f.targetRef],
+  ]);
+  expect(view()[0]).toEqual({ key: 'second', target: secondRef, epoch: 3 });
+  second.update({ ...secondInput, available: false });
+  expect(view()[0]?.target).toBe(secondRef);
+  f.notify.mockImplementation(() => {});
+  second.dispose();
+  expect(view().map((entry) => entry.target)).toEqual([null, null]);
+  f.source.dispose();
+  f.target.dispose();
+});

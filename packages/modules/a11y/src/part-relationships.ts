@@ -16,16 +16,20 @@ export type A11yPartRelationship = A11yPartRegistration & {
   targetRole: string;
 };
 
+export type A11yPartGroupRelationship = Omit<A11yPartRelationship, 'key'> & {
+  keys: readonly string[];
+};
+
 export type A11yPartOwnerSnapshot = {
   epoch: number;
   available: boolean;
   parts: readonly A11yPartRegistration[];
-  relationships: readonly A11yPartRelationship[];
+  relationships: readonly (A11yPartRelationship | A11yPartGroupRelationship)[];
 };
 
 export type A11yPartDiagnostic = {
   relation: string;
-  code: 'missing-source' | 'missing-key' | 'missing-target' | 'ambiguous-target';
+  code: 'missing-source' | 'missing-key' | 'missing-target' | 'ambiguous-target' | 'duplicate-key';
 };
 
 type Resolution = {
@@ -59,7 +63,21 @@ const EMPTY_RESOLUTION: Resolution = { relationships: [], diagnostics: [] };
 
 function sameFields<T extends object>(a: T, b: T): boolean {
   const keys = Object.keys(a) as (keyof T)[];
-  return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key]);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => {
+      const left = a[key],
+        right = b[key];
+      return (
+        left === right ||
+        (key === 'keys' &&
+          Array.isArray(left) &&
+          Array.isArray(right) &&
+          left.length === right.length &&
+          left.every((entry, index) => entry === right[index]))
+      );
+    })
+  );
 }
 
 function sameList<T extends object>(a: readonly T[], b: readonly T[]): boolean {
@@ -76,7 +94,7 @@ export function createA11yPartRelationshipRegistry() {
 
   const resolve = (owner: Owner, partsByScope: PartsByScope): Resolution => {
     const diagnostics: A11yPartDiagnostic[] = [];
-    const relationships = owner.input.relationships.map((declaration) => {
+    const resolveOne = (declaration: A11yPartRelationship) => {
       const { family, scope, role, key, relation, targetRole } = declaration;
       const matches: Owner[] = [];
       const candidates = partsByScope.get(scope);
@@ -114,6 +132,20 @@ export function createA11yPartRelationshipRegistry() {
         targetEpoch: target?.input.epoch ?? null,
         target: owner.input.available && target?.input.available ? target.ref : null,
       });
+    };
+    const relationships = owner.input.relationships.flatMap((declaration) => {
+      if (!('keys' in declaration)) return [resolveOne(declaration)];
+      const { keys, ...group } = declaration;
+      const requested = keys.length ? keys : [null];
+      const duplicate = new Set(keys).size !== keys.length;
+      if (duplicate) diagnostics.push({ relation: group.relation, code: 'duplicate-key' });
+      const resolved = requested.map((key) => resolveOne({ ...group, key }));
+      // The current group has one ordered lease per key. If any key cannot name a
+      // unique current view, no reference from this group is published.
+      const live = !duplicate && resolved.every((entry) => entry.target !== null);
+      return resolved.map((entry) =>
+        Object.freeze({ ...entry, group: true as const, target: live ? entry.target : null })
+      );
     });
     return {
       relationships: Object.freeze(relationships),
@@ -203,7 +235,11 @@ export function createA11yPartRelationshipRegistry() {
             epoch: snapshot.epoch,
             available: snapshot.available,
             parts: snapshot.parts.map((part) => ({ ...part })),
-            relationships: snapshot.relationships.map((relation) => ({ ...relation })),
+            relationships: snapshot.relationships.map((relation) =>
+              'keys' in relation
+                ? { ...relation, keys: Object.freeze([...relation.keys]) }
+                : { ...relation }
+            ),
           };
           publish();
         },

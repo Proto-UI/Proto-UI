@@ -1385,6 +1385,12 @@ export interface Accessible {
             family: AnatomyFamily<R>;
             role: StrIn;
             key: StrIn;
+          }
+        | {
+            kind: 'partGroup';
+            family: AnatomyFamily<R>;
+            role: string;
+            keys: ReadHandle<readonly string[]>;
           };
       mode?: 'replace' | 'append';
     }

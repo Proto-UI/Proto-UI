@@ -6,7 +6,7 @@ import type {
 } from '@proto.ui/types';
 import type { ScrollAxis } from './scroll.ts';
 import { markAdapterWindowLeaf } from './adapter-window-leaf.ts';
-import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
+import type { A11yPartRelationTarget, A11yRelationSpec, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
 import type { AxisSample } from './authoring-types';
@@ -956,6 +956,8 @@ function createAuthoringOwner(
   let requestNames: Set<string> | undefined;
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
+  const groupRelations = new Set<string>();
+  const declaredRelations = new Set<string>();
   let declaredAccessibleRole = false;
   let declaredAccessibleTree = false;
   let declaredControlLabel = false;
@@ -1925,6 +1927,9 @@ function createAuthoringOwner(
   function installAccessible(): Accessible {
     ensureSetup('asAccessible');
     const a11y = facades.a11y as AccessibleHandle | undefined;
+    const relationPort = (activeContext?.ports as Record<string, unknown> | undefined)?.a11y as
+      | { setRelation(key: string, spec: A11yRelationSpec): void }
+      | undefined;
     const validateRole = (raw: unknown, allowEmpty: boolean): AuthoringAccessibleRoleValue => {
       if (
         typeof raw !== 'string' ||
@@ -2016,12 +2021,56 @@ function createAuthoringOwner(
             | (A11yPartRelationTarget & {
                 family: AnatomyFamily<R>;
                 key: string | ReadHandle<string>;
-              });
+              })
+            | {
+                kind: 'partGroup';
+                family: AnatomyFamily<R>;
+                role: string;
+                keys: ReadHandle<readonly string[]>;
+              };
           mode?: 'replace' | 'append';
         }
       ) {
         ensureSetup('asAccessible.relation');
         const target = spec.target;
+        if (
+          typeof target === 'object' &&
+          target !== null &&
+          'kind' in target &&
+          target.kind === 'partGroup'
+        ) {
+          if (declaredRelations.has(key))
+            throw new Error('[Authoring] an ordered part relation owns its complete group');
+          if (key !== 'labelledBy' && key !== 'describedBy' && key !== 'controls')
+            throw new Error('[Authoring] an ordered part group requires a list-valued relation');
+          if (spec.mode === 'replace')
+            throw new Error('[Authoring] part relationships append owned tokens');
+          if (!isOwnedReadHandle(target.keys))
+            throw new TypeError(
+              '[Authoring] ordered part keys require an owned text-list read handle'
+            );
+          declaredRelations.add(key);
+          groupRelations.add(key);
+          if (!a11y) return;
+          if (!relationPort)
+            throw new Error(
+              '[Authoring] ordered part relationships require the A11y relation port'
+            );
+          const group = { kind: 'partGroup' as const, family: target.family, role: target.role };
+          a11y.relation(key, { target: { ...group, keys: [] }, mode: 'append' });
+          addSync(
+            (read) => read.get(target.keys),
+            (keys) =>
+              relationPort.setRelation(key, {
+                target: { ...group, keys: keys as readonly string[] },
+                mode: 'append',
+              })
+          );
+          return;
+        }
+        if (groupRelations.has(key))
+          throw new Error('[Authoring] an ordered part relation owns its complete group');
+        declaredRelations.add(key);
         if (
           typeof target === 'object' &&
           target !== null &&
