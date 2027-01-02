@@ -70,6 +70,8 @@ export class TableStructureModuleImpl extends ModuleBase {
       return;
     }
     if (phase === 'unmounting' || phase === 'detached') {
+      // The current snapshot must retire before any synchronous projection cleanup.
+      this.snapshot = null;
       // Only a Table part has a projection of its own to clear. Any other
       // instance's relations are its Prototype's.
       if (this.role !== null) this.clearProjection();
@@ -100,6 +102,7 @@ export class TableStructureModuleImpl extends ModuleBase {
     this.membershipRevision++;
     this.projectionRevision++;
     this.pendingProjection = null;
+    this.snapshot = null;
     const oldRoot = this.domainScope === null ? null : rootsByDomain.get(this.domainScope);
     this.stopOrder?.();
     this.stopOrder = null;
@@ -163,6 +166,7 @@ export class TableStructureModuleImpl extends ModuleBase {
         rootsByDomain.delete(previous);
       }
       this.domainScope = next;
+      this.snapshot = null;
       const revision = ++this.membershipRevision;
       this.clearProjection();
       // Cleanup can call a host callback which rebinds this retained part again.
