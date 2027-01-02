@@ -1,0 +1,133 @@
+{
+  "reactVersion": "18.3.1",
+  "observations": [
+    {
+      "label": "original",
+      "variant": "original",
+      "font": "ui-sans-serif",
+      "child": "ui-sans-serif",
+      "value": "25",
+      "sizes": [
+        25,
+        75
+      ],
+      "actualPanel": "25",
+      "events": 0
+    },
+    {
+      "label": "after keyboard",
+      "variant": "original",
+      "font": "ui-sans-serif",
+      "child": "ui-sans-serif",
+      "value": "26",
+      "sizes": [
+        26,
+        74
+      ],
+      "actualPanel": "26",
+      "events": 1
+    },
+    {
+      "label": "edited preserved",
+      "variant": "edited",
+      "font": "ui-monospace",
+      "child": "ui-monospace",
+      "value": "26",
+      "sizes": [
+        26,
+        74
+      ],
+      "actualPanel": "26",
+      "events": 1
+    },
+    {
+      "label": "edited keyboard",
+      "variant": "edited",
+      "font": "ui-monospace",
+      "child": "ui-monospace",
+      "value": "27",
+      "sizes": [
+        27,
+        73
+      ],
+      "actualPanel": "27",
+      "events": 2
+    },
+    {
+      "label": "rejected",
+      "variant": "edited",
+      "font": "ui-monospace",
+      "child": "ui-monospace",
+      "value": "27",
+      "sizes": [
+        27,
+        73
+      ],
+      "actualPanel": "27",
+      "events": 2
+    },
+    {
+      "label": "reset preserved",
+      "variant": "original",
+      "font": "ui-sans-serif",
+      "child": "ui-sans-serif",
+      "value": "27",
+      "sizes": [
+        27,
+        73
+      ],
+      "actualPanel": "27",
+      "events": 2
+    }
+  ],
+  "denied": {
+    "status": "rejected",
+    "sameSeparator": true,
+    "sameRoot": true,
+    "focusedNode": true,
+    "unchangedEvents": true,
+    "lastGood": true,
+    "revokedLease": true
+  },
+  "remountedOnAcceptedVariant": true,
+  "events": [
+    [
+      26,
+      74
+    ],
+    [
+      27,
+      73
+    ]
+  ],
+  "backend": [
+    "/react-CS75SWAP.js"
+  ],
+  "requests": [
+    "/",
+    "/reviewed/theme.css",
+    "/reviewed/react-host.js",
+    "/editor.js",
+    "/chunk-QGM4M3NI.js",
+    "/browser-IASIPTPU.js",
+    "/chunk-HKTRPPW4.js",
+    "/multi-part-planner-DS6YUOJX.js",
+    "/validate-CQXFIR6E.js",
+    "/chunk-N7HJFMV4.js",
+    "/chunk-RXKQ54WZ.js",
+    "/chunk-R5C5MVOI.js",
+    "/chunk-ZMNAB742.js",
+    "/chunk-K4GSBPTJ.js",
+    "/react-CS75SWAP.js",
+    "/chunk-YW5FPUS5.js",
+    "/chunk-K34GHVJO.js",
+    "/chunk-SZCRATQ5.js"
+  ],
+  "errors": [],
+  "consoleErrors": [],
+  "external": [],
+  "known": {
+    "65208ee61134b382bc614d897f4e176810390e10ccafa8e94a7ded5ab18e3ab2": "original",
+    "8b8ecbac248508218b93e61ea80e553a88c075c3da92e64e8a385ba7e5422d5b": "edited"
+  }
+}
