@@ -114,6 +114,7 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
 const both = [
   ...searchChips,
   ...virtualListContents,
+  'base/virtual-list/viewport',
   'liquid-glass/context-menu/shortcut',
   'liquid-glass/menubar/shortcut',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [

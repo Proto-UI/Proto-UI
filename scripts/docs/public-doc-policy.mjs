@@ -875,6 +875,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base VirtualListContent and asVirtualListContent used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
         },
+        './virtual-list/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base VirtualListViewport and asVirtualListViewport used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
+        },
         './dialog/authoring': {
           kind: 'non-component',
           reason:

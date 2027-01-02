@@ -1380,6 +1380,12 @@
       "import": "./dist/virtual-list/content.proto.js",
       "default": "./dist/virtual-list/content.proto.js"
     },
+    "./virtual-list/viewport/proto": {
+      "proto": "./src/virtual-list/viewport.proto.ts",
+      "types": "./dist/virtual-list/viewport.proto.d.ts",
+      "import": "./dist/virtual-list/viewport.proto.js",
+      "default": "./dist/virtual-list/viewport.proto.js"
+    },
     "./date-picker": {
       "proto": "./src/date-picker/index.ts",
       "types": "./dist/date-picker/index.d.ts",
