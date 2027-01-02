@@ -1,0 +1,52 @@
+[
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/ir/backend-programs/lifecycleCounter/react.tsx.golden",
+    "hash": "3536017a698219aabba2bdaaf91f5a7a00607583",
+    "oldHash": "680162a497f5d0b5360bd56fe431e2728b34cdaa"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/override/ownership/Changed-297d530e/react.tsx.golden",
+    "hash": "9f896e8b76425aa026252b968f4724ad9ed9bf45",
+    "oldHash": "4bcc8cfc635d759721ab4e9e6a550d0d93a54c74"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/override/producer-fail-closed/Panel-60e95c14/react.tsx.golden",
+    "hash": "cc34d0935ee1b1812d252820dd911822424943db",
+    "oldHash": "0da67d3303e4ea1ff1ef27db8a409fb99b7a09c3"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/source/authoring-flutter-boundaries/boundaries.CleanupOwner/react.tsx.golden",
+    "hash": "dcdca2ec26d4f1263464f62d91fca33eb89b7d73",
+    "oldHash": "02f68b4142198a27a88da88178d6604b427c8cb4"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/source/authoring-ownership/owner.LifecycleProbe/react.tsx.golden",
+    "hash": "a8925ee18ea1a153b707392d53ff66441a3fc4d8",
+    "oldHash": "cbe3d941e6d0f3fa50dbd1fa899cd2d2b07d4c85"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/source/authoring-ownership/owner.ObserverProbe/react.tsx.golden",
+    "hash": "541451148b9cda1799552c05d6a3d623cdab8a74",
+    "oldHash": "7c6a3a0252fa97208d76bbba13bfd4b27d0bb3ca"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/source/authoring-ownership/owner.OwnershipButton/react.tsx.golden",
+    "hash": "da01460939dddf080a72cac03290b8bc3a321681",
+    "oldHash": "67532f7de2c8da6d8d907df9b1d288bcf1b88490"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/source/authoring-traits/controls.Toggle/react.tsx.golden",
+    "hash": "d6cf7297641daef6e44657b3912b9fd6d602729b",
+    "oldHash": "9047c5a389357c332ed3fe2b04c811a3e9aad886"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/source/authoring-traits/controls.TraitControls/react.tsx.golden",
+    "hash": "00200f7df5ca7bfa2d9bd869645e625fc837537e",
+    "oldHash": "699599bddd910fbf4cf88df4d1e08e8b0a733a5d"
+  },
+  {
+    "repo": "packages/compiler/test/golden/baseline/snapshots/virtual/react-ast/Lifecycle-9709b1af/react.tsx.golden",
+    "hash": "28c0c95af0f3e6ead8f184c8ec7c254d388087fa",
+    "oldHash": "d719c623ffcc58d63c0309a61a47b5f6390c4ccf"
+  }
+]
