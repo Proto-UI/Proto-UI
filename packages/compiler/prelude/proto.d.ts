@@ -9,6 +9,25 @@ declare global {
     ? R
     : never;
   type Pick<T, K extends keyof T> = { [P in K]: T[P] };
+  type Exclude<T, U> = T extends U ? never : T;
+  type Omit<T, K extends string | number | symbol> = Pick<T, Exclude<keyof T, K>>;
+  // The legacy NumberField declaration selects these standard formatting option types.
+  // This namespace supplies only type metadata: no Intl value or formatter is admitted.
+  namespace Intl {
+    interface NumberFormatOptions {
+      style?: 'decimal' | 'currency' | 'percent' | 'unit';
+      currency?: string;
+      currencyDisplay?: 'code' | 'symbol' | 'name' | 'narrowSymbol';
+      currencySign?: 'standard' | 'accounting';
+      useGrouping?: boolean | 'min2' | 'auto' | 'always' | 'true' | 'false';
+      minimumIntegerDigits?: number;
+      minimumFractionDigits?: number;
+      maximumFractionDigits?: number;
+      minimumSignificantDigits?: number;
+      maximumSignificantDigits?: number;
+      signDisplay?: 'auto' | 'never' | 'always' | 'exceptZero' | 'negative';
+    }
+  }
   interface Object {}
   interface Function {}
   interface CallableFunction extends Function {}
