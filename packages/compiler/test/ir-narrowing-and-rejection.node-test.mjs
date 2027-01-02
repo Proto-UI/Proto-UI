@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { PROTO_TARGETS } from '../src/ir.ts';
+import { childScope, endsAfter } from '../src/targets/validation/behavior-context.ts';
 import { ComponentIRDiagnostic, validateComponent } from '../src/targets/validate.ts';
 
 const source = { file: 'ir-narrowing-and-rejection', start: 4, end: 12 };
@@ -97,6 +98,55 @@ function rejects(ir, code, pattern, options) {
     }
   );
 }
+
+test('scope joins retain first in-scope path identity and completing branch tag order', () => {
+  const state = { ir: taggedFixture() };
+  const path = (key, root = 'parent', type = 'data:3') => ({ key, root, type });
+  const parentPath = path('parent-value');
+  const conflict = path('conflicting');
+  const retired = path('retired', 'branch-local');
+  const scope = {
+    locals: new Map([['parent', 'data:3']]),
+    paths: new Map([parentPath, conflict, retired].map((p) => [p.key, p])),
+    tags: new Map([
+      [parentPath.key, new Set(['ok'])],
+      [conflict.key, new Set(['ok'])],
+      [retired.key, new Set(['ok'])],
+    ]),
+    discriminants: new Map(),
+  };
+  const left = childScope(scope);
+  const right = childScope(scope);
+  left.tags.set(parentPath.key, new Set(['warn']));
+  right.tags.delete(parentPath.key); // a live unrestricted branch contributes every declared tag
+  right.paths.set(conflict.key, path(conflict.key, 'parent', 'data:4'));
+  const newPath = path('new-path');
+  left.paths.set(newPath.key, newPath);
+  right.paths.set(newPath.key, path(newPath.key));
+  left.tags.set(newPath.key, new Set(['err']));
+  right.tags.set(newPath.key, new Set(['ok']));
+  left.paths.set('only-in-branch', path('only-in-branch', 'branch-local'));
+
+  assert.equal(endsAfter(state, scope, [left, right]), false);
+  assert.deepEqual(
+    [...scope.paths.keys()],
+    [parentPath.key, conflict.key, retired.key, newPath.key]
+  );
+  assert.equal(scope.paths.get(parentPath.key), parentPath);
+  assert.equal(scope.paths.get(newPath.key), newPath);
+  assert.equal(scope.paths.get(conflict.key), conflict);
+  assert.deepEqual([...scope.tags.get(parentPath.key)], ['warn', 'ok', 'err']);
+  assert.deepEqual([...scope.tags.get(newPath.key)], ['err', 'ok']);
+  assert.equal(scope.tags.has(conflict.key), false);
+  assert.equal(scope.tags.has(retired.key), false);
+  assert.equal(scope.paths.has('only-in-branch'), false);
+  assert.deepEqual([...left.tags.get(parentPath.key)], ['warn']);
+  assert.equal(right.tags.has(parentPath.key), false);
+
+  const before = [...scope.tags];
+  assert.equal(endsAfter(state, scope, []), true);
+  assert.deepEqual([...scope.tags], before);
+});
 
 test('negated, reversed and chained tag comparisons narrow common fields without over-narrowing', () => {
   const ir = taggedFixture();
