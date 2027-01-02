@@ -621,15 +621,25 @@ function collectHoistedDerived(nodes: readonly StylePlanNode[]): string[] {
   return order.filter((id) => (counts.get(id) ?? 0) >= 2);
 }
 
+/** Select only the authored style contributions of one root or owned decoration,
+ * in declaration order. The undefined target is the root, never every target. */
+export function styleRulesForTarget(
+  capabilities: ComponentBody['capabilities'],
+  target?: string
+): CapabilityUse<'style-rule'>[] {
+  return capabilities.filter(
+    (cap): cap is CapabilityUse<'style-rule'> =>
+      cap.kind === 'style-rule' && cap.meta?.target === target
+  );
+}
+
 /** Analyze root element/slot style rules for a body, producing a target-independent StyleRulePlan. */
 export function analyzeBodyStyleRules(
   body: ComponentBody,
   byId: ReadonlyMap<string, Behavior>,
   expressionTypes: ReadonlyMap<Expr, ValueType>
 ): StyleRulePlan | undefined {
-  const rules = body.capabilities.filter(
-    (cap): cap is CapabilityUse<'style-rule'> => cap.kind === 'style-rule' && !cap.meta?.target
-  );
+  const rules = styleRulesForTarget(body.capabilities);
   if (!rules.length) return undefined;
 
   const nodeStyleFn = body.view.kind === 'element' ? body.view.style : undefined;

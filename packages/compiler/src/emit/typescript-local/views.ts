@@ -1,6 +1,7 @@
 /** View tree lowering, context/anatomy wrapping, render setup, and final component module assembly. */
 import ts from 'typescript';
 import { trivialPureValue, type ViewNode } from '../../ir.ts';
+import { styleRulesForTarget } from '../../middle/style-rules.ts';
 import {
   call,
   factory as f,
@@ -104,9 +105,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
     if (node.kind === 'slot') {
       if (node === ir.view) {
         const slotAttrs: [string, ts.Expression][] = [];
-        const rules = ir.capabilities
-          .filter((cap) => cap.kind === 'style-rule')
-          .filter((rule) => !rule.meta?.target);
+        const rules = styleRulesForTarget(ir.capabilities);
         if (rules.length) {
           slotAttrs.push([styleKey, lowerStyleRuleClassName(ctx, undefined, rules)]);
         }
@@ -238,11 +237,7 @@ export function lowerViewTree(ctx: LowerBodyContext): ts.Expression {
       );
     }
     const rules =
-      node === ir.view || decoration
-        ? ir.capabilities
-            .filter((cap) => cap.kind === 'style-rule')
-            .filter((rule) => rule.meta?.target === decoration)
-        : [];
+      node === ir.view || decoration ? styleRulesForTarget(ir.capabilities, decoration) : [];
     const style = node.kind === 'svg' ? undefined : node.style;
     const authored = style || rules.length ? lowerStyleRuleClassName(ctx, style, rules) : undefined;
     const className =
