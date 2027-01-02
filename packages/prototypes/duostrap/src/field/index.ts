@@ -4,12 +4,15 @@ import fieldErrorProto from './error.proto';
 import fieldValidityProto from './validity.proto';
 import fieldControlProto from './control.proto';
 import fieldTextareaProto from './textarea.proto';
+import fieldSwitchProto from './switch.proto';
 import type {
   FieldRootExposes,
   FieldControlProps,
   FieldControlExposes,
   FieldTextareaProps,
   FieldTextareaExposes,
+  FieldSwitchProps,
+  FieldSwitchExposes,
   FieldLabelExposes,
   FieldDescriptionExposes,
   FieldLabelProps,
@@ -76,4 +79,5 @@ export type {
   DuostrapFieldSelectTriggerExposes,
   DuostrapFieldSelectTriggerAsHookContract,
 } from './select-trigger.proto';
-export { default as fieldSwitch, default as duostrapFieldSwitch } from './switch.proto';
+export const fieldSwitch = fieldSwitchProto as Prototype<FieldSwitchProps, FieldSwitchExposes>;
+export { fieldSwitch as duostrapFieldSwitch };

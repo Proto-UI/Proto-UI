@@ -74,6 +74,7 @@ const radioParts = ['base', 'duostrap', 'shadcn'].flatMap((library) =>
 );
 const fieldControls = [
   'duostrap/field/control',
+  'duostrap/field/switch',
   'duostrap/field/textarea',
   'base/checkbox-group/root',
   'duostrap/checkbox-group/root',
