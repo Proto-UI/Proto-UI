@@ -6,6 +6,9 @@ import { AUTHORING_DECLARATIONS, createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { analyzeComponent } from '../src/middle.ts';
 import { validateComponent } from '../src/targets/validate.ts';
+import { PROTO_TARGETS } from '../src/ir.ts';
+import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
+import { emitTargetSync } from '../src/target-dispatch.ts';
 import { emitReact } from '../src/targets/react.ts';
 import { emitVue2 } from '../src/targets/vue2.ts';
 import { emitVue3 } from '../src/targets/vue3.ts';
@@ -14,6 +17,7 @@ import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated } from './fixtures/load-generated.mjs';
+import { guardedMultiSelectableSource } from './fixtures/a11y-programs.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -724,3 +728,43 @@ test('FR-1 negative: producer and IR validation reject unknown keys, invalid dom
       /invalid enum value "loud"/.test(error.message)
   );
 });
+
+test('checked conditional multiSelectable retains two booleans and rejects malformed IR', () => {
+  const ir = produce(guardedMultiSelectableSource, 'GuardedListbox');
+  const capability = ir.capabilities.find((c) => c.kind === 'accessible');
+  const value = capability.inputs.find((i) => i.name === 'multiSelectable');
+  const guard = capability.inputs.find((i) => i.name === 'multiSelectableWhen');
+  const name = capability.inputs.find((i) => i.name === 'name');
+  assert.ok(value && guard && name);
+  assert.notEqual(value.fn, guard.fn);
+  for (const input of [value, guard])
+    assert.equal(ir.behaviors.find((f) => f.binding.id === input.fn).binding.type, 'bool');
+  for (const target of PROTO_TARGETS.filter(
+    (target) => TARGET_DESCRIPTIONS[target].language === 'typescript'
+  ))
+    typecheckNativeModule(emitTargetSync(target, ir, {}), target);
+
+  // Compiled Rust is verified here; the external native consumer test is
+  // separately responsible for exercising actual GPUI accessibility nodes.
+  const rust = emitGpui(ir);
+  assert.ok(rust.includes('p::accessible_multi_selectable_when('));
+  const missingValue = structuredClone(ir);
+  const missing = missingValue.capabilities.find((c) => c.kind === 'accessible');
+  missing.inputs = missing.inputs.filter((i) => i.name !== 'multiSelectable');
+  assert.throws(
+    () => validateComponent(missingValue),
+    (e) =>
+      e.category === 'invalid-ir' &&
+      /multiSelectableWhen requires input multiSelectable/.test(e.message)
+  );
+  const wrongType = structuredClone(ir);
+  wrongType.capabilities
+    .find((c) => c.kind === 'accessible')
+    .inputs.find((i) => i.name === 'multiSelectableWhen').fn = name.fn;
+  assert.throws(
+    () => validateComponent(wrongType),
+    (e) => e.category === 'invalid-ir' && /multiSelectableWhen/.test(e.message)
+  );
+});
+
+test.skip('Flutter conditional listbox multiselection behavior is not implemented (#3897)', () => {});

@@ -412,7 +412,9 @@ const CAPABILITY_ROWS = {
       role: 'text',
       treeHidden: 'bool',
       ...ACCESSIBLE_STATE_INPUTS,
+      multiSelectableWhen: 'bool',
     },
+    inputNeeds: { multiSelectableWhen: 'multiSelectable' },
     callbackKey: 'activate',
     metadata: {
       id: 'text',

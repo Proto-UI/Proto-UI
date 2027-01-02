@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
-import { a11yPrograms } from './fixtures/a11y-programs.mjs';
+import {
+  a11yPrograms,
+  guardedMultiSelectableSource,
+  guardedMultiSelectableProgram,
+} from './fixtures/a11y-programs.mjs';
 import { emitters, inputTraces, nativeInputTargets } from './fixtures/input-consumer.mjs';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 
@@ -226,5 +230,116 @@ test('a hidden part is hidden without a stylesheet on every Web target', async (
       assert.deepEqual(await run(tracePanel, panel.name, { native }), {
         native: [closed, open, closed],
       });
+    });
+});
+
+async function traceGuardedMultiSelectable({ target }) {
+  const sdk = window.consumer;
+  const host = document.body.appendChild(document.createElement('main'));
+  let change, dispose;
+  let state = { enabled: false, value: false };
+  if (target === 'react') {
+    const root = sdk.createRoot(host);
+    change = () => sdk.flushSync(() => root.render(sdk.createElement(sdk.GuardedListbox, state)));
+    dispose = () => sdk.flushSync(() => root.unmount());
+  } else if (target === 'vue3') {
+    const values = sdk.ref(state);
+    const app = sdk.createApp({ render: () => sdk.h(sdk.GuardedListbox, values.value) });
+    app.mount(host);
+    change = async () => {
+      values.value = state;
+      await sdk.nextTick();
+    };
+    dispose = () => app.unmount();
+  } else if (target === 'vue2') {
+    const vm = new sdk.Vue({
+      data: { values: state },
+      render(h) {
+        return h(sdk.GuardedListbox, { props: this.values });
+      },
+    }).$mount();
+    host.append(vm.$el);
+    change = async () => {
+      vm.values = state;
+      await vm.$nextTick();
+    };
+    dispose = () => {
+      vm.$destroy();
+      vm.$el.remove();
+    };
+  } else {
+    const tag = 'probe-guarded-listbox';
+    if (target === 'adapter') sdk.AdaptToWebComponent(sdk.GuardedListbox, { registerAs: tag });
+    else customElements.define(tag, sdk.GuardedListbox);
+    const el = document.createElement(tag);
+    const set = () => (target === 'adapter' ? sdk.setElementProps(el, state) : el.setProps(state));
+    set();
+    host.append(el);
+    change = set;
+    dispose = () => el.remove();
+  }
+  const settle = async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise(requestAnimationFrame);
+  };
+  let original;
+  const observations = [];
+  const read = async (next) => {
+    state = next;
+    await change();
+    await settle();
+    const element = host.querySelector('[role="listbox"]');
+    if (!original) original = element;
+    observations.push([
+      element?.getAttribute('aria-multiselectable'),
+      element === original,
+      element?.getAttribute('aria-label'),
+    ]);
+  };
+  for (const next of [
+    { enabled: false, value: false },
+    { enabled: true, value: false },
+    { enabled: true, value: true },
+    { enabled: false, value: true },
+    { enabled: false, value: false },
+    { enabled: true, value: false },
+    { enabled: true, value: true },
+    { enabled: false, value: true },
+  ])
+    await read(next);
+  dispose();
+  await settle();
+  return { observations, retired: !host.querySelector('[role="listbox"]') };
+}
+
+test('guarded multiSelectable distinguishes absent, false, and true in actual Web hosts and Adapter', async (t) => {
+  const ir = guardedMultiSelectableProgram();
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  for (const target of [...Object.keys(emitters), 'adapter'])
+    await t.test(target, async () => {
+      const code =
+        target === 'adapter'
+          ? guardedMultiSelectableSource +
+            "\nexport {AdaptToWebComponent,setElementProps} from '@proto.ui/adapter-web-component';"
+          : emitters[target](ir);
+      const out = await inputTraces(
+        browser,
+        target,
+        target === 'adapter'
+          ? ['GuardedListbox', 'AdaptToWebComponent', 'setElementProps']
+          : ['GuardedListbox'],
+        { probe: code },
+        traceGuardedMultiSelectable
+      );
+      assert.deepEqual(
+        out.probe.observations,
+        [null, 'false', 'true', null, null, 'false', 'true', null].map((value) => [
+          value,
+          true,
+          'Options',
+        ])
+      );
+      assert.equal(out.probe.retired, true);
     });
 });

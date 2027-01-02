@@ -324,6 +324,7 @@ export interface GpuiCapabilities {
   readonly accessiblePosition: string | undefined;
   readonly accessibleSelected: string | undefined;
   readonly accessibleMultiSelectable: string | undefined;
+  readonly accessibleMultiSelectableWhen: string | undefined;
   readonly accessibleDisabled: string | undefined;
   readonly accessibleReadOnly: string | undefined;
   readonly accessibleRequired: string | undefined;
@@ -560,6 +561,7 @@ export function resolveGpuiCapabilities(
     accessiblePosition: capInput(accessible, 'posInSet'),
     accessibleSelected: capInput(accessible, 'selected'),
     accessibleMultiSelectable: capInput(accessible, 'multiSelectable'),
+    accessibleMultiSelectableWhen: capInput(accessible, 'multiSelectableWhen'),
     accessibleDisabled: capInput(accessible, 'disabled'),
     accessibleReadOnly: capInput(accessible, 'readOnly'),
     accessibleRequired: capInput(accessible, 'required'),
@@ -2353,10 +2355,16 @@ export function wrapGpuiElement(
   if (root && caps.accessibleAutoComplete)
     announced = rCall('p::accessible_auto_complete', [announced, rPath('__pui_autocomplete')]);
   if (root && caps.accessibleMultiSelectable)
-    announced = rCall('p::accessible_multi_selectable', [
-      announced,
-      b.value(caps.accessibleMultiSelectable, 'self').e,
-    ]);
+    announced = caps.accessibleMultiSelectableWhen
+      ? rCall('p::accessible_multi_selectable_when', [
+          announced,
+          b.value(caps.accessibleMultiSelectable, 'self').e,
+          b.value(caps.accessibleMultiSelectableWhen, 'self').e,
+        ])
+      : rCall('p::accessible_multi_selectable', [
+          announced,
+          b.value(caps.accessibleMultiSelectable, 'self').e,
+        ]);
   if (root && caps.accessibleAtomic)
     announced = rCall('p::accessible_atomic', [
       announced,

@@ -44,12 +44,15 @@ export const WITHDRAWABLE: ReadonlySet<string> = new Set([
 /** Withdrawn the same way, unless the author wrote a literal. */
 export const NAMED: ReadonlySet<string> = new Set(['role', 'aria-label']);
 
-/** Whether `value` ends in `|| undefined`, the printed form of a text that may be empty. */
+/** Whether a checked attribute projection may withdraw its value. */
 export const mayBeAbsent = (value: ts.Expression): boolean =>
-  ts.isBinaryExpression(value) &&
-  value.operatorToken.kind === ts.SyntaxKind.BarBarToken &&
-  ts.isIdentifier(value.right) &&
-  value.right.text === 'undefined';
+  (ts.isBinaryExpression(value) &&
+    value.operatorToken.kind === ts.SyntaxKind.BarBarToken &&
+    ts.isIdentifier(value.right) &&
+    value.right.text === 'undefined') ||
+  (ts.isConditionalExpression(value) &&
+    ts.isIdentifier(value.whenFalse) &&
+    value.whenFalse.text === 'undefined');
 
 export type Attributes = readonly [string, ts.Expression][];
 

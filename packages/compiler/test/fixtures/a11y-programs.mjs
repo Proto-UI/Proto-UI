@@ -76,3 +76,26 @@ export const a11yPrograms = () => ({
   label: produce('Label', 'Label'),
   pressableLabel: produce('PressLabel', 'default', pressableLabel),
 });
+
+/** Two independent booleans: false is a value; a disabled guard withdraws the attribute. */
+export const guardedMultiSelectableSource = `
+import { asAccessible, definePrototype } from '@proto.ui/core/authoring';
+export const GuardedListbox = definePrototype({
+  name: 'guarded-multi-selectable',
+  setup(def) {
+    const props = def.props.define({
+      enabled: { type: 'boolean', default: false },
+      value: { type: 'boolean', default: false },
+      label: { type: 'string', default: 'Options' },
+    });
+    const accessible = asAccessible();
+    accessible.role('listbox');
+    accessible.name(props.label);
+    accessible.state('multiSelectable', props.value, { when: props.enabled });
+    return (r) => r.el('div', {}, ['Options']);
+  },
+});
+export default GuardedListbox;
+`;
+export const guardedMultiSelectableProgram = () =>
+  produce('GuardedListbox', 'default', guardedMultiSelectableSource);

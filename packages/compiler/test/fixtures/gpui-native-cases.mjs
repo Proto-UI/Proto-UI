@@ -78,6 +78,8 @@ export const GPUI_NATIVE_CASES = [
   /^test host_bindings::a_press_that_ends_early_keeps_focus_and_a_disabled_region_its_place \.\.\. ok\r?$/m,
   /^test host_bindings::busy_state_reaches_the_accessibility_node_of_a_named_and_an_unnamed_root \.\.\. ok\r?$/m,
   /^test host_bindings::accessible_activation_toggles_a_named_checkbox_until_it_is_disabled \.\.\. ok\r?$/m,
+  /^test host_bindings::conditional_multiselection_updates_the_generated_listbox_node \.\.\. ok\r?$/m,
+  /^test host_bindings::conditional_multiselection_preserves_an_inner_contribution_only_while_absent \.\.\. ok\r?$/m,
   /^test host_bindings::press_commits_carry_click_keys_and_mouse_release_modifiers \.\.\. ok\r?$/m,
   /^test official_checkbox::base_checkbox_ignores_enter_and_commits_space_and_modified_clicks \.\.\. ok\r?$/m,
   /^test host_bindings::input_around_a_bare_or_portalled_root_reaches_its_listeners \.\.\. ok\r?$/m,

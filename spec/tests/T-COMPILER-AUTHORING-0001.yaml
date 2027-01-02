@@ -154,7 +154,26 @@ cases:
       Bind each entrypoint and its reached authored helpers to the same content digests for Adapter and compiler, and run the independent Badge, Toggle and Tabs traces on each. Matching incorrect behavior fails. Before a real consumer migration, compare its full governing definition and original behavior; the bounded Toggle/Tabs scenarios do not establish accessibility, anatomy, focus or full family conformance. An old Adapter that does not implement the new authoring surface remains missing work rather than a reason to maintain two source files, change the selected source silently or retire Adapter delivery. Any automatic transformation obeys the lint contract's semantic-preservation and source-precondition requirements; upstream still owns completing the required common-source migration.
 
 
+  - id: T-COMPILER-AUTHORING-0001-CASE-MULTI-SELECTABLE-WHEN
+    title: Conditional accessible boolean distinguishes absent from explicit false
+    covers: [C-COMPILER-AUTHORING-0001-TRAITS]
+    expectation: >-
+      The same authored listbox uses independent boolean value and guard inputs. Across the Adapter and four Web code generators the guard withdraws the state, a true guard projects explicit false or true, and a hidden value update is read when the guard reopens. The same physical element and unrelated accessible label remain intact through these transitions. Missing the guarded value or a nonboolean guard in checked IR fails validation. The GPUI native consumer checks generated listbox flag changes and verifies that withdrawing the guarded contribution preserves the underlying native contribution. Flutter behavior remains incomplete (Proto-UI/Proto-UI#3897); its missing lowering is not counted as behavioral coverage.
+
+
 implementations:
+  - id: compiler-conditional-accessible-boolean
+    kind: module-test
+    status: active
+    required: false
+    path: packages/compiler/test/accessible-state-projection.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-MULTI-SELECTABLE-WHEN]
+  - id: compiler-conditional-accessible-boolean-hosts
+    kind: adapter-test
+    status: active
+    required: false
+    path: packages/compiler/test/native-a11y-hosts.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-MULTI-SELECTABLE-WHEN]
   - id: compiler-date-and-callbacks
     kind: adapter-test
     status: active

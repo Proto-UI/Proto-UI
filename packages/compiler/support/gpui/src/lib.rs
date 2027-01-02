@@ -561,11 +561,22 @@ pub fn accessible_auto_complete<E: Element>(
 }
 /// Marks the element's accessibility node as allowing multiple selection, or clears that fact.
 pub fn accessible_multi_selectable<E: Element>(el: E, multi_selectable: bool) -> impl Element {
+    accessible_multi_selectable_when(el, multi_selectable, true)
+}
+/// Conditionally contributes the multiselectable flag, leaving the wrapped node's
+/// fact alone when the authored guard is false.
+pub fn accessible_multi_selectable_when<E: Element>(
+    el: E,
+    multi_selectable: bool,
+    when: bool,
+) -> impl Element {
     Wrap(el, move |n: &mut ak::Node| {
-        if multi_selectable {
-            n.set_multiselectable()
-        } else {
-            n.clear_multiselectable()
+        if when {
+            if multi_selectable {
+                n.set_multiselectable()
+            } else {
+                n.clear_multiselectable()
+            }
         }
     })
 }
