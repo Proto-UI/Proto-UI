@@ -65,8 +65,8 @@ export function mountCheckedStyleSlotControls(
   const status = doc.createElement('p');
   status.setAttribute('role', 'status');
   status.textContent = zh
-    ? '选择允许的样式，显式编译后应用。'
-    : 'Choose an allowed style and compile to apply.';
+    ? '选择允许的样式，检查后应用。'
+    : 'Choose an allowed style and check it before applying.';
   const detail = doc.createElement('details');
   detail.hidden = true;
   const summary = doc.createElement('summary');
@@ -112,7 +112,7 @@ export function mountCheckedStyleSlotControls(
     if (!current()) return;
     const request = ++intent;
     const owns = () => current() && request === intent;
-    status.textContent = zh ? '正在编译…' : 'Compiling…';
+    status.textContent = zh ? '正在检查…' : 'Checking…';
     try {
       const active = await getSession();
       if (!active || !owns()) return;
@@ -129,7 +129,13 @@ export function mountCheckedStyleSlotControls(
         2
       );
       detail.hidden = false;
-      status.textContent = zh ? `已编译并应用：${value}` : `Compiled & applied: ${value}`;
+      status.textContent = result.reused
+        ? zh
+          ? `复用已检查结果并应用：${value}`
+          : `Reused checked result & applied: ${value}`
+        : zh
+          ? `已编译并应用：${value}`
+          : `Compiled & applied: ${value}`;
     } catch (error) {
       if (!owns()) return;
       // Keep the last-good mounted result and its code readout when an edit fails.
