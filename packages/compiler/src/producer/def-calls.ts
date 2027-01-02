@@ -948,6 +948,17 @@ function defScrollSurface(
   return host.run.obj({
     ...facts,
     moveTo: command('moveTo'),
+    request: host.handle(
+      { kind: 'scroll-request', cap },
+      host.authFn('scroll.request', (at: ts.CallExpression) =>
+        rejectSource(
+          DIAGNOSTIC_CODES.capabilityInput,
+          'scroll-setup',
+          at,
+          'scroll.request is not supported during setup; use it from an action.'
+        )
+      )
+    ),
     ...(cap.meta?.follow
       ? { toEnd: command('toEnd'), pauseFollowing: command('pauseFollowing') }
       : {}),

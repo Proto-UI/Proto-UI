@@ -622,6 +622,33 @@ export function checkCapCallStmt(
   }
   if (stmt.cap === 'scroll') {
     const scroll = state.body.capabilities.find((cap) => cap.kind === 'scroll');
+    if (stmt.op === 'reveal') {
+      if (state.behavior.phase !== 'action' || scroll?.mode !== 'vertical' || args.length !== 2)
+        return state.fail(
+          'ir-shape',
+          stmt.source,
+          'Reveal requires a vertical scroll surface and a typed family member.'
+        );
+      const family = literalText(state, stmt.args[0], stmt.source);
+      const part = dataTypeOf(state, args[1]);
+      if (
+        part?.kind !== 'part' ||
+        part.family !== family ||
+        !roleOf(state, part) ||
+        !state.body.capabilities.some(
+          (cap) =>
+            cap.kind === 'anatomy' &&
+            cap.meta?.family === family &&
+            typeof cap.meta?.role === 'string'
+        )
+      )
+        return state.fail(
+          'type-mismatch',
+          stmt.source,
+          'Scroll reveal requires a current part of the claimed family.'
+        );
+      return;
+    }
     const params = SCROLL_COMMANDS[stmt.op as keyof typeof SCROLL_COMMANDS];
     if (
       !scroll ||

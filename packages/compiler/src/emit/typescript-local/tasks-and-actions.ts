@@ -206,6 +206,16 @@ export function emitOwnedTasks(
               return call(member(focusRovingProvider, op), args);
             }
             if (cap === 'scroll' && op && ctx.scrollSurface) {
+              if (op === 'reveal') {
+                const family = args[0];
+                const claim =
+                  family &&
+                  ts.isStringLiteral(family) &&
+                  ctx.claims.find((claim) => claim.family.family.id === family.text);
+                if (!claim)
+                  reject('ir-shape', ir.source, 'Scroll reveal has no current family owner.');
+                return call(member(ctx.scrollSurface, 'reveal'), [id(claim.partName), args[1]!]);
+              }
               return call(member(ctx.scrollSurface, op), args);
             }
             if (cap === 'presence' && op && presenceProvider) {

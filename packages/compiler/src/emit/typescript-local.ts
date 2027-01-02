@@ -335,7 +335,9 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
       scroll.policies?.projection ||
       scroll.meta?.publish ||
       scroll.meta?.follow ||
-      [...info.behaviors.values()].some((facts) => facts.capOps.has('scroll.moveTo')))
+      [...info.behaviors.values()].some(
+        (facts) => facts.capOps.has('scroll.moveTo') || facts.capOps.has('scroll.reveal')
+      ))
   );
   const scrollGeometryName =
     scroll && scroll.mode !== 'both' && (!scrollSurface || capabilityOf(ir.capabilities, 'window'))
