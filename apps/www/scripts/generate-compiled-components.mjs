@@ -24,6 +24,9 @@ import {
   previewId,
 } from './compiled-components-manifest.mjs';
 
+import { CHECKED_STYLE_SLOTS } from './checked-style-slot-entries.mjs';
+import { createWebsiteCheckedStylePlanner } from './checked-style-slot-manifest.mjs';
+
 const REPO_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 const OUT_DIR = path.resolve(REPO_ROOT, COMPILED_WC_DIR);
 
@@ -98,6 +101,14 @@ export async function compileExpectedOutputs() {
   const program = componentProgram(entries);
   const isolated = new Set(ISOLATED_PREVIEW_ENTRIES.map((entry) => entry.source));
   const isolatedProgram = componentProgram(ISOLATED_PREVIEW_ENTRIES, undefined, true);
+  const checkedStyles = createWebsiteCheckedStylePlanner(
+    CHECKED_STYLE_SLOTS,
+    LINKED_WC_ENTRIES.filter(
+      (entry) => 'surface' in entry && isPreviewEntry(entry) && previewId(entry) === entry.id
+    ),
+    (entry) => produceEntry(program, entry),
+    REPO_ROOT
+  );
   const outputs = new Map();
   const imports = [];
   const registrations = [];
@@ -107,7 +118,9 @@ export async function compileExpectedOutputs() {
   const linked = [];
   for (const entry of entries) {
     const standalone = isolated.has(entry.source);
-    const produced = produceEntry(standalone ? isolatedProgram : program, entry);
+    const checkedStyle = checkedStyles.get(entry.id);
+    const produced = checkedStyle ?? produceEntry(standalone ? isolatedProgram : program, entry);
+    if (checkedStyle) outputs.set(checkedStyle.file, checkedStyle.output);
     if (REQUIRED_WC_LINKS.has(entry)) linked.push({ entry, ...produced });
     const ir = produced.component;
     const emitted = emitWebComponents(ir, {
@@ -169,6 +182,7 @@ export async function compileExpectedOutputs() {
         : `ctor: ${componentName}`,
       `propKeys: ${JSON.stringify(propKeys)}`,
     ];
+    if (checkedStyle) fields.push(`checkedStyleSlot: ${checkedStyle.registration}`);
     if (ir.projections.length)
       fields.push(`exposeReadKeys: ${JSON.stringify(ir.projections.map((p) => p.name))}`);
     const focus = ir.capabilities.find((capability) => capability.kind === 'focus')?.meta;
@@ -250,11 +264,20 @@ export async function planWebsiteComponents(watchFile, standaloneId, publish) {
     standalone ? [...LINKED_WC_ENTRIES, standalone] : LINKED_WC_ENTRIES,
     watchFile
   );
+  const checkedStyles = createWebsiteCheckedStylePlanner(
+    CHECKED_STYLE_SLOTS,
+    LINKED_WC_ENTRIES.filter(
+      (entry) => 'surface' in entry && isPreviewEntry(entry) && previewId(entry) === entry.id
+    ),
+    (entry) => produceEntry(program, entry),
+    REPO_ROOT
+  );
   const parts = new Map();
   // 首次导入只编译被请求的部件。声明模块以源码位置为身份，跨批次共享。
   for (const entry of LINKED_WC_ENTRIES) {
     parts.set(entry.id, async () => {
-      const { component, declarations } = produceEntry(program, entry);
+      const { component, declarations } =
+        checkedStyles.get(entry.id) ?? produceEntry(program, entry);
       const sites = new Map();
       for (const [key, site] of declarations) {
         const fileName = path.relative(REPO_ROOT, site.fileName).split(path.sep).join('/');
