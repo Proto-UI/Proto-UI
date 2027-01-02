@@ -49,6 +49,12 @@
       "reason": "Focused PR test: Flutter admission rejects unsupported lowering and canonical Dart name collisions before the printer runs."
     },
     {
+      "file": "packages/compiler/test/flutter-owned-decoration.node-test.mjs",
+      "required": true,
+      "reason": "Focused PR test: strict Flutter emission of the authored absolute layer and actual Liquid Glass Slider Track. The native geometry, pixels, input and semantics consumer requires the Flutter SDK and runs in the complete consumer suite.",
+      "namePattern": "^Flutter emits independently placed owned decoration widgets and the official Glass track$"
+    },
+    {
       "file": "packages/compiler/test/slot-root-view-admission.node-test.mjs",
       "required": true,
       "reason": "Fixed PR core test: only a target whose slot root can own a view admits a projection there."

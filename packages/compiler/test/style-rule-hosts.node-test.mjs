@@ -291,8 +291,19 @@ test('owned style target classification preserves declaration order and isolates
   check(styleRulesForTarget(ir.capabilities, first.meta.target), [first, active]);
   check(styleRulesForTarget(ir.capabilities, second.meta.target), [second]);
   check(styleRulesForTarget(ir.capabilities, 'unknown'), []);
-  // Native decoration placement is not established by source target classification.
-  assert.throws(() => emitFlutter(ir), /Flutter does not support owned decorations/);
+  // Ordinary-flow decoration is still tracked separately from the absolute native layer.
+  await t.test('Flutter ordinary-flow decoration remains open (#3279)', { todo: true }, () => {
+    assert.throws(
+      () => emitFlutter(ir),
+      (error) => {
+        assert.equal(error.category, 'backend-missing');
+        assert.equal(error.capabilityKey, 'style-rule');
+        assert.deepEqual(error.criterion, ['C-FEEDBACK-STYLE-OWNED-TARGET-0001-SUPPORT']);
+        assert.equal(error.trackingRef, 'https://github.com/Proto-UI/Proto-UI/issues/3279');
+        return true;
+      }
+    );
+  });
 
   const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
   try {

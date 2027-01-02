@@ -916,6 +916,7 @@ class TokenTheme extends InheritedWidget {
     super.key,
     required this.style,
     this.surface,
+    this.ownedDecoration,
     required super.child,
   }) : animated = null;
 
@@ -925,11 +926,17 @@ class TokenTheme extends InheritedWidget {
     super.key,
     required this.animated,
     this.surface,
+    this.ownedDecoration,
     required super.child,
   }) : style = null;
 
   final Widget Function(List<String> tokens, Widget child)? style;
   final TokenSurface? Function(List<String> tokens)? surface;
+
+  /// Resolves the native placement of an authored absolute decorative leaf.
+  /// The child is styled independently of its owner. Return a Positioned
+  /// widget under the generated Stack; the runtime makes its entire child inert.
+  final Positioned Function(List<String> tokens, Widget child)? ownedDecoration;
   final Widget Function(
     List<String> tokens,
     TokenTransition transition,
@@ -946,7 +953,10 @@ class TokenTheme extends InheritedWidget {
 
   @override
   bool updateShouldNotify(TokenTheme old) =>
-      style != old.style || animated != old.animated || surface != old.surface;
+      style != old.style ||
+      animated != old.animated ||
+      surface != old.surface ||
+      ownedDecoration != old.ownedDecoration;
 }
 
 /// The tokens of a part whose fill gives way to glass: those for its place and size, which lie around
@@ -965,6 +975,45 @@ class ProtoPlacedTokens {
   static final _placing = RegExp(
     '${_places.pattern}|^(transition|duration|delay|ease)(-|\$)',
   );
+}
+
+/// Stable empty paint leaf. The absolute layer uses no space in its owning
+/// Stack and neither a theme widget nor its paint may claim focus, semantics
+/// or a pointer event from the real control.
+class ProtoOwnedDecoration extends StatelessWidget {
+  const ProtoOwnedDecoration({super.key, required this.tokens});
+
+  final List<String> tokens;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = TokenTheme.maybeOf(context);
+    final placed = ProtoPlacedTokens(tokens);
+    final child = TokenStyle(
+      tokens: placed.look,
+      child: const SizedBox.shrink(),
+    );
+    final resolver = theme?.ownedDecoration;
+    if (theme != null && resolver == null) {
+      throw FlutterError(
+        'TokenTheme.ownedDecoration must resolve the native geometry of an absolute decorative leaf.',
+      );
+    }
+    final position = resolver?.call(placed.place, child) ??
+        Positioned.fill(child: child);
+    return Positioned(
+      key: position.key,
+      left: position.left,
+      top: position.top,
+      right: position.right,
+      bottom: position.bottom,
+      width: position.width,
+      height: position.height,
+      child: IgnorePointer(
+        child: ExcludeSemantics(child: ExcludeFocus(child: position.child)),
+      ),
+    );
+  }
 }
 
 class TokenStyle extends StatelessWidget {
