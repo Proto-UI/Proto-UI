@@ -335,3 +335,55 @@ for (const [slug, module] of Object.entries({ autocomplete, combobox, command })
     }
   });
 }
+
+// A Root can retire before descendants finish their own lifecycle. The exposed item snapshot
+// remains readable while that Item's own session is live, but it no longer has a domain position.
+for (const [slug, module] of Object.entries({ autocomplete, combobox, command })) {
+  it(`${slug} reports no collection position once its Root retires`, async () => {
+    const { make } = runtimeHarness();
+    const family = (module as any)[slug.toUpperCase() + '_FAMILY'];
+    const root = make((module as any)[slug + 'Root'], null, { defaultOpen: true });
+    const part = (role: string, parent: EventTarget) =>
+      make(
+        definePrototype({
+          name: `position-probe-${slug}-${role}`,
+          setup(def: any) {
+            def.anatomy.claim(family, { role });
+          },
+        }),
+        parent
+      );
+    const input = part('input', root.target);
+    const content = part('content', root.target);
+    const first = make((module as any)[slug + 'Item'], content.target, { value: 'apple' });
+    const last = make((module as any)[slug + 'Item'], content.target, {
+      value: 'pear',
+      textValue: 'Pear',
+    });
+    const read = () => last.session.invokeInCallbackScope(() => last.exposes.getCollectionItem());
+    try {
+      for (const item of [root, input, content, first, last]) await item.session.mount();
+      expect(read()).toMatchObject({
+        value: 'pear',
+        text: 'Pear',
+        completion: 'Pear',
+        index: 1,
+        total: 2,
+        first: false,
+        last: true,
+      });
+      await root.session.dispose();
+      expect(read()).toMatchObject({
+        value: 'pear',
+        text: 'Pear',
+        completion: 'Pear',
+        index: -1,
+        total: 0,
+        first: false,
+        last: false,
+      });
+    } finally {
+      for (const part of [last, first, content, input, root]) await part.session.dispose();
+    }
+  });
+}
