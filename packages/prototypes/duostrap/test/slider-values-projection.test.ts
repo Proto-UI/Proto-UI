@@ -81,6 +81,7 @@ it('renders the real Values slots and routes each indexed keyboard request throu
   expect(commits).toEqual([[25, 80]]);
   expect(f.thumbs[0].getAttribute('role')).toBe('slider');
   expect(f.thumbs[0].getAttribute('aria-valuenow')).toBe('25');
+  expect((f.value.shadowRoot ?? f.value).textContent).toContain('25, 80');
   expect(f.thumbs[1].getAttribute('aria-valuenow')).toBe('80');
   expect(f.thumbs[0].getAttribute('aria-valuemin')).toBe('0');
   expect(f.thumbs[0].getAttribute('aria-valuemax')).toBe('100');
@@ -158,4 +159,32 @@ it('preserves segment selectors, root ARIA and RTL/vertical key intent', async (
   expect(segment.getExposes().startPercentage.get()).toBe(20);
   expect(segment.getExposes().extent.get()).toBe(30);
   expect(segment.getAttribute('aria-hidden')).toBe('true');
+  expect(f.root.getAttribute('data-pui-style')?.split(' ')).toContain('flex-col');
+  expect(f.track.getAttribute('data-pui-style')?.split(' ')).toContain('h-[200px]');
+  setElementProps(f.root, {
+    defaultValue: [20, 50, 80],
+    step: 5,
+    orientation: 'horizontal',
+    direction: 'rtl',
+  });
+  await flush();
+  expect(f.root.getAttribute('data-pui-style')?.split(' ')).not.toContain('flex-col');
+  expect(f.thumbs[0].getAttribute('aria-orientation')).toBe('horizontal');
+  expect(segment.getAttribute('data-pui-style')?.split(' ')).toContain(
+    'right-[calc(var(--pui-start-percentage)*1%)]'
+  );
+});
+
+it('keeps both indexed thumbs and their minimum gap when moving to keyboard bounds', async () => {
+  const f = await fixture({ minStepsBetweenValues: 2 });
+  const [low, high] = f.thumbs;
+  await key(low, 'End');
+  expect(f.x.getValue()).toEqual([70, 80]);
+  expect(low.getAttribute('aria-valuenow')).toBe('70');
+  await key(high, 'Home');
+  expect(f.x.getValue()).toEqual([70, 80]);
+  expect(high.getAttribute('aria-valuenow')).toBe('80');
+  await key(low, 'Home');
+  expect(f.x.getValue()).toEqual([0, 80]);
+  expect(f.marker.parentElement).toBe(low);
 });

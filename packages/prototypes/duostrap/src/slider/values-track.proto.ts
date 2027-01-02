@@ -1,28 +1,21 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asSliderValuesTrack,
-  type SliderValuesPartProps,
-  type SliderValuesPartExposes,
-} from '@proto.ui/prototypes-base/slider';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesTrack } from '@proto.ui/prototypes-base/slider/values-track/proto';
 
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+export default definePrototype({
   name: 'duostrap-slider-values-track',
   setup(def) {
-    const inherited = asSliderValuesTrack();
-    // Structural rail matching Duostrap recessed progress track vocabulary.
-    def.feedback.style.use(
-      tw(
+    const { orientation, disabled } = asSliderValuesTrack();
+    def.rule({
+      when: () => true,
+      style: tw(
         'relative block h-[20px] w-full touch-none select-none rounded-[4px] bg-[linear-gradient(#f5f5f5,#f9f9f9)] shadow-[inset_0_1px_2px_rgb(0_0_0/10%)]'
-      )
-    );
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-[200px] w-[20px]')),
+      ),
     });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-65')),
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('h-[200px] w-[20px]'),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(disabled), style: tw('opacity-65') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
