@@ -496,6 +496,7 @@ const targets = {
       ...gpuiPanels,
       ...sliderValuesParts,
       ...resizableParts,
+      'liquid-glass/resizable/handle',
       ...carouselParts,
       ...shadcnLayoutParts,
       'base/slider/field-thumb',
@@ -899,6 +900,8 @@ const targets = {
       'base/resizable/handle separator',
       'duostrap/resizable/handle orientation',
       'duostrap/resizable/handle separator',
+      'liquid-glass/resizable/handle orientation',
+      'liquid-glass/resizable/handle separator',
       ...['base', 'brutalist'].flatMap((library) => [
         `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,

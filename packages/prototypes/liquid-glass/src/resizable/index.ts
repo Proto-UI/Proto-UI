@@ -4,9 +4,12 @@ import type {
   ResizableRootExposes,
   ResizablePanelProps,
   ResizablePanelExposes,
+  ResizableHandleProps,
+  ResizableHandleExposes,
 } from '@proto.ui/prototypes-base/resizable';
 import root from './root.proto';
 import panel from './panel.proto';
+import handle from './handle.proto';
 
 export type * from '@proto.ui/prototypes-base/resizable';
 export type LiquidGlassResizableRootProps = ResizableRootProps & {
@@ -22,8 +25,17 @@ export const resizablePanel = panel as Prototype<
   ResizablePanelExposes
 >;
 export { resizableRoot as liquidGlassResizableRoot, resizablePanel as liquidGlassResizablePanel };
-export {
-  resizableHandle,
-  liquidGlassResizableHandle,
-  type LiquidGlassResizableHandleProps,
-} from './resizable.proto';
+export type LiquidGlassResizableHandleProps = ResizableHandleProps & {
+  /** Show a floating rounded-full capsule grabber inside the single handle owner. */
+  withHandle?: boolean;
+  /** Visual hierarchy for the grabber capsule. */
+  prominence?: 'regular' | 'prominent';
+  /** Auto enables translucent layering when user preferences allow; opaque forces solid fallback fills. */
+  material?: 'auto' | 'opaque';
+};
+
+export const resizableHandle = handle as Prototype<
+  LiquidGlassResizableHandleProps,
+  ResizableHandleExposes
+>;
+export { resizableHandle as liquidGlassResizableHandle };
