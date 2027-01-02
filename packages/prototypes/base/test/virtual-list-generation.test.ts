@@ -298,3 +298,95 @@ it('never inserts a row invalidated by its accessibility attribute callback', as
   expect(connected).toEqual(['current-0', 'current-1']);
   expect(f.rows().map((node) => node.textContent)).toEqual(['current-0', 'current-1']);
 });
+
+it('ignores late reject of a committed window without replacing live views', async () => {
+  const f = fixture();
+  const commit = f.collection.commit;
+  let last: Parameters<typeof commit>[0] | undefined;
+  f.collection.commit = (request, keys) => {
+    const accepted = commit(request, keys);
+    if (accepted) last = request;
+    return accepted;
+  };
+  const host = f.attach();
+  await flush();
+  expect(last).toBeDefined();
+  const committed = f.collection.snapshot();
+  const nodes = f.rows();
+  expect(committed).toMatchObject({
+    status: 'committed',
+    materializedKeys: ['old-0', 'old-1', 'old-2'],
+  });
+  const settled = last!;
+  f.collection.reject(settled);
+  await flush();
+  console.log(
+    'LATE_REJECT_AFTER_COMMIT',
+    f.collection.snapshot().status,
+    JSON.stringify(f.collection.snapshot().materializedKeys),
+    f.rows().length
+  );
+  expect(f.collection.snapshot()).toEqual(committed);
+  expect(f.rows()).toEqual(nodes);
+  host.refresh();
+  expect(f.rows()).toEqual(nodes);
+  expect(f.collection.snapshot().status).toBe('committed');
+  host.dispose();
+  const idle = f.collection.snapshot();
+  f.collection.reject(settled);
+  expect(f.collection.snapshot()).toEqual(idle);
+  f.attach();
+  await flush();
+  const replacement = f.collection.snapshot();
+  const replacementNodes = f.rows();
+  expect(replacement.status).toBe('committed');
+  expect(replacement.generation).toBeGreaterThan(committed.generation);
+  f.collection.reject(settled);
+  expect(f.collection.snapshot()).toEqual(replacement);
+  expect(f.rows()).toEqual(replacementNodes);
+});
+
+it('rejects only the current pending window and preserves later commitments', () => {
+  const collection = createWindowedCollection({ overscanItems: 0 });
+  collection.setItems(['a', 'b', 'c']);
+  const first = collection.propose(0, 1)!;
+  expect(collection.commit(first, first.keys)).toBe(true);
+  const pending = collection.propose(1, 2)!;
+  const awaiting = collection.snapshot();
+  collection.reject(first);
+  expect(collection.snapshot()).toEqual(awaiting);
+  collection.reject(pending);
+  expect(collection.snapshot()).toMatchObject({
+    status: 'unavailable',
+    committed: null,
+    materializedKeys: [],
+  });
+  expect(collection.commit(pending, pending.keys)).toBe(false);
+  const rejected = collection.snapshot();
+  collection.reject(pending);
+  expect(collection.snapshot()).toEqual(rejected);
+  const next = collection.propose(2, 3)!;
+  expect(collection.commit(next, next.keys)).toBe(true);
+  const latest = collection.snapshot();
+  collection.reject(pending);
+  expect(collection.snapshot()).toEqual(latest);
+  collection.reject(next);
+  expect(collection.snapshot()).toEqual(latest);
+});
+
+it('keeps a valid committed range after an unavailable proposal supersedes pending work', () => {
+  const collection = createWindowedCollection({ overscanItems: 0 });
+  collection.setItems(['a', 'b', 'c']);
+  const first = collection.propose(0, 1)!;
+  expect(collection.commit(first, first.keys)).toBe(true);
+  const pending = collection.propose(1, 2)!;
+  expect(collection.propose(-1, 2)).toBeNull();
+  const unavailable = collection.snapshot();
+  expect(unavailable).toMatchObject({
+    status: 'unavailable',
+    committed: { start: 0, end: 1 },
+    materializedKeys: ['a'],
+  });
+  collection.reject(pending);
+  expect(collection.snapshot()).toEqual(unavailable);
+});

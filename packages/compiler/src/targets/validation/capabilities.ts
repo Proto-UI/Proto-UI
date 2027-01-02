@@ -104,6 +104,12 @@ export function validateBodyCapabilities(
     )
       shapeFail("presence until 'motion' requires def.view.motion.");
     if (cap.kind === 'presence') {
+      if (
+        cap.policies?.content === 'retain' &&
+        (body.view.kind !== 'element' ||
+          !body.capabilities.some((other) => other.kind === 'overlay'))
+      )
+        shapeFail("presence content 'retain' requires an element-rooted overlay.");
       const given = new Set(cap.inputs.map(({ name }) => name));
       const issue = presencePathIssue(cap.meta?.path, given);
       if (issue) shapeFail(issue);
@@ -219,6 +225,15 @@ export function validateBodyCapabilities(
         shapeFail('A window requires a scroll axis that stays.');
       if (cap.meta?.follow && (cap.meta.follow !== 'end' || !cap.mode || cap.mode === 'both'))
         shapeFail('A surface that follows its end requires one axis that stays.');
+      if (cap.meta?.followFacts === 'detailed') {
+        if (cap.meta.follow !== 'end' || (cap.mode !== 'horizontal' && cap.mode !== 'vertical'))
+          shapeFail('Detailed follow facts require a single fixed following axis.');
+        if (
+          cap.meta.publish === undefined &&
+          !body.domains?.some((domain) => domain.kind === 'scroll')
+        )
+          shapeFail('Detailed follow facts require the complete scroll domain or publisher.');
+      }
       if (cap.meta?.publish !== undefined) {
         const pub = actionRef(cap.meta.publish, cap.source);
         const facts = scrollFacts(cap);

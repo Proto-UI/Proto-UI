@@ -14,6 +14,13 @@ lifecycleRationale:
 
 summary: Validate authoring phases, readonly props, controlled ownership, typed public projections and Context/owned-async composition without using current implementation as an oracle.
 cases:
+  - id: T-COMPILER-AUTHORING-0001-CASE-RETAINED-CONTENT
+    title: Keep logical child identities while the closed overlay is inaccessible
+    covers: [C-COMPILER-AUTHORING-0001-RETAINED-CONTENT]
+    expectation: >-
+      With a closed Select and an authored option text distinct from its value, explicit retention lets the owner read and update the option text without opening. Its children preserve their identities through open, selection, close and reopening. The closed holder has no painted bounds, cannot receive focus and excludes the children from the accessibility tree. Disposal retires them. The omitted policy still unmounts closed children. Targets or rooted layouts without this capability diagnose the declaration.
+
+
   - id: T-COMPILER-AUTHORING-0001-CASE-METHOD-RECORD
     title: Synchronous methods preserve optional data and isolate queued observers
     covers: [C-COMPILER-AUTHORING-0001-RECORDS, C-COMPILER-AUTHORING-0001-DELIVERY]
@@ -172,6 +179,14 @@ implementations:
     required: false
     path: packages/compiler/test/target-alignment-hosts.node-test.mjs
     consumesCases: [T-COMPILER-AUTHORING-0001-CASE-TARGET-ALIGNMENT]
+  - id: retained-overlay-children
+    kind: runtime-test
+    status: active
+    required: false
+    path: packages/compiler/test/retained-overlay-children.node-test.mjs
+    consumesCases: [T-COMPILER-AUTHORING-0001-CASE-RETAINED-CONTENT]
+    notes:
+      - React and Vue 3 generated consumers run their real closed Select and its default-policy control in Chromium. Other targets reject the explicit retained policy until they implement it.
   - id: compiler-hook-identity
     kind: runtime-test
     status: active
@@ -252,4 +267,7 @@ revisions:
   - version: 0.4.0-alpha.0
     change: clarified
     summary: Dated the introduction at 0.4.0-alpha.0, the first version that contains it. Earlier revisions keep the 0.4.0 they were recorded with.
+  - version: 0.4.0
+    change: revised
+    summary: Record independent real-consumer traces for explicit retained overlay content and rejection by unsupported targets.
 tags: [compiler, authoring, conformance, controlled, context, async]

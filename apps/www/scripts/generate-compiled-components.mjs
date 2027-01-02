@@ -77,6 +77,17 @@ function printHeader(entry) {
   ]);
 }
 
+/** A Vite-only WC module never has a sibling file to statically import. */
+export function shouldDeferWcModule(id, hasDiskModule, extension) {
+  return (
+    !hasDiskModule ||
+    extension ||
+    /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
+    id.startsWith('duostrap-resizable-') ||
+    id.startsWith('liquid-glass-')
+  );
+}
+
 /** @returns {Promise<Map<string, string>>} Standalone, byte-for-byte checked-in products. */
 export async function compileExpectedOutputs() {
   const entries = [
@@ -149,13 +160,8 @@ export async function compileExpectedOutputs() {
       )
     )
       propKeys.push('styleProjection');
-    // 大型联编族、编辑器与 Liquid Glass 部件只在第一次实际挂载前加载。注册仍同步完成。
-    const lazy =
-      extension ||
-      /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
-      id.startsWith('duostrap-resizable-') ||
-      id.startsWith('liquid-glass-');
-    if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
+    const lazy = shouldDeferWcModule(id, disk, extension);
+    if (!lazy) imports.push(`import { ${componentName} } from '${specifier}';`);
     const fields = [
       `tagName: '${tagName}'`,
       lazy

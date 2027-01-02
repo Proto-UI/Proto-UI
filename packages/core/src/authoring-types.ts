@@ -1097,6 +1097,8 @@ export interface ViewDefinition {
   presence(
     options: {
       present: BoolIn;
+      /** Retain logical overlay children while the closed view is hidden. */
+      content?: 'retain';
       mode?: 'immediate' | 'transition';
       duration?: NumIn;
       until?: 'motion';

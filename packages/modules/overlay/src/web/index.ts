@@ -8,6 +8,7 @@ import {
 } from '@proto.ui/module-positioning/web';
 
 import { createWebBoundaryHostBridge } from '@proto.ui/module-boundary';
+import { runAllSteps } from '@proto.ui/core/internal';
 import { createWebOverlayModal } from './modal-lock';
 import { createZIndexOverlayLayerScheduler } from './z-index-layer-scheduler';
 import type { TargetAlignmentStatus } from '@proto.ui/core';
@@ -92,6 +93,8 @@ export interface OverlayScope {
 export interface OverlayLayerInputs {
   open: boolean;
   shown: boolean;
+  /** Retain logical children in the framework's owned, hidden portal holder. */
+  retainClosedContent?: boolean;
   modal?: boolean;
   /** `false` keeps a passive layer out of the arbitration of outside presses and focus. */
   boundaryStack?: boolean;
@@ -708,7 +711,19 @@ export class OverlaySurface {
     this.#project = standalone
       ? () => {}
       : () => {
-          const { open, shown, portal = true, container } = read();
+          const { open, shown, portal = true, container, retainClosedContent } = read();
+          if (retainClosedContent) {
+            if (!holder)
+              throw new TypeError('Retained overlay content needs an owned portal holder.');
+            holder.inert = !shown;
+            if (shown) holder.removeAttribute('aria-hidden');
+            else holder.setAttribute('aria-hidden', 'true');
+            holder.style.setProperty(
+              'display',
+              shown ? 'contents' : 'none',
+              shown ? '' : 'important'
+            );
+          }
           if (!open) this.close();
           if (!shown || !portal) unlink();
           else if (moved !== owner && !(logicalParent in linked)) {
@@ -796,7 +811,13 @@ export class OverlaySurface {
         scrollFrameWin = frameWin;
       }
     };
+    let acquiringLayer = false;
+    let refreshAfterAcquisition = false;
     const update = () => {
+      if (acquiringLayer) {
+        refreshAfterAcquisition = true;
+        return;
+      }
       const frame = geometry.current();
       if (!frame || signal.aborted) return;
       const inputs = read();
@@ -832,7 +853,6 @@ export class OverlaySurface {
           previous: this.#adoptedFocus === undefined ? activeEl(doc) : this.#adoptedFocus,
         };
         this.#layer = layer;
-        stack.add(layer);
         this.#scopeActive =
           this.#scopeIntent !== undefined
             ? this.#scopeIntent
@@ -843,43 +863,11 @@ export class OverlaySurface {
         this.#adoptedFocus = undefined;
         tabIndex = root.getAttribute('tabindex');
         styles = styleNames.map((k) => root.style.getPropertyValue(k));
-        if (inputs.scope && tabIndex === null) root.tabIndex = -1;
-        if (inputs.position) {
-          const viewObserver = win?.ResizeObserver;
-          const Observer =
-            typeof viewObserver === 'function'
-              ? viewObserver
-              : typeof ResizeObserver === 'function'
-                ? ResizeObserver
-                : undefined;
-          if (Observer) observer = new Observer(update);
-          win?.addEventListener('resize', update, { signal: life.signal });
-          // Coalesce high-frequency capture-phase scroll events to at most one layout pass per frame.
-          doc.addEventListener('scroll', scheduleScrollUpdate, {
-            capture: true,
-            signal: life.signal,
-          });
-        }
         const modal = inputs.modal ? createWebOverlayModal(doc) : undefined;
-        const releaseLayer = inputs.layerRole
-          ? (stack.scheduler ??= createZIndexOverlayLayerScheduler()).attach(root, {
-              role: inputs.layerRole,
-              offset: 0,
-              modal: inputs.modal ?? false,
-              portal: inputs.portal ?? true,
-            })
-          : undefined;
-        modal?.lock();
-        shownLayout = JSON.stringify(inputs.availableLayout);
-        space = inputs.availableSpace
-          ? createWebAvailableSpaceHost().attach({
-              target: root,
-              boundary: 'root-content',
-              viewEpoch: frame.generation,
-              layout: inputs.availableLayout && readAvailableLayout(inputs.availableLayout),
-            })
-          : undefined;
-        this.#stop = (restore) => {
+        let releaseLayer: (() => void) | undefined;
+        let revoked = false;
+        let restoreOnRetirement = false;
+        const retire = (restore: boolean) => {
           this.#stop = this.#layer = undefined;
           space?.dispose();
           space = undefined;
@@ -897,6 +885,87 @@ export class OverlaySurface {
           if (inputs.position) styleNames.forEach((k, i) => root.style.setProperty(k, styles[i]!));
           stack.remove(layer, restore);
         };
+        // Resource acquisition changes the real DOM and can synchronously run
+        // authored/custom-element callbacks. Install the retirement intent now,
+        // and finish releasing this layer before any successor acquires resources.
+        this.#stop = (restore) => {
+          if (acquiringLayer) {
+            if (!revoked) restoreOnRetirement = restore;
+            revoked = true;
+          } else retire(restore);
+        };
+        const current = () =>
+          !revoked &&
+          !signal.aborted &&
+          root.ownerDocument === doc &&
+          owner.isConnected &&
+          geometry.current() === frame &&
+          read().open;
+        const acquire = () => {
+          stack.add(layer);
+          if (!current()) return false;
+          if (inputs.scope && tabIndex === null) root.tabIndex = -1;
+          if (!current()) return false;
+          if (inputs.position) {
+            const viewObserver = win?.ResizeObserver;
+            const Observer =
+              typeof viewObserver === 'function'
+                ? viewObserver
+                : typeof ResizeObserver === 'function'
+                  ? ResizeObserver
+                  : undefined;
+            if (Observer) observer = new Observer(update);
+            win?.addEventListener('resize', update, { signal: life!.signal });
+            // Coalesce high-frequency capture-phase scroll events to at most one layout pass per frame.
+            doc.addEventListener('scroll', scheduleScrollUpdate, {
+              capture: true,
+              signal: life!.signal,
+            });
+          }
+          if (!current()) return false;
+          if (inputs.layerRole)
+            releaseLayer = (stack.scheduler ??= createZIndexOverlayLayerScheduler()).attach(root, {
+              role: inputs.layerRole,
+              offset: 0,
+              modal: inputs.modal ?? false,
+              portal: inputs.portal ?? true,
+            });
+          if (!current()) return false;
+          modal?.lock();
+          if (!current()) return false;
+          shownLayout = JSON.stringify(inputs.availableLayout);
+          space = inputs.availableSpace
+            ? createWebAvailableSpaceHost().attach({
+                target: root,
+                boundary: 'root-content',
+                viewEpoch: frame.generation,
+                layout: inputs.availableLayout && readAvailableLayout(inputs.availableLayout),
+              })
+            : undefined;
+          return current();
+        };
+        acquiringLayer = true;
+        let completed = false;
+        let refresh = false;
+        try {
+          runAllSteps([
+            () => {
+              completed = acquire();
+            },
+            () => {
+              if (!completed) retire(restoreOnRetirement);
+            },
+          ]);
+        } finally {
+          acquiringLayer = false;
+          refresh = refreshAfterAcquisition;
+          refreshAfterAcquisition = false;
+        }
+        if (refresh) {
+          update();
+          return;
+        }
+        if (!completed) return;
       }
       const layout = inputs.availableLayout && JSON.stringify(inputs.availableLayout);
       if (layout !== shownLayout && inputs.availableLayout) {

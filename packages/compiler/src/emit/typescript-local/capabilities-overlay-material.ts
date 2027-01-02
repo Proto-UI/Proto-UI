@@ -292,6 +292,7 @@ export function setupOverlayAndComposite(
     const findOverlayInput = (name: string) => overlay.inputs.find((input) => input.name === name);
     const openInput = findOverlayInput('open')!;
     const presentInput = presenceCap?.inputs.find((input) => input.name === 'present');
+    const retainClosedContent = presenceCap?.policies?.content === 'retain';
     const effectiveOpen = (environment: Environment): ts.Expression =>
       call(member(surface, 'isOpen'), [readBehavior(ctx, openInput.fn, environment)]);
     const keepsExpr = (environment: Environment, open?: ts.Expression): ts.Expression =>
@@ -311,6 +312,7 @@ export function setupOverlayAndComposite(
                 .filter(({ name }) => !Object.hasOwn(layoutPaths, name))
                 .map((input) => property(input.name, readBehavior(ctx, input.fn, snapshot))),
               property('shown', keepsExpr(snapshot)),
+              ...(retainClosedContent ? [property('retainClosedContent', f.createTrue())] : []),
               ...layerOptions,
               ...layoutOption(overlay),
               ...(positioningCap
@@ -368,7 +370,7 @@ export function setupOverlayAndComposite(
                             property(input.name, readBehavior(ctx, input.fn, snapshot))
                           ),
                           ...Object.entries(presenceCap.policies ?? {})
-                            .filter(([name]) => name !== 'until')
+                            .filter(([name]) => name !== 'until' && name !== 'content')
                             .map(([name, value]) => property(name, f.createStringLiteral(value))),
                         ],
                         true
@@ -385,8 +387,9 @@ export function setupOverlayAndComposite(
         : [])
     );
     body.push(...followed.commit(viewCommit, [exprStmt(call(member(surface, 'project'), []))]));
-    if (presence && presentInput) ctx.presenceGate = keepsExpr(rendered, effectiveOpen(rendered));
-    else ctx.overlayOpen = () => effectiveOpen(rendered);
+    if (presence && presentInput) {
+      if (!retainClosedContent) ctx.presenceGate = keepsExpr(rendered, effectiveOpen(rendered));
+    } else ctx.overlayOpen = () => effectiveOpen(rendered);
     ctx.overlayWrap = (view) => portal.wrap(view, surface);
   }
 }

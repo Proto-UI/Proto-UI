@@ -2014,6 +2014,7 @@
     "src/virtual-list/index.ts",
     "src/virtual-list/model.ts",
     "src/virtual-list/types.ts",
+    "src/virtual-list/viewport.proto.ts",
     "src/virtual-list/virtual-list.proto.ts",
     "src/virtual-list/web.ts",
     "src/virtual-list/web/index.ts"
