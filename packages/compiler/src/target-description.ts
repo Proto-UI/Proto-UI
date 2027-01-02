@@ -717,7 +717,7 @@ export const TARGET_DESCRIPTIONS: Readonly<Record<ProtoTarget, TargetDescription
     name: 'vue2',
     composedRootInput: 'declared-trigger',
     slotRootOwner: true,
-    realizations: { ...web, presence: { ...web.presence, policies: defaultPresencePolicies } },
+    realizations: web,
     language: 'typescript',
     publication: 'synchronous',
     events: 'emit',

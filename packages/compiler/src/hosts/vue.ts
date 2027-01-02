@@ -71,7 +71,7 @@ function vueLocalBinding<const T extends { target: string; composition: boolean 
       geometryEffects: (spec) => bindGeometryEffects(state, spec),
       sync: (dependencies, effect) => bindSync(state, dependencies, effect),
       render: (renderSetup, view, inputs) => bindRender(state, renderSetup, view, inputs),
-      portal: () => bindPortal(state),
+      portal: (retainClosedContent) => bindPortal(state, retainClosedContent),
       viewCommit: createViewCommit(state),
       ...(state.hasEvents
         ? { inactive: f.createPrefixUnaryExpression(ts.SyntaxKind.ExclamationToken, state.active) }

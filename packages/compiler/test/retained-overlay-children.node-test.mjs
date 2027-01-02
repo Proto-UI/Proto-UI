@@ -146,7 +146,43 @@ function mountVue() {
   window.releaseFixture = () => app.unmount();
 }
 
-async function exercise(page, retain) {
+function mountVue2() {
+  const { Root, Trigger, Content, Item, Value, Vue } = window.consumer;
+  const host = document.body.appendChild(document.createElement('main'));
+  const vm = new Vue({
+    data: () => ({ label: 'Alpha', rendered: true }),
+    render(h) {
+      return h(
+        'main',
+        this.rendered
+          ? [
+              h(Root, { props: { defaultValue: 'alpha' } }, [
+                h(Trigger, { props: { accessibleLabel: 'Choose' } }, [
+                  h(Value, { props: { placeholder: 'Pick a letter' } }),
+                ]),
+                h(Content, { props: { position: 'popper' } }, [
+                  h(Item, { props: { value: 'alpha', textValue: this.label } }, [this.label]),
+                  h(Item, { props: { value: 'beta', textValue: 'Beta' } }, ['Beta']),
+                ]),
+              ]),
+            ]
+          : []
+      );
+    },
+  }).$mount(host);
+  window.renameAlpha = async (value) => {
+    vm.label = value;
+    await vm.$nextTick();
+  };
+  window.releaseFixture = async () => {
+    vm.rendered = false;
+    await vm.$nextTick();
+    vm.$destroy();
+    vm.$el.remove();
+  };
+}
+
+async function exercise(page, retain, mountAgain) {
   page.setDefaultTimeout(3500);
   const trigger = page.getByRole('combobox');
   await trigger.waitFor();
@@ -229,6 +265,31 @@ async function exercise(page, retain) {
     await page.evaluate(() => window.firstOptions.every((node) => !node.isConnected)),
     true
   );
+  if (mountAgain) {
+    // Vue 2 also must remove the vnode-owned holder when its owner dies while the
+    // portal is physically elsewhere, not only after the normal close path.
+    await page.evaluate(mountAgain);
+    await trigger.waitFor();
+    await trigger.click();
+    await option.waitFor();
+    const portalled = await page.evaluate(() => {
+      window.openOptions = [...document.querySelectorAll('[role=option]')];
+      const root = window.openOptions[0].closest('[role=listbox]');
+      window.openHolder = root?.parentElement;
+      return window.openHolder?.parentNode === document.body;
+    });
+    assert.equal(portalled, true);
+    await page.evaluate(() => window.releaseFixture());
+    assert.equal(
+      await page.evaluate(
+        () =>
+          !window.openHolder.isConnected &&
+          window.openOptions.every((node) => !node.isConnected) &&
+          document.querySelectorAll('[role=option]').length === 0
+      ),
+      true
+    );
+  }
 }
 
 test(
@@ -254,7 +315,6 @@ test(
         /presence content 'retain' requires an element-rooted overlay/
       );
       for (const [target, emit] of Object.entries({
-        vue2: emitters.vue2,
         'web-components': emitters['web-components'],
         flutter: emitFlutter,
         gpui: emitGpui,
@@ -272,6 +332,7 @@ test(
       for (const [target, mount] of [
         ['react', mountReact],
         ['vue3', mountVue],
+        ['vue2', mountVue2],
       ]) {
         for (const [retain, inputs] of [
           [false, defaultInputs],
@@ -295,7 +356,7 @@ test(
             await inputTraces(browser, target, names, { select: source }, mount, {
               imports,
               build: 'development',
-              exercise: (page) => exercise(page, retain),
+              exercise: (page) => exercise(page, retain, target === 'vue2' ? mount : undefined),
             });
           });
         }
