@@ -32,6 +32,11 @@ verifies:
     - T-SHADCN-LAYOUT-PROFILES-0001
 sources:
   - path: packages/prototypes/shadcn/src/carousel/
+  - path: packages/prototypes/shadcn/src/carousel/next.proto.ts
+  - path: packages/prototypes/shadcn/src/carousel/previous.proto.ts
+  - path: packages/prototypes/shadcn/src/carousel/root.proto.ts
+  - path: packages/prototypes/shadcn/src/carousel/slide.proto.ts
+  - path: packages/prototypes/shadcn/src/carousel/viewport.proto.ts
 openQuestions:
   - id: P-SHADCN-CAROUSEL-Q-ADMISSION
     question:
@@ -49,6 +54,9 @@ revisions:
   - version: 0.3.0-alpha.1
     change: revised
     summary: Bound the implemented family projection to its Base draft inheritance and focused profile coverage.
+  - version: 0.4.0
+    change: revised
+    summary: Moved Root, Slide and Viewport to the 0.4 authoring API. Viewport selects composed scrollbar chrome on the Base-owned scrolling surface.
 tags:
   - prototype
   - shadcn

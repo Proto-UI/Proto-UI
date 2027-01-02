@@ -1,6 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { dropdownContent, dropdownItem, dropdownRoot, dropdownTrigger } from '../src/dropdown';
+import { defineAsHook, definePrototype } from '@proto.ui/core/authoring';
+import { setupDropdownContent } from '@proto.ui/prototypes-base/dropdown/content/proto';
+
+const asSkinPanel = defineAsHook({
+  name: 'test-as-offset-dropdown-panel',
+  setup(def) {
+    setupDropdownContent(
+      def,
+      { enterDuration: 0, leaveDuration: 0 },
+      { align: 'start', sideOffset: 2 }
+    );
+  },
+});
+const skinPanel = definePrototype({
+  name: 'test-offset-dropdown-panel',
+  setup() {
+    asSkinPanel();
+    return (r) => r.el('div', {}, [r.slot()]);
+  },
+});
+AdaptToWebComponent(skinPanel);
 
 AdaptToWebComponent(dropdownRoot as any);
 AdaptToWebComponent(dropdownTrigger as any);
@@ -42,11 +63,12 @@ async function settle(): Promise<void> {
 function createMenu(options?: {
   root?: Record<string, unknown>;
   content?: Record<string, unknown>;
+  contentTag?: string;
   items?: Array<Record<string, unknown>>;
 }) {
   const root = document.createElement('base-dropdown-root') as any;
   const trigger = document.createElement('base-dropdown-trigger') as any;
-  const content = document.createElement('base-dropdown-content') as any;
+  const content = document.createElement(options?.contentTag ?? 'base-dropdown-content') as any;
   const items = (
     options?.items ?? [
       { value: 'alpha', textValue: 'Alpha' },
@@ -418,6 +440,40 @@ describe('prototypes/base: dropdown-menu', () => {
 
     expect(root.getExposes().open.get()).toBe(false);
   });
+
+  it.each([
+    {
+      name: 'Base defaults',
+      contentTag: 'base-dropdown-content',
+      overrides: {},
+      left: 106,
+      top: 125,
+    },
+    { name: 'skin defaults', contentTag: skinPanel.name, overrides: {}, left: 101, top: 123 },
+    {
+      name: 'instance overrides including zero',
+      contentTag: skinPanel.name,
+      overrides: { align: 'end', sideOffset: 0 },
+      left: 111,
+      top: 121,
+    },
+  ])(
+    'uses $name in the same panel positioning owner',
+    async ({ contentTag, overrides, left, top }) => {
+      vi.useFakeTimers();
+      const { trigger, content } = createMenu({
+        contentTag,
+        content: { avoidCollisions: false, ...overrides },
+      });
+      setRect(trigger, rect(101, 101, 50, 20));
+      setRect(content, rect(0, 0, 40, 10));
+      trigger.click();
+      await settle();
+      expect(content.parentElement).toBe(document.body);
+      expect(content.style.left).toBe(`${left}px`);
+      expect(content.style.top).toBe(`${top}px`);
+    }
+  );
 
   it('uses rendered anchor geometry by default and forwards the explicit translation policy', async () => {
     vi.useFakeTimers();

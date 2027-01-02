@@ -8,6 +8,7 @@ import type { ComponentIR, ProtoTarget } from './ir.ts';
 import { TARGET_DESCRIPTIONS } from './target-description.ts';
 import type { DeclarationModule, TargetEmitBinding } from './target-emit-bindings.ts';
 import type { SharedModules } from './shared-declarations.ts';
+import { ComponentIRDiagnostic } from './targets/validate.ts';
 import {
   planSharedPureFunctions,
   sharedFunctionsForModule,
@@ -57,6 +58,8 @@ export interface MultiPartSharingOptions {
  * policy stay with the compiler entry that supplies the checked IR. */
 export interface MultiPartPlannerEnvironment {
   normalizeFileName(fileName: string): string;
+  /** A detached checked-IR batch must establish declaration consistency without a shared frontend. */
+  readonly verifySharedDeclarations?: boolean;
   /** The existing eight-character SHA-256 prefix used in generated module names. */
   hashOf(value: string): string | Promise<string>;
   hasTargetSharedFunctions(target: ProtoTarget): boolean;
@@ -119,13 +122,35 @@ export async function planMultiPartSharingWith(
       const representativeId = group.users.get(representativeIndex)!;
       const moduleName = `${group.exportName}-${await environment.hashOf(`${group.fileName}@${target}`)}`;
       const { name, specifier } = await environment.targetDeclarationModule(target, moduleName);
+      if (environment.verifySharedDeclarations && seenModules.has(name)) {
+        throw new ComponentIRDiagnostic(
+          'invalid-ir',
+          inputs[representativeIndex]!.component.source,
+          'Shared declaration module names must be distinct.',
+          [representativeId]
+        );
+      }
       if (!seenModules.has(name)) {
+        const text = emitDeclaration(inputs[representativeIndex]!.component, representativeId);
+        if (environment.verifySharedDeclarations) {
+          for (const [partIndex, localId] of group.users) {
+            if (partIndex === representativeIndex) continue;
+            if (emitDeclaration(inputs[partIndex]!.component, localId) !== text) {
+              throw new ComponentIRDiagnostic(
+                'invalid-ir',
+                inputs[partIndex]!.component.source,
+                'Parts disagree on the shared declaration.',
+                [localId]
+              );
+            }
+          }
+        }
         seenModules.add(name);
         modules.push({
           name,
           fileName: `${name}${extension}`,
           specifier,
-          text: emitDeclaration(inputs[representativeIndex]!.component, representativeId),
+          text,
         });
       }
       for (const [partIndex, localId] of group.users)
