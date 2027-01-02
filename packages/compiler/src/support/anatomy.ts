@@ -103,8 +103,18 @@ export function computeTableCell<Row, Cell>(
   readRowId: (cell: Cell) => string,
   readRowSpan: ((cell: Cell) => number) | undefined,
   readColumnSpan: ((cell: Cell) => number) | undefined,
-  cellIndex: number
+  cellIndex: number,
+  primaryCells?: readonly Lease<Cell>[]
 ): TableCoordinates {
+  let selectedIndex = cellIndex;
+  if (primaryCells !== undefined) {
+    const selected = primaryCells[cellIndex];
+    if (!Number.isInteger(cellIndex) || cellIndex < 0 || selected === undefined)
+      throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+    selectedIndex = cells.indexOf(selected);
+    if (selectedIndex < 0)
+      throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+  }
   const rowInputs = rows.map((row) => ({ id: readPartId(row) }));
   const cellInputs = cells.map((cell) => {
     const surface = cell();
@@ -114,7 +124,7 @@ export function computeTableCell<Row, Cell>(
       columnSpan: readColumnSpan ? readColumnSpan(surface) : 1,
     };
   });
-  return computeTableCellCoordinates(rowInputs, cellInputs, cellIndex);
+  return computeTableCellCoordinates(rowInputs, cellInputs, selectedIndex);
 }
 
 type PartRelationDomainLike = {

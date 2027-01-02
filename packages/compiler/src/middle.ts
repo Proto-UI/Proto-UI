@@ -398,6 +398,7 @@ function readRoles(
         } else if (op === 'tableCell') {
           read(family, text(args[1]));
           read(family, text(args[2]));
+          if (args.length === 8) read(family, text(args[7]));
         }
       }
   }
