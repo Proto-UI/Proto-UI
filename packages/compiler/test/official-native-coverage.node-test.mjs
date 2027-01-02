@@ -1096,8 +1096,9 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 // Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
-// The explicit retained Select entries are Web-only; their defaults remain in shared GPUI.
+// 三个显式保留内容的 Select 入口仅供 Web 使用，默认入口仍参与共享 GPUI 编译。
 const sourceOnlyParts = [
+  'base/select/content#webRetainedSelectContent',
   'brutalist/select/content#webRetainedSelectContent',
   'shadcn/select/content#webRetainedSelectContent',
 ];

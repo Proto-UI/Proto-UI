@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { selectContent, selectItem, selectRoot, selectTrigger, selectValue } from '../src/select';
 import retainedContent from './fixtures/select-retained-content';
+import { webRetainedSelectContent } from '@proto.ui/prototypes-base/select/content/proto';
 
 for (const part of [
   selectRoot,
@@ -10,6 +11,7 @@ for (const part of [
   selectContent,
   selectItem,
   retainedContent,
+  webRetainedSelectContent,
 ])
   AdaptToWebComponent(part as any);
 
@@ -29,7 +31,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-it.each([selectContent.name, retainedContent.name])(
+it.each([selectContent.name, retainedContent.name, webRetainedSelectContent.name])(
   '%s preserves closed logical items, their label changes and identity through entry and retirement',
   async (contentName) => {
     vi.useFakeTimers();

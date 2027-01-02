@@ -30,18 +30,22 @@ async function authoredInputs() {
     rootNames: [...defaultNames, retainedContent],
     project: path.join(repoRoot, 'tsconfig.json'),
   });
-  const produce = (fileName, index) => {
-    const result = produceComponentIR(program, { fileName, publicName: names[index] });
+  const produce = (fileName, index, exportName = 'default') => {
+    const result = produceComponentIR(program, { fileName, exportName, publicName: names[index] });
     assert.equal(result.status, 'produced', JSON.stringify(result.diagnostics));
     return result;
   };
-  const retained = retainedNames.map(produce);
-  const defaultInputs = defaultNames.map(produce);
+  const retained = retainedNames.map((file, index) => produce(file, index));
+  const defaultInputs = defaultNames.map((file, index) => produce(file, index));
+  const namedInputs = defaultInputs.map((input, index) =>
+    index === 2 ? produce(defaultNames[index], index, 'webRetainedSelectContent') : input
+  );
   const policy = (inputs) =>
     inputs[2].component.capabilities.find((cap) => cap.kind === 'presence').policies?.content;
   assert.equal(policy(retained), 'retain');
+  assert.equal(policy(namedInputs), 'retain');
   assert.equal(policy(defaultInputs), undefined);
-  return { retained, defaultInputs };
+  return { retained, defaultInputs, namedInputs };
 }
 
 function mountReact() {
@@ -328,7 +332,7 @@ test(
   'explicit retained overlay children preserve authored identities without changing default presence',
   { timeout: 120000 },
   async (t) => {
-    const { retained, defaultInputs } = await authoredInputs();
+    const { retained, defaultInputs, namedInputs } = await authoredInputs();
     await t.test('reject unsupported topology and targets before emitting', async () => {
       const badge = readonlyBadge();
       assert.throws(
@@ -350,12 +354,14 @@ test(
         flutter: emitFlutter,
         gpui: emitGpui,
       })) {
-        const plan = await planMultiPartSharing(retained, target, { pureFunctions: false });
-        assert.throws(
-          () => emit(retained[2].component, { ...plan.parts[2], onWarning() {} }),
-          /presence policy content=retain/,
-          target
-        );
+        for (const inputs of [retained, namedInputs]) {
+          const plan = await planMultiPartSharing(inputs, target, { pureFunctions: false });
+          assert.throws(
+            () => emit(inputs[2].component, { ...plan.parts[2], onWarning() {} }),
+            /presence policy content=retain/,
+            target
+          );
+        }
       }
     });
     const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
@@ -366,11 +372,12 @@ test(
         ['vue2', mountVue2],
         ['web-components', mountWebComponents],
       ]) {
-        for (const [retain, inputs] of [
-          [false, defaultInputs],
-          [true, retained],
+        for (const [label, retain, inputs] of [
+          ['default', false, defaultInputs],
+          ['skin hook retained', true, retained],
+          ['Base named retained', true, namedInputs],
         ]) {
-          await t.test(`${target}: ${retain ? 'retained' : 'default'} children`, async () => {
+          await t.test(`${target}: ${label} children`, async () => {
             const plan = await planMultiPartSharing(inputs, target, { pureFunctions: false });
             const imports = Object.fromEntries(
               plan.modules.map((module) => [module.specifier, module.text])

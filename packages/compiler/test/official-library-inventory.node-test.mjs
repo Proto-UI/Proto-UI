@@ -20,7 +20,7 @@ test('the public aliases select one source binding per object across disjoint sh
   const { families } = inventory;
   const plan = planEntries(families);
   assert.deepEqual(Object.fromEntries(families.map((f) => [f.family, f.prototypeCount])), {
-    base: 275,
+    base: 276,
     brutalist: 278,
     duostrap: 274,
     'liquid-glass': 274,
@@ -38,17 +38,20 @@ test('the public aliases select one source binding per object across disjoint sh
     for (const alias of aliases)
       assert.equal(require(path.resolve(root, alias.entry))[alias.exportName], value, id);
   }
-  const explicitSelect = plan.entries.filter(
-    (e) =>
-      e.family === 'brutalist' &&
-      e.subpath === './select' &&
-      e.exportName === 'webRetainedSelectContent'
-  );
-  assert.equal(explicitSelect.length, 1);
-  const select = require(path.resolve(root, explicitSelect[0].entry));
-  assert.notEqual(select.webRetainedSelectContent, select.selectContent);
-  assert.equal(select.webRetainedSelectContent.name, 'brutalist-select-content-web-retained');
-  assert.equal(select.selectContent.name, 'brutalist-select-content');
+  for (const [family, subpath, defaultExport] of [
+    ['base', './select/content/proto', 'default'],
+    ['brutalist', './select', 'selectContent'],
+  ]) {
+    const explicitSelect = plan.entries.filter(
+      (e) =>
+        e.family === family && e.subpath === subpath && e.exportName === 'webRetainedSelectContent'
+    );
+    assert.equal(explicitSelect.length, 1, family);
+    const select = require(path.resolve(root, explicitSelect[0].entry));
+    assert.notEqual(select.webRetainedSelectContent, select[defaultExport]);
+    assert.equal(select.webRetainedSelectContent.name, `${family}-select-content-web-retained`);
+    assert.equal(select[defaultExport].name, `${family}-select-content`);
+  }
   const toggle = require(path.resolve(root, 'packages/prototypes/brutalist/src/index.ts')).toggle;
   const matches = plan.entries.filter(
     (e) => e.family === 'brutalist' && require(path.resolve(root, e.entry))[e.exportName] === toggle
