@@ -126,7 +126,7 @@ export function setupSelectTriggerVisual(
     if (smRadius)
       def.rule({
         when: (w) => w.all(w.state(style).eq(profile), w.prop('size').eq('sm')),
-        intent: (i) => i.feedback.style.use(smRadius),
+        intent: (i) => i.feedback.style.use(tw(smRadius)),
       });
   }
   def.rule({
@@ -177,7 +177,7 @@ export function setupSelectTriggerVisual(
     if (dark)
       def.rule({
         when: (w) => w.all(w.state(style).eq(profile), w.meta('colorScheme').eq('dark')),
-        intent: (i) => i.feedback.style.use(dark),
+        intent: (i) => i.feedback.style.use(tw(dark)),
       });
     if (darkHover)
       def.rule({
@@ -187,7 +187,7 @@ export function setupSelectTriggerVisual(
             w.meta('colorScheme').eq('dark'),
             w.state(hovered).eq(true)
           ),
-        intent: (i) => i.feedback.style.use(darkHover),
+        intent: (i) => i.feedback.style.use(tw(darkHover)),
       });
   }
   def.rule({

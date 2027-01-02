@@ -25,7 +25,7 @@ test('the public aliases select one source binding per object across disjoint sh
     duostrap: 274,
     'liquid-glass': 274,
     lucide: 1696,
-    shadcn: 288,
+    shadcn: 289,
   });
   const objects = new Map();
   for (const { family, entry, exportName, aliases, id } of plan.entries) {
