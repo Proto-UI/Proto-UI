@@ -1,44 +1,47 @@
-import { definePrototype, tw } from '@proto.ui/core';
+import { asFieldRoot } from '@proto.ui/prototypes-base/field/root/proto';
+import type { Prototype } from '@proto.ui/core/authoring';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { ROW } from '../content-surface';
-import { fieldsetRow } from '../field-paint';
-import {
-  asFieldRoot,
-  type FieldRootProps,
-  type FieldRootExposes,
-} from '@proto.ui/prototypes-base/field';
+import { FIELDSET_ROWS } from '../fieldset/rows-context';
+import { type FieldRootProps, type FieldRootExposes } from '@proto.ui/prototypes-base/field';
 
 export type LiquidGlassFieldOrientation = 'vertical' | 'horizontal';
 export type LiquidGlassFieldRootProps = FieldRootProps & {
   orientation?: LiquidGlassFieldOrientation;
 };
 
-export default definePrototype<LiquidGlassFieldRootProps, FieldRootExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-field-root',
-  modules: asFieldRoot.modules,
   setup(def) {
-    const inherited = asFieldRoot();
-    def.props.define({
-      orientation: { type: 'enum', empty: 'fallback', options: ['vertical', 'horizontal'] },
+    const { invalid } = asFieldRoot();
+    const { orientation } = def.props.define({
+      orientation: {
+        type: 'enum',
+        default: 'vertical',
+        empty: 'fallback',
+        options: ['vertical', 'horizontal'],
+      },
     });
-    def.props.setDefaults({ orientation: 'vertical' });
-    def.feedback.style.use(tw('flex w-full min-w-0 text-foreground'));
-    const row = fieldsetRow(def);
+    const row = def.context.consumeOptional(FIELDSET_ROWS);
     def.rule({
-      when: (w) => w.all(w.prop('orientation').eq('vertical'), w.state(row).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('flex-col gap-2')),
-    });
-    def.rule({
-      when: (w) => w.all(w.prop('orientation').eq('horizontal'), w.state(row).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('flex-row items-center justify-between gap-3')),
-    });
-    def.rule({
-      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      when: () => true,
+      style: tw('flex w-full min-w-0 text-foreground'),
     });
     def.rule({
-      when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw(ROW)),
+      when: (read) => read.get(orientation) === 'vertical' && read.get(row).kind === 'none',
+      style: tw('flex-col gap-2'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'horizontal' && read.get(row).kind === 'none',
+      style: tw('flex-row items-center justify-between gap-3'),
+    });
+    def.rule({ when: (r) => r.get(invalid), style: tw('text-destructive-ink') });
+    def.rule({
+      when: (read) => read.get(row).kind === 'some',
+      style: tw(ROW),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<LiquidGlassFieldRootProps, FieldRootExposes>;

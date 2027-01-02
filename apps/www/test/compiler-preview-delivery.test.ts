@@ -4,6 +4,10 @@ import { expect, it } from 'vitest';
 import {
   COMPILED_WC_DIR,
   COMPILED_WC_ENTRIES,
+  LIVE_NUMBER_FIELD_VIRTUAL_IDS,
+  GLASS_RESIZABLE_WC_ONLY_IDS,
+  VIRTUAL_PREVIEW_ENTRIES,
+  isLiveVirtualPreviewWc,
   PREVIEW_REGISTRY_FILE,
   isPreviewEntry,
 } from '../scripts/compiled-components-manifest.mjs';
@@ -24,13 +28,23 @@ async function entryImports(entry: string) {
   return Object.values(result.metafile.outputs).flatMap((output) => output.imports);
 }
 
-it('普通 WC 预览的注册表只引用已接纳的落盘宿主', async () => {
+it('普通 WC 预览仅引用已接纳的落盘宿主与按需联编的完整组件组', async () => {
   const imports = await entryImports(`${COMPILED_WC_DIR}/${PREVIEW_REGISTRY_FILE}`);
   expect(imports.map(({ path }) => path).sort()).toEqual(
-    COMPILED_WC_ENTRIES.filter(isPreviewEntry)
-      .map(({ id }) => `./${id}`)
-      .sort()
+    [
+      ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(({ id }) => `./${id}`),
+      ...[
+        ...GLASS_RESIZABLE_WC_ONLY_IDS,
+        ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
+        ...VIRTUAL_PREVIEW_ENTRIES.filter(isLiveVirtualPreviewWc).map(({ id }) => id),
+      ].map((id) => `virtual:proto-ui/wc/${id}`),
+    ].sort()
   );
+  expect(
+    imports
+      .filter((entry) => entry.path.startsWith('virtual:'))
+      .every((entry) => entry.kind === 'dynamic-import')
+  ).toBe(true);
 });
 
 for (const host of ['react', 'vue', 'vue2'] as const) {

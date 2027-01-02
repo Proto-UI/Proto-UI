@@ -1,3 +1,7 @@
+import type {
+  FieldSelectTriggerProps,
+  FieldSelectTriggerExposes,
+} from '@proto.ui/prototypes-base/field';
 import fieldLabelProto from './label.proto';
 import fieldErrorProto from './error.proto';
 import fieldValidityProto from './validity.proto';
@@ -58,10 +62,12 @@ export type {
   LiquidGlassFieldTextareaProps,
   LiquidGlassFieldTextareaExposes,
 } from './textarea.proto';
-export {
-  default as fieldSelectTrigger,
-  default as liquidGlassFieldSelectTrigger,
-} from './select-trigger.proto';
+import fieldSelectTriggerProto from './select-trigger.proto';
+export const fieldSelectTrigger = fieldSelectTriggerProto as Prototype<
+  FieldSelectTriggerProps,
+  FieldSelectTriggerExposes
+>;
+export { fieldSelectTrigger as liquidGlassFieldSelectTrigger };
 export type {
   LiquidGlassFieldSelectTriggerProps,
   LiquidGlassFieldSelectTriggerExposes,

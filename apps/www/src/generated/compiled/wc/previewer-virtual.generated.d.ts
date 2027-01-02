@@ -418,6 +418,9 @@ declare module 'virtual:proto-ui/wc/shadcn-tree-group' { export const ShadcnTree
 declare module 'virtual:proto-ui/wc/shadcn-tree-item' { export const ShadcnTreeItem: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-tree-root' { export const ShadcnTreeRoot: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/shadcn-tree-toggle' { export const ShadcnTreeToggle: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-number-field-root' { export const LiquidGlassNumberFieldRoot: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-number-field-input' { export const LiquidGlassNumberFieldInput: CustomElementConstructor; }
+declare module 'virtual:proto-ui/wc/liquid-glass-number-field-label' { export const LiquidGlassNumberFieldLabel: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-progress-root' { export const LiquidGlassProgressRoot: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/liquid-glass-progress-indicator' { export const LiquidGlassProgressIndicator: CustomElementConstructor; }
 declare module 'virtual:proto-ui/wc/base-slider-thumb' { export const BaseSliderThumb: CustomElementConstructor; }

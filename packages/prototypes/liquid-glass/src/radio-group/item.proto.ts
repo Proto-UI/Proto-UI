@@ -1,5 +1,5 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asRadioGroupItem } from '@proto.ui/prototypes-base/radio-group/item/proto';
 import {
   CHOICE_DISABLED,
   CHOICE_ON,
@@ -8,40 +8,25 @@ import {
   RADIO,
 } from '../choice-paint';
 import { COMMAND_FOCUS } from '../interactive-surface';
-import type { LiquidGlassRadioGroupItemExposes, LiquidGlassRadioGroupItemProps } from './types';
 
-// Base owns value requests, roving focus, activation, cancellation and disabled.
-export default definePrototype<LiquidGlassRadioGroupItemProps, LiquidGlassRadioGroupItemExposes>({
+// The Base item owns selection, focus and cancellation. This skin only paints its live facts.
+export default definePrototype({
   name: 'liquid-glass-radio-group-item',
-  modules: asRadioGroupItem.modules,
   setup(def) {
-    const inherited = asRadioGroupItem();
-    const state = inherited.stateHandles;
-    if (!state)
-      throw new Error('[liquid-glass-radio-group-item] Base Radio Item states are required.');
-    const { checked, disabled, focusVisible } = state;
-
-    def.feedback.style.use(tw(RADIO));
+    const { checked, disabled, focusVisible } = asRadioGroupItem();
+    const contrast = def.meta.preference('preference.contrast');
+    def.rule({ when: () => true, style: tw(RADIO) });
     def.rule({
-      when: (w) => w.all(w.state(checked).eq(false), w.meta('preference.contrast').eq('more')),
-      intent: (i) => i.feedback.style.use(tw(CHOICE_STRONG)),
+      when: (read) => !read.get(checked) && read.get(contrast) === 'more',
+      style: tw(CHOICE_STRONG),
     });
+    def.rule({ when: (read) => read.get(checked), style: tw(CHOICE_ON) });
     def.rule({
-      when: (w) => w.state(checked).eq(true),
-      intent: (i) => i.feedback.style.use(tw(CHOICE_ON)),
+      when: (read) => read.get(checked) && read.get(contrast) === 'more',
+      style: tw(CHOICE_ON_STRONG),
     });
-    def.rule({
-      when: (w) => w.all(w.state(checked).eq(true), w.meta('preference.contrast').eq('more')),
-      intent: (i) => i.feedback.style.use(tw(CHOICE_ON_STRONG)),
-    });
-    def.rule({
-      when: (w) => w.state(focusVisible).eq(true),
-      intent: (i) => i.feedback.style.use(tw(COMMAND_FOCUS)),
-    });
-    def.rule({
-      when: (w) => w.state(disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw(CHOICE_DISABLED)),
-    });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(focusVisible), style: tw(COMMAND_FOCUS) });
+    def.rule({ when: (read) => read.get(disabled), style: tw(CHOICE_DISABLED) });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

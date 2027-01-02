@@ -91,6 +91,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/preview-stage.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts',
+  'apps/www/test/docs/demo-liquid-glass-number-field.browser.test.ts',
   'apps/www/test/docs/demo-resizable.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',
@@ -135,8 +136,9 @@ export const PRODUCTION_BROWSER_OWNERS = Object.freeze(
   )
 );
 
-// 示例与网站的旧浏览器套件换成短流程后，开发套件估时合计 4,447 秒；每个分片上限 720 秒，8 个分片可以容纳。
-export const BROWSER_SHARD_COUNT = 8;
+// 完整浏览器开发套件估时合计 5,794 秒，超过 8 × 720 秒的执行容量。
+// 保持每分片 900 秒预算与 180 秒准备时间，增加一个真实分片。
+export const BROWSER_SHARD_COUNT = 9;
 export const GENERAL_SHARD_COUNT = 4;
 export const BROWSER_EXECUTION_BUDGET_SECONDS = 900;
 export const BROWSER_SETUP_RESERVE_SECONDS = 180;

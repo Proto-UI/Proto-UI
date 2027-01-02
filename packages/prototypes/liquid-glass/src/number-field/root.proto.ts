@@ -1,21 +1,22 @@
-import type {
-  NumberFieldRootProps,
-  NumberFieldRootExposes,
-} from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core';
-import { fieldsetRow } from '../field-paint';
-import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field';
-export default definePrototype<NumberFieldRootProps, NumberFieldRootExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { FIELDSET_ROWS } from '../fieldset/rows-context';
+import { asNumberFieldRoot } from '@proto.ui/prototypes-base/number-field/root/proto';
+
+const prototype = definePrototype({
   name: 'liquid-glass-number-field-root',
-  modules: asNumberFieldRoot.modules,
   setup(def) {
-    const inherited = asNumberFieldRoot();
-    def.feedback.style.use(tw('flex w-full min-w-0 items-center font-sans text-foreground'));
-    const row = fieldsetRow(def);
+    asNumberFieldRoot();
+    const row = def.context.consumeOptional(FIELDSET_ROWS);
     def.rule({
-      when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw('w-auto flex-1')),
+      when: () => true,
+      style: tw('flex w-full min-w-0 items-center font-sans text-foreground'),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(row).kind === 'some',
+      style: tw('w-auto flex-1'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype;

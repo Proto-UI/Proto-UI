@@ -208,6 +208,8 @@ export type WcComposition = Readonly<{
   selectOwner?: string;
   selectLegacyBoundary?: boolean;
   checkboxOwner?: 'compiled' | 'adapter';
+  /** Adapter-owned Field/Fieldset contexts are not shared with compiled editors. */
+  adapterFieldContext?: boolean;
   compiledTabs?: boolean;
   commandPaint?: boolean;
   shellControlSlot?: boolean;
@@ -266,10 +268,11 @@ function directlyTriggers(child: DemoChild): boolean {
 }
 
 const readout = /-(progress|meter)-(root|track|label|indicator|value)$/;
+const numberFieldPart = /-(number-field)-([a-z][a-z-]*)$/;
 const resizable = /-(resizable)-(root|panel|handle)$/;
 // These parts subscribe to their owner's compiled context. Never cross into an Adapter root.
 function ownedPart(id: string) {
-  return readout.exec(id) ?? resizable.exec(id);
+  return readout.exec(id) ?? resizable.exec(id) ?? numberFieldPart.exec(id);
 }
 
 function hasUnlinkedPart(child: DemoChild, kind: string, owner?: string): boolean {
@@ -320,6 +323,7 @@ export function usesCompiledWc(
     return !node.children?.some((child) => needsTabsAdapter(child, prefix, scope.material));
   }
   if (tabsPart.test(id)) return scope.compiledTabs === true;
+  if (id === 'liquid-glass-number-field-root' && scope.adapterFieldContext) return false;
   const part = ownedPart(id);
   if (part?.[1] === 'resizable') {
     const prefix = id.slice(0, id.lastIndexOf('-') + 1);
@@ -372,6 +376,12 @@ export function wcChildComposition(
 
 function partChildComposition(id: string, scope: WcComposition, compiled: boolean): WcComposition {
   const next = { ...scope, parentTrigger: trigger(id) };
+  if (
+    !compiled &&
+    (/^(?:base|shadcn|brutalist|duostrap|liquid-glass)-(?:field-root|form-field)$/.test(id) ||
+      id === 'liquid-glass-fieldset-rows')
+  )
+    return { ...next, adapterFieldContext: true };
   if (id.endsWith('-tabs-root')) return { ...next, compiledTabs: compiled };
   const part = ownedPart(id);
   if (part?.[1] === 'resizable' && part[2] === 'root') {

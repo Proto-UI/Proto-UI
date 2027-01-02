@@ -81,6 +81,51 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
 ];
+// A complete form skin can emit a shared GPUI module even when its owner and
+// context must be provided by a neighbouring component at link time.
+const glassFormParts = [
+  'checkbox-group/root',
+  'field/control',
+  'field/root',
+  'field/select-trigger',
+  'field/switch',
+  'field/textarea',
+  'form/field',
+  'form/root',
+  'input-otp/control',
+  'input-otp/input',
+  'input-otp/root',
+  'input-otp/slot',
+  'number-field/control',
+  'number-field/input',
+  'number-field/label',
+  'number-field/root',
+  'radio-group/item',
+  'radio-group/root',
+].map((part) => `liquid-glass/${part}`);
+const glassFieldFlutterWarnings = [
+  ...[
+    'checkbox-group/root',
+    'field/control',
+    'field/select-trigger',
+    'field/switch',
+    'field/textarea',
+    'input-otp/control',
+    'number-field/control',
+  ].flatMap((part) =>
+    ['busy', 'labelledBy', 'describedBy', 'errorMessage'].map((fact) => `${part} ${fact}`)
+  ),
+  'field/control minLength',
+  'field/select-trigger hasPopup',
+  'field/select-trigger combobox',
+  'field/textarea minLength',
+  'field/textarea wrap',
+  'form/root busy',
+  'number-field/control spinbutton',
+  'number-field/input labelledBy',
+  'number-field/input spinbutton',
+  'radio-group/item focusSelf',
+].map((warning) => `liquid-glass/${warning}`);
 const numberFields = ['base', 'brutalist', 'shadcn'].map((library) => `${library}/number-field`);
 const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
 const codeParts = [
@@ -369,6 +414,7 @@ const gpuiMotionWarnings = [
       'dialog/trigger',
       'drawer/trigger',
       'dropdown/trigger',
+      'field/select-trigger',
       'form/reset',
       'form/submit',
       'popover/trigger',
@@ -431,7 +477,11 @@ const gpuiRelationWarnings = libraries
   .concat(
     'base/date-picker/date-picker#datePickerTrigger controls',
     ...calendarCurrent,
-    ...['base/field/select-trigger controls', 'base/select/trigger controls'],
+    ...[
+      'base/field/select-trigger controls',
+      'liquid-glass/field/select-trigger controls',
+      'base/select/trigger controls',
+    ],
     ...['base/select/content id', 'base/select/content target'],
     'brutalist/select/trigger controls',
     'brutalist/select/content id',
@@ -491,7 +541,7 @@ const targets = {
   gpui: {
     emit: (component, onWarning) => emitGpui(component, { onWarning }),
     warns: [...gpuiMotionWarnings, ...gpuiRelationWarnings],
-    compiles: [...gpui, ...gpuiMasks, ...menuPartsAlone],
+    compiles: [...gpui, ...gpuiMasks, ...menuPartsAlone, 'liquid-glass/input-otp/slot'],
   },
   // As in the project build: every Context key and family is a module that its users name.
   'gpui with shared modules': {
@@ -512,6 +562,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       'liquid-glass/resizable/handle',
+      ...glassFormParts,
       ...carouselParts,
       ...brutalistSelectParts,
       ...shadcnLayoutParts,
@@ -642,6 +693,7 @@ const targets = {
       ...calendarOwners,
       ...sliderValuesParts,
       ...resizableParts,
+      ...glassFormParts,
       ...carouselParts,
       ...brutalistSelectParts,
       ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
@@ -844,6 +896,7 @@ const targets = {
       ...codeParts,
     ],
     warns: [
+      ...glassFieldFlutterWarnings,
       'base/form/root busy',
       'shadcn/form/root busy',
       ...calendarCurrent,

@@ -1,33 +1,35 @@
+import { LIQUID_GLASS_INPUT_OTP_VISUAL, OTP_FIELD } from './visual';
+import { ROW_FIELD, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import type { Prototype } from '@proto.ui/core/authoring';
 import type { InputOtpInputExposes, InputOtpInputProps } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, type RunHandle } from '@proto.ui/core';
-import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
-import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp';
-import { setupFieldPaint } from '../field-paint';
-import { LIQUID_GLASS_INPUT_OTP_VISUAL } from './visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputOtpInput } from '@proto.ui/prototypes-base/input-otp/input/proto';
 
-export default definePrototype<InputOtpInputProps, InputOtpInputExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-input-otp-input',
-  modules: asInputOtpInput.modules,
   setup(def) {
-    const inherited = asInputOtpInput();
-    const state = inherited.stateHandles!;
-    const invalid = def.state.bool('liquidGlassOtpInputInvalid', false);
-    const syncInvalid = (run: RunHandle<InputOtpInputProps>) => {
-      const next = Boolean(
-        run.context.tryRead(LIQUID_GLASS_INPUT_OTP_VISUAL)?.invalid ||
-        run.context.tryRead(FIELD_CONTEXT)?.invalid
-      );
-      if (invalid.get() !== next) invalid.set(next, 'reason: Liquid Glass OTP input invalid');
-    };
-    def.context.trySubscribe(LIQUID_GLASS_INPUT_OTP_VISUAL, syncInvalid);
-    def.context.trySubscribe(FIELD_CONTEXT, syncInvalid);
-    def.lifecycle.onCreated(syncInvalid);
-    def.lifecycle.onMounted(syncInvalid);
-    setupFieldPaint(
+    const state = asInputOtpInput();
+    const visual = def.context.consumeOptional(LIQUID_GLASS_INPUT_OTP_VISUAL);
+    const field = def.context.consumeOptional(OTP_FIELD);
+    const invalid = def.derive('liquidGlassOtpInputInvalid', (r) => {
+      const v = r.get(visual);
+      const f = r.get(field);
+      return (v.kind === 'some' && v.value.invalid) || (f.kind === 'some' && f.value.invalid);
+    });
+    setupFieldPaint04(
       def,
-      { focus: state.focusVisible, disabled: state.disabled, invalid },
-      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
+      state.focusVisible,
+      state.disabled,
+      invalid,
+      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums',
+      '',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      false
     );
-    return inherited.render;
+    return (r) => r.nativeControl();
   },
 });
+
+export default prototype as Prototype<InputOtpInputProps, InputOtpInputExposes>;

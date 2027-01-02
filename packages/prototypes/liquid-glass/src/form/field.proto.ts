@@ -1,28 +1,30 @@
+import type { Prototype } from '@proto.ui/core/authoring';
 import type { FormFieldProps, FormFieldExposes } from '@proto.ui/prototypes-base/form';
-import { definePrototype, tw } from '@proto.ui/core';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
 import { ROW } from '../content-surface';
-import { fieldsetRow } from '../field-paint';
-import { asFormField } from '@proto.ui/prototypes-base/form';
+import { FIELDSET_ROWS } from '../fieldset/rows-context';
+import { asFormField } from '@proto.ui/prototypes-base/form/field/proto';
 
-export default definePrototype<FormFieldProps, FormFieldExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-form-field',
-  modules: asFormField.modules,
   setup(def) {
-    const inherited = asFormField();
-    def.feedback.style.use(tw('flex w-full min-w-0 flex-col text-foreground'));
+    const { invalid } = asFormField();
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive-ink')),
+      when: () => true,
+      style: tw('flex w-full min-w-0 flex-col text-foreground'),
     });
-    const row = fieldsetRow(def);
+    def.rule({ when: (r) => r.get(invalid), style: tw('text-destructive-ink') });
+    const row = def.context.consumeOptional(FIELDSET_ROWS);
     def.rule({
-      when: (w) => w.state(row).eq(false),
-      intent: (i) => i.feedback.style.use(tw('gap-2')),
+      when: (read) => read.get(row).kind === 'none',
+      style: tw('gap-2'),
     });
     def.rule({
-      when: (w) => w.state(row).eq(true),
-      intent: (i) => i.feedback.style.use(tw(ROW)),
+      when: (read) => read.get(row).kind === 'some',
+      style: tw(ROW),
     });
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default prototype as Prototype<FormFieldProps, FormFieldExposes>;

@@ -15,6 +15,7 @@ import {
   IR_ONLY_PROTOTYPE_ENTRIES,
   GLASS_RESIZABLE_WC_ONLY_IDS,
   VIRTUAL_PREVIEW_ENTRIES,
+  LIVE_NUMBER_FIELD_VIRTUAL_IDS,
   REQUIRED_WC_LINKS,
   isPreviewEntry,
   isLiveVirtualPreviewWc,
@@ -34,12 +35,13 @@ import {
   prepareCompiledPreviewWc,
   isShadcnPreviewProvider,
   previewPrototypeIds,
+  planPreviewWc,
   usesCompiledWc,
   wcChildComposition,
 } from './wc-registry';
 import { loadPrototype } from './prototype-modules';
 import { renderDemo } from './demo-renderer';
-import type { DemoNode, DemoRuntimeApi, DemoSpec } from './demo-types';
+import type { DemoChild, DemoNode, DemoRuntimeApi, DemoSpec } from './demo-types';
 import { styleTokens } from '../../../test/helpers/style-tokens';
 
 afterEach(() => document.body.replaceChildren());
@@ -52,6 +54,7 @@ describe('generated Previewer WC registry', () => {
     const ids = [
       ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId),
       ...GLASS_RESIZABLE_WC_ONLY_IDS,
+      ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
       ...explicitVirtual,
     ];
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
@@ -86,6 +89,7 @@ describe('generated Previewer WC registry', () => {
       ...explicitVirtual,
       ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
+      ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
     ]);
     for (const { id } of guarded) expect(isCompiledPreviewWc(id), id).toBe(virtual.has(id));
     for (const id of [
@@ -172,6 +176,40 @@ describe('generated Previewer WC registry', () => {
     }
     await prepareCompiledPreviewWc('liquid-glass-button');
     expect(getCompiledPreviewWcCtor('liquid-glass-button')).toBeTypeOf('function');
+  });
+
+  it('keeps a Number Field on one engine, including wrapped and nested editors', () => {
+    const root = 'liquid-glass-number-field-root';
+    const input = 'liquid-glass-number-field-input';
+    const control = 'liquid-glass-number-field-control';
+    const part = (prototypeId: string, children: DemoChild[] = []): DemoNode => ({
+      kind: 'proto',
+      prototypeId,
+      children,
+    });
+    const linked = planPreviewWc(part(root, [part(input)]), false);
+    expect([...linked.deferred].sort()).toEqual([root, input].sort());
+    expect(linked.ids.size).toBe(0);
+    // The legacy form-control bridge cannot communicate with a compiled owner.
+    const mixed = planPreviewWc(
+      part(root, [{ kind: 'box', children: [part(input), part(control)] }]),
+      false
+    );
+    expect([...mixed.ids].sort()).toEqual([root, input, control].sort());
+    expect(mixed.deferred.size).toBe(0);
+    const nested = planPreviewWc(part(root, [part(control), part(root, [part(input)])]), false);
+    expect([...nested.deferred].sort()).toEqual([root, input].sort());
+    expect(planPreviewWc(part(input), false).ids.has(input)).toBe(true);
+    // Parent Field policy and row paint must not vanish across an engine boundary.
+    for (const provider of [
+      'base-field-root',
+      'liquid-glass-form-field',
+      'liquid-glass-fieldset-rows',
+    ]) {
+      const wrapped = planPreviewWc(part(provider, [part(root, [part(input)])]), false);
+      expect(wrapped.deferred.size).toBe(0);
+      expect([...wrapped.ids].sort()).toEqual([provider, root, input].sort());
+    }
   });
 
   it('通过 setProps 传入与 HTMLElement 重名的原生编辑器属性并暴露 resetValue', async () => {

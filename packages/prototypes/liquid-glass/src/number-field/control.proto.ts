@@ -1,27 +1,25 @@
-import type {
-  NumberFieldControlExposes,
-  NumberFieldPartProps,
-} from '@proto.ui/prototypes-base/number-field';
-import { definePrototype } from '@proto.ui/core';
-import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field';
-import { fieldsetRow, setupFieldPaint } from '../field-paint';
-export default definePrototype<NumberFieldPartProps, NumberFieldControlExposes>({
+import { ROW_FIELD, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asNumberFieldControl } from '@proto.ui/prototypes-base/number-field/control/proto';
+
+const prototype = definePrototype({
   name: 'liquid-glass-number-field-control',
-  modules: asNumberFieldControl.modules,
   setup(def) {
-    const inherited = asNumberFieldControl();
-    const state = inherited.stateHandles!;
-    const binding = inherited.getAsHookHandle?.('as-field-control');
-    setupFieldPaint(
+    const state = asNumberFieldControl();
+    setupFieldPaint04(
       def,
-      {
-        focus: state.focusVisible,
-        disabled: state.disabled,
-        invalid: binding?.state.invalid,
-        row: fieldsetRow(def),
-      },
-      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
+      state.focusVisible,
+      state.disabled,
+      state.invalid,
+      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums',
+      '',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      true
     );
-    return inherited.render;
+    return (r) => r.nativeControl();
   },
 });
+
+export default prototype;

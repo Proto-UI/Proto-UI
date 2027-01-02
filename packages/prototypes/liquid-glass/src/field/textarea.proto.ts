@@ -1,11 +1,12 @@
-import { definePrototype } from '@proto.ui/core';
+import { ROW_TEXTAREA, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import { asFieldTextarea } from '@proto.ui/prototypes-base/field/textarea/proto';
+import type { Prototype } from '@proto.ui/core/authoring';
+import { definePrototype } from '@proto.ui/core/authoring';
 import {
-  asFieldTextarea,
   type FieldTextareaExposes,
   type FieldTextareaProps,
 } from '@proto.ui/prototypes-base/field';
-import { ROW_TEXTAREA } from '../content-surface';
-import { fieldsetRow, setupFieldPaint } from '../field-paint';
 
 export type LiquidGlassFieldTextareaProps = FieldTextareaProps;
 export type LiquidGlassFieldTextareaExposes = FieldTextareaExposes;
@@ -13,26 +14,26 @@ export type LiquidGlassFieldTextareaExposes = FieldTextareaExposes;
 // Match the public Field-bound entry, not an ordinary Textarea plus a second
 // bridge. Base retains optional Field policy, canonical reporting and exact
 // label/description/error relationships on the same physical editor.
-export default definePrototype<LiquidGlassFieldTextareaProps, LiquidGlassFieldTextareaExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-field-textarea',
-  modules: asFieldTextarea.modules,
   setup(def) {
-    const inherited = asFieldTextarea();
-    const state = inherited.stateHandles;
-    const binding = inherited.getAsHookHandle!('as-optional-field-control');
-    if (!state || !binding)
-      throw new Error('[liquid-glass-field-textarea] Base Textarea and Field facts are required.');
-    setupFieldPaint(
+    const state = asFieldTextarea();
+    setupFieldPaint04(
       def,
-      {
-        focus: state.focusVisible,
-        disabled: state.disabled,
-        invalid: binding.state.invalid,
-        row: fieldsetRow(def),
-        rowStyle: ROW_TEXTAREA,
-      },
-      'block min-h-24 w-full min-w-0 resize-y'
+      state.focusVisible,
+      state.disabled,
+      state.invalid,
+      'block min-h-24 w-full min-w-0 resize-y',
+      '',
+      ROW_TEXTAREA,
+      FIELD_DISABLED,
+      true
     );
-    return inherited.render;
+    return (r) => r.nativeControl();
   },
 });
+
+export default prototype as Prototype<
+  LiquidGlassFieldTextareaProps,
+  LiquidGlassFieldTextareaExposes
+>;

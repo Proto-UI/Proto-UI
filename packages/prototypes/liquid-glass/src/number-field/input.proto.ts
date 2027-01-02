@@ -1,21 +1,26 @@
-import type {
-  NumberFieldInputExposes,
-  NumberFieldPartProps,
-} from '@proto.ui/prototypes-base/number-field';
-import { definePrototype } from '@proto.ui/core';
-import { asNumberFieldInput } from '@proto.ui/prototypes-base/number-field';
-import { fieldsetRow, setupFieldPaint } from '../field-paint';
-export default definePrototype<NumberFieldPartProps, NumberFieldInputExposes>({
+import { ROW_FIELD, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asNumberFieldInput } from '@proto.ui/prototypes-base/number-field/input/proto';
+
+const prototype = definePrototype({
   name: 'liquid-glass-number-field-input',
-  modules: asNumberFieldInput.modules,
   setup(def) {
-    const inherited = asNumberFieldInput();
-    const state = inherited.stateHandles!;
-    setupFieldPaint(
+    const state = asNumberFieldInput();
+    const invalid = def.derive<boolean>('liquidGlassNumberInvalid', () => false);
+    setupFieldPaint04(
       def,
-      { focus: state.focusVisible, disabled: state.disabled, row: fieldsetRow(def) },
-      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
+      state.focusVisible,
+      state.disabled,
+      invalid,
+      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums',
+      '',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      true
     );
-    return inherited.render;
+    return (r) => r.nativeControl();
   },
 });
+
+export default prototype;

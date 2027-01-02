@@ -1,28 +1,30 @@
+import { ROW_FIELD, FIELD_DISABLED } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import type { Prototype } from '@proto.ui/core/authoring';
 import type {
   InputOtpControlExposes,
   InputOtpInputProps,
 } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype } from '@proto.ui/core';
-import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp';
-import { fieldsetRow, setupFieldPaint } from '../field-paint';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputOtpControl } from '@proto.ui/prototypes-base/input-otp/control/proto';
 
-export default definePrototype<InputOtpInputProps, InputOtpControlExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-input-otp-control',
-  modules: asInputOtpControl.modules,
   setup(def) {
-    const inherited = asInputOtpControl();
-    const state = inherited.stateHandles!;
-    const binding = inherited.getAsHookHandle?.('as-field-control');
-    setupFieldPaint(
+    const state = asInputOtpControl();
+    setupFieldPaint04(
       def,
-      {
-        focus: state.focusVisible,
-        disabled: state.disabled,
-        invalid: binding?.state.invalid,
-        row: fieldsetRow(def),
-      },
-      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums'
+      state.focusVisible,
+      state.disabled,
+      state.invalid,
+      'block min-h-12 w-full min-w-0 flex-1 font-sans tabular-nums',
+      '',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      true
     );
-    return inherited.render;
+    return (r) => r.nativeControl();
   },
 });
+
+export default prototype as Prototype<InputOtpInputProps, InputOtpControlExposes>;

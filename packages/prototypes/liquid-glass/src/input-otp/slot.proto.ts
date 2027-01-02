@@ -1,48 +1,50 @@
+import { FIELD_DISABLED, ROW_FIELD } from '../content-surface';
+import { setupFieldPaint04 } from '../field/paint04';
+import {
+  LIQUID_GLASS_INPUT_OTP_VISUAL,
+  OTP_FIELD,
+  type LiquidGlassInputOtpSlotProps,
+} from './visual';
+import type { Prototype } from '@proto.ui/core/authoring';
 import type { InputOtpSlotExposes } from '@proto.ui/prototypes-base/input-otp';
-import { definePrototype, type RunHandle } from '@proto.ui/core';
-import { FIELD_CONTEXT } from '@proto.ui/prototypes-base/field';
-import { asInputOtpSlot, INPUT_OTP_CONTEXT } from '@proto.ui/prototypes-base/input-otp';
-import { setupFieldPaint } from '../field-paint';
-import { LIQUID_GLASS_INPUT_OTP_VISUAL, type LiquidGlassInputOtpSlotProps } from './visual';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asInputOtpSlot } from '@proto.ui/prototypes-base/input-otp/slot/proto';
 
-export default definePrototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes>({
+const prototype = definePrototype({
   name: 'liquid-glass-input-otp-slot',
-  modules: asInputOtpSlot.modules,
   setup(def) {
-    const inherited = asInputOtpSlot();
-    def.props.define({
-      invalid: { type: 'boolean', empty: 'fallback' },
+    const state = asInputOtpSlot();
+    const props = def.props.define({
+      invalid: { type: 'boolean', default: false, empty: 'fallback' },
     });
-    def.props.setDefaults({ invalid: false });
-    const invalid = def.state.bool('liquidGlassOtpSlotInvalid', false);
-    const disabled = def.state.bool('liquidGlassOtpSlotDisabled', false);
-    const syncVisual = (run: RunHandle<LiquidGlassInputOtpSlotProps>) => {
-      const visual = run.context.tryRead(LIQUID_GLASS_INPUT_OTP_VISUAL);
-      const otp = run.context.read(INPUT_OTP_CONTEXT);
-      const field = run.context.tryRead(FIELD_CONTEXT);
-      invalid.set(
-        Boolean(run.props.get().invalid || visual?.invalid || field?.invalid),
-        'reason: Liquid Glass OTP slot invalid'
+    const visual = def.context.consumeOptional(LIQUID_GLASS_INPUT_OTP_VISUAL);
+    const field = def.context.consumeOptional(OTP_FIELD);
+    const invalid = def.derive('liquidGlassOtpSlotInvalid', (r) => {
+      const v = r.get(visual);
+      const f = r.get(field);
+      return (
+        r.get(props.invalid) ||
+        (v.kind === 'some' && v.value.invalid) ||
+        (f.kind === 'some' && f.value.invalid)
       );
-      disabled.set(
-        Boolean(otp.disabled || visual?.disabled),
-        'reason: Liquid Glass OTP slot disabled'
-      );
-    };
-    def.context.trySubscribe(LIQUID_GLASS_INPUT_OTP_VISUAL, syncVisual);
-    def.context.subscribe(INPUT_OTP_CONTEXT, syncVisual);
-    def.context.trySubscribe(FIELD_CONTEXT, syncVisual);
-    def.props.watch(['invalid'], syncVisual);
-    def.lifecycle.onCreated(syncVisual);
-    def.lifecycle.onMounted(syncVisual);
-    def.lifecycle.onUpdated(syncVisual);
-    const { active } = inherited.stateHandles!;
-    setupFieldPaint(
+    });
+    const disabled = def.derive('liquidGlassOtpSlotDisabled', (r) => {
+      const v = r.get(visual);
+      return r.get(state.disabled) || (v.kind === 'some' && v.value.disabled);
+    });
+    setupFieldPaint04(
       def,
-      { focus: active, disabled, invalid },
+      state.active,
+      disabled,
+      invalid,
       'relative inline-flex min-w-0 items-center justify-center font-sans tabular-nums',
-      'h-12 w-10 px-0 rounded-[12px]'
+      'h-12 w-10 px-0 rounded-[12px]',
+      ROW_FIELD,
+      FIELD_DISABLED,
+      false
     );
-    return inherited.render;
+    return (r) => r.el('div', {}, [r.get(state.character)]);
   },
 });
+
+export default prototype as Prototype<LiquidGlassInputOtpSlotProps, InputOtpSlotExposes>;
