@@ -16,6 +16,33 @@ export interface CheckedStylePublication {
   readonly value: string;
   readonly output: BrowserCompileComponentsResult;
 }
+/** Issued by one editor for its last successful publication. A holder must also
+ * ask that same editor whether the lease is still current before publishing a view. */
+export interface CheckedStylePreviewLease {
+  readonly publication: CheckedStylePublication;
+  readonly generation: number;
+}
+
+/** Compiler outputs are fresh records, arrays, diagnostic errors and primitive text.
+ * Freeze their reachable values without invoking accessors, including diagnostic
+ * details. A checked publication cannot subsequently become replacement code. */
+function freezeCompilerOutput(
+  output: BrowserCompileComponentsResult
+): BrowserCompileComponentsResult {
+  const visited = new WeakSet<object>();
+  const freeze = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null || visited.has(value)) return;
+    visited.add(value);
+    for (const key of Reflect.ownKeys(value)) {
+      const descriptor = Object.getOwnPropertyDescriptor(value, key)!;
+      if ('value' in descriptor) freeze(descriptor.value);
+    }
+    Object.freeze(value);
+  };
+  freeze(output);
+  return output;
+}
+
 export type CheckedStyleEditResult =
   | { readonly kind: 'ready'; readonly publication: CheckedStylePublication }
   | { readonly kind: 'rejected'; readonly error: unknown }
@@ -107,9 +134,11 @@ export function createCheckedStyleEditor(
   let generation = 0;
   let disposed = false;
   let lastGood: CheckedStylePublication | undefined;
+  let previewLease: CheckedStylePreviewLease | undefined;
   async function apply(value: unknown): Promise<CheckedStyleEditResult> {
     if (disposed) return { kind: 'superseded' };
     const request = ++generation;
+    previewLease = undefined;
     if (typeof value !== 'string' || !choices.has(value))
       return {
         kind: 'rejected',
@@ -121,7 +150,7 @@ export function createCheckedStyleEditor(
       if (disposed || request !== generation) return { kind: 'superseded' };
       const output = await compileComponents({ inputs: replace(value), target });
       if (disposed || request !== generation) return { kind: 'superseded' };
-      const publication = Object.freeze({ value, output });
+      const publication = Object.freeze({ value, output: freezeCompilerOutput(output) });
       lastGood = publication;
       return { kind: 'ready', publication };
     } catch (error) {
@@ -133,9 +162,26 @@ export function createCheckedStyleEditor(
     apply,
     lastGood: () => lastGood,
     reset: () => apply(original),
+    /** Never issue a lease for a caller-created object, another editor's output,
+     * or an earlier publication. Replacing a lease revokes the previous holder. */
+    preparePreview(publication: unknown): CheckedStylePreviewLease | undefined {
+      if (disposed || !lastGood || publication !== lastGood) return undefined;
+      previewLease = Object.freeze({ publication: lastGood, generation });
+      return previewLease;
+    },
+    canPublishPreview(lease: unknown): boolean {
+      return (
+        !disposed &&
+        !!previewLease &&
+        lease === previewLease &&
+        previewLease.generation === generation &&
+        previewLease.publication === lastGood
+      );
+    },
     dispose() {
       disposed = true;
       ++generation;
+      previewLease = undefined;
       lastGood = undefined;
     },
   };
