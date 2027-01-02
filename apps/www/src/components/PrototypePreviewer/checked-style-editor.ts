@@ -48,11 +48,8 @@ export type CheckedStyleEditResult =
   | { readonly kind: 'rejected'; readonly error: unknown }
   | { readonly kind: 'superseded' };
 
-/** The consumer may publish output, inspect diagnostics, or reset. This object does
- * not evaluate authored source or generated text, and it owns no mounted host. */
-export function createCheckedStyleEditor(
+export function resolveCheckedStyleField(
   inputs: readonly MultiPartInput[],
-  target: ProtoTarget,
   field: CheckedStyleField
 ) {
   // Keep the checked IR and canonical declaration identities from the same batch.
@@ -100,6 +97,21 @@ export function createCheckedStyleEditor(
   )
     throw new Error('The checked style field is inconsistent with its original token list.');
 
+  return { baseline, part, behavior, statement, tokens, choices, rule: styles[0]! };
+}
+
+/** The consumer may publish output, inspect diagnostics, or reset. This object does
+ * not evaluate authored source or generated text, and it owns no mounted host. */
+export function createCheckedStyleEditor(
+  inputs: readonly MultiPartInput[],
+  target: ProtoTarget,
+  field: CheckedStyleField
+) {
+  const { original } = field;
+  const { baseline, part, behavior, statement, tokens, choices } = resolveCheckedStyleField(
+    inputs,
+    field
+  );
   const replace = (choice: string): readonly MultiPartInput[] =>
     baseline.map((input) =>
       input === part
