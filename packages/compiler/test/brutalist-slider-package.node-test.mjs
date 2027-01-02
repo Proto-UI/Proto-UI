@@ -6,12 +6,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import ts from 'typescript';
-import { analyzeProtoProgram, createProtoProgram } from '../../../compiler/src/frontend.ts';
-import { produceComponentIR } from '../../../compiler/src/producer.ts';
+import { analyzeProtoProgram, createProtoProgram } from '../src/frontend.ts';
+import { produceComponentIR } from '../src/producer.ts';
 
 test('the packed Brutalist Slider barrel exposes all thirteen actual compiler sources', (t) => {
-  const pkg = path.resolve(import.meta.dirname, '..');
-  const root = path.resolve(pkg, '../../..');
+  const root = path.resolve(import.meta.dirname, '../../..');
+  const pkg = path.resolve(root, 'packages/prototypes/brutalist');
   const temp = mkdtempSync(path.join(tmpdir(), 'brutalist-slider-'));
   t.after(() => rmSync(temp, { recursive: true, force: true }));
   const stage = path.join(temp, 'node_modules/@proto.ui/prototypes-brutalist');
@@ -79,6 +79,17 @@ test('the packed Brutalist Slider barrel exposes all thirteen actual compiler so
   assert.equal(resolveEntry(), path.join(stage, 'dist/slider/index.js'));
   for (const file of sources)
     assert.deepEqual(readFileSync(path.join(stage, file)), readFileSync(path.join(pkg, file)));
+
+  const packedResolution = ts.resolveModuleName(
+    specifier,
+    path.join(temp, 'consumer.ts'),
+    { moduleResolution: ts.ModuleResolutionKind.Bundler, customConditions: ['proto'] },
+    ts.sys
+  );
+  assert.equal(
+    path.normalize(packedResolution.resolvedModule?.resolvedFileName ?? ''),
+    path.join(stage, 'src/slider/index.ts')
+  );
 
   const project = path.join(root, 'tsconfig.json');
   const { config } = ts.readConfigFile(project, ts.sys.readFile);
