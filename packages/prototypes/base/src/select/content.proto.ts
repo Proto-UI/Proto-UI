@@ -542,9 +542,11 @@ function setupContentHook(def: Definition, content?: 'retain') {
   });
 }
 
-const projectContentHandle: NonNullable<
-  Parameters<typeof defineAsHook<ReturnType<typeof setupSelectContent>>>[0]['projectHandle']
-> = (captured, result, setPropDefaults) => {
+function projectSelectContentHandle(
+  captured: { getState?(name: string): unknown },
+  result: ReturnType<typeof setupSelectContent>,
+  setPropDefaults: (defaults: Record<string, string | number | boolean>) => void
+) {
   return {
     ...result,
     asTransition: {
@@ -564,18 +566,18 @@ const projectContentHandle: NonNullable<
       isPresent: captured.getState?.('isPresent'),
     },
   };
-};
+}
 
 export const asSelectContent = defineAsHook({
   name: 'as-select-content',
   setup: (def) => setupContentHook(def),
-  projectHandle: projectContentHandle,
+  projectHandle: projectSelectContentHandle,
 });
 
 const asWebRetainedSelectContent = defineAsHook({
   name: 'as-web-retained-select-content',
   setup: (def) => setupContentHook(def, 'retain'),
-  projectHandle: projectContentHandle,
+  projectHandle: projectSelectContentHandle,
 });
 
 function setupContentTemplate(def: Definition, asContent: typeof asSelectContent) {
