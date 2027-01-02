@@ -1133,22 +1133,36 @@ function hasEarlyExit(e: Expr): boolean {
   return found;
 }
 
-function findHelperCallSites(
+type HelperCallSites = { calls: CallExpr[]; other: boolean };
+
+/** Record the call and non-call uses of every helper in the unchanged tree. */
+function indexHelperCallSites(
   items: Item[],
-  idx: number,
-  def: FnItem
-): { calls: CallExpr[]; other: boolean } {
-  const calls: CallExpr[] = [];
-  let other = false;
+  helpers: ReadonlyMap<number, FnItem>
+): ReadonlyMap<number, HelperCallSites> {
+  const sites = new Map<number, HelperCallSites>();
+  const excluded = new Set<number>();
+  const record = (idx: number | undefined): HelperCallSites | undefined => {
+    if (idx === undefined || excluded.has(idx) || !helpers.has(idx)) return undefined;
+    let site = sites.get(idx);
+    if (!site) sites.set(idx, (site = { calls: [], other: false }));
+    return site;
+  };
   const visitExpr = (e: Expr, eligible: boolean): void => {
-    if (e.kind === 'call' && e.fn.kind === 'path' && helperIndexOfPath(e.fn.path) === idx) {
-      if (!eligible) other = true;
-      calls.push(e);
-      for (const a of e.args) visitExpr(a, eligible);
+    const helper = isHelperCall(e);
+    if (helper) {
+      const site = record(helper.index);
+      if (site) {
+        if (!eligible) site.other = true;
+        site.calls.push(helper.call);
+      }
+      // A helper call's path is a call site for that helper, not a separate non-call use.
+      for (const a of helper.call.args) visitExpr(a, eligible);
       return;
     }
-    if (e.kind === 'path' && helperIndexOfPath(e.path) === idx) {
-      other = true;
+    if (e.kind === 'path') {
+      const site = record(helperIndexOfPath(e.path));
+      if (site) site.other = true;
       return;
     }
     // A helper in a match scrutinee can carry an if-expression that rustfmt
@@ -1178,17 +1192,23 @@ function findHelperCallSites(
   };
   const walkItems = (list: Item[]): void => {
     for (const item of list) {
-      if (item === def) continue;
+      const idx = item.kind === 'fn' ? helperIndexOfName(item.name) : undefined;
+      // Skip a definition's subtree only for that exact helper, not for other helpers
+      // referenced from it. Preserve the exclusion through any nested items.
+      const own = idx !== undefined && helpers.get(idx) === item ? idx : undefined;
+      const newlyExcluded = own !== undefined && !excluded.has(own);
+      if (newlyExcluded) excluded.add(own);
       if (item.kind === 'fn' && item.body) {
-        const eligible = item.name !== 'projection' && helperIndexOfName(item.name) === undefined;
+        const eligible = item.name !== 'projection' && idx === undefined;
         visitBlock(item.body, eligible);
       } else if (item.kind === 'const' || item.kind === 'static') visitExpr(item.value, false);
       else if (item.kind === 'impl' || item.kind === 'trait') walkItems(item.items);
       else if (item.kind === 'mod' && item.items) walkItems(item.items);
+      if (newlyExcluded) excluded.delete(own);
     }
   };
   walkItems(items);
-  return { calls, other };
+  return sites;
 }
 
 function substituteHelperParams(body: Expr, args: ReadonlyMap<string, Expr>): Expr {
@@ -1226,6 +1246,7 @@ function inlineSingleUseHelpers(items: Item[]): Item[] {
   for (let guard = 0; guard < 128; guard++) {
     const helpers = findPureHelpers(current);
     let references: ReturnType<typeof indexValueRefs> | undefined;
+    let callSites: ReadonlyMap<number, HelperCallSites> | undefined;
     let changed = false;
     for (const [idx, def] of helpers) {
       if (def.generics?.length || !def.body || def.body.stmts.length !== 0 || !def.body.tail)
@@ -1248,8 +1269,8 @@ function inlineSingleUseHelpers(items: Item[]): Item[] {
       if (!ok) continue;
       const total = (references ??= indexValueRefs(current))(idx, def);
       if (total !== 1) continue;
-      const sites = findHelperCallSites(current, idx, def);
-      if (sites.other || sites.calls.length !== 1) continue;
+      const sites = (callSites ??= indexHelperCallSites(current, helpers)).get(idx);
+      if (!sites || sites.other || sites.calls.length !== 1) continue;
       const call = sites.calls[0]!;
       if (call.args.length !== params.length || !call.args.every(isPureValueExpr)) continue;
       const map = new Map<string, Expr>();

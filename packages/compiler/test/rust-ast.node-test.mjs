@@ -714,6 +714,46 @@ test('GPUI single-use helper references remain scoped and refresh after an inlin
   assert.ok(!names(second).includes('__pui_fn_2'));
 });
 
+test('GPUI indexed call sites preserve nested helper calls and non-call or ineligible uses', () => {
+  const read = (idx, ...args) => call(`Self::__pui_fn_${idx}`, ...args);
+  const v = ref('value');
+  const helper = (idx, expr) =>
+    fnItem(`__pui_fn_${idx}`, [param('value', i64)], i64, block([], expr), { vis: undefined });
+  const double = helper(1, bin('*', v, int(2)));
+  const increment = helper(0, bin('+', v, int(1)));
+  const pointer = helper(2, bin('+', v, int(7)));
+  const inner = helper(4, bin('+', v, int(4)));
+  const functionType = { kind: 'fn', params: [i64], ret: i64 };
+  const apply = fnItem(
+    '__pui_fn_3',
+    [param('f', functionType), param('value', i64)],
+    i64,
+    block([], call('f', read(4, v))),
+    { vis: undefined }
+  );
+  const [result] = optimizeGpuiPureItems([
+    {
+      kind: 'impl',
+      self: ty('Nested'),
+      items: [
+        increment,
+        double,
+        pointer,
+        apply,
+        inner,
+        fnItem('nested', [], i64, block([], read(1, read(0, int(3))))),
+        fnItem('pointer_argument', [], i64, block([], read(3, ref('Self::__pui_fn_2'), int(1)))),
+      ],
+    },
+  ]);
+  assert.equal(evaluate(result.items.find((item) => item.name === 'nested').body.tail), 8);
+  const names = result.items.map((item) => item.name);
+  assert.ok(!names.includes('__pui_fn_0') && !names.includes('__pui_fn_1'));
+  // The function-valued argument is a non-call use; the fourth helper is called
+  // within the non-inlineable third helper, not from an eligible public body.
+  for (const idx of [2, 3, 4]) assert.ok(names.includes(`__pui_fn_${idx}`));
+});
+
 test('GPUI keeps reads separate across mutations in call arguments', (t) => {
   const tools = resolveRustTools(t, ['rustc'], 'cannot execute the optimized GPUI reads');
   if (!tools) return;
