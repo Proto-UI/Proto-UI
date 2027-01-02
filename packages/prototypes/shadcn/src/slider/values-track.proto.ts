@@ -1,83 +1,60 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import type { ShadcnStyleId } from '../style-scope';
-import {
-  asSliderValuesTrack,
-  type SliderValuesPartExposes,
-} from '@proto.ui/prototypes-base/slider';
-import {
-  setupSliderValuesStyle,
-  VALUES_RAIL,
-  type ShadcnSliderValuesPartProps,
-} from './values-visual';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesTrack } from '@proto.ui/prototypes-base/slider/values-track/proto';
+import { SHADCN_STYLE_IDS } from '../style-scope/ids';
+import { setupSliderValuesStyle, VALUES_RAIL } from './values-visual';
 
-export default definePrototype<ShadcnSliderValuesPartProps, SliderValuesPartExposes>({
+export default definePrototype({
   name: 'shadcn-slider-values-track',
   setup(def) {
-    const inherited = asSliderValuesTrack();
-    const state = inherited.stateHandles!;
+    const state = asSliderValuesTrack();
     const style = setupSliderValuesStyle(def);
-    const rail = def.feedback.style.declareDecoration();
+    const rail = def.declareDecoration();
     // Family rail paint; the inherited Values Track owns the shared AxisInput lease.
-    def.feedback.style.use(tw('relative block h-3 w-full touch-none select-none'));
+    def.rule({ when: () => true, style: tw('relative block h-3 w-full touch-none select-none') });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.orientation).eq('horizontal'),
-          w.any(
-            w.state(style).eq('vega'),
-            w.state(style).eq('maia'),
-            w.state(style).eq('luma'),
-            w.state(style).eq('rhea'),
-            w.state(style).eq('new-york-v4')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('h-4')),
+      when: (read) =>
+        read.get(state.orientation) === 'horizontal' &&
+        (read.get(style) === 'vega' ||
+          read.get(style) === 'maia' ||
+          read.get(style) === 'luma' ||
+          read.get(style) === 'rhea' ||
+          read.get(style) === 'new-york-v4'),
+      style: tw('h-4'),
     });
     def.rule({
-      when: (w) => w.state(state.orientation).eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-full min-h-40 w-3')),
+      when: (read) => read.get(state.orientation) === 'vertical',
+      style: tw('h-full min-h-40 w-3'),
     });
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(state.orientation).eq('vertical'),
-          w.any(
-            w.state(style).eq('vega'),
-            w.state(style).eq('maia'),
-            w.state(style).eq('luma'),
-            w.state(style).eq('rhea'),
-            w.state(style).eq('new-york-v4')
-          )
-        ),
-      intent: (i) => i.feedback.style.use(tw('w-4')),
+      when: (read) =>
+        read.get(state.orientation) === 'vertical' &&
+        (read.get(style) === 'vega' ||
+          read.get(style) === 'maia' ||
+          read.get(style) === 'luma' ||
+          read.get(style) === 'rhea' ||
+          read.get(style) === 'new-york-v4'),
+      style: tw('w-4'),
     });
     def.rule({
-      when: (w) =>
-        w.all(w.state(state.orientation).eq('vertical'), w.state(style).eq('new-york-v4')),
-      intent: (i) => i.feedback.style.use(tw('min-h-[11rem]')),
+      when: (read) =>
+        read.get(state.orientation) === 'vertical' && read.get(style) === 'new-york-v4',
+      style: tw('min-h-[11rem]'),
     });
-    def.rule({
-      when: (w) => w.state(state.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-50')),
-    });
-    for (const [id, recipe] of Object.entries(VALUES_RAIL) as [
-      ShadcnStyleId,
-      (typeof VALUES_RAIL)[ShadcnStyleId],
-    ][]) {
+    def.rule({ when: (read) => read.get(state.disabled), style: tw('opacity-50') });
+    for (let i = 0; i < SHADCN_STYLE_IDS.length; i++) {
+      const profile = SHADCN_STYLE_IDS[i]!;
+      const recipe = VALUES_RAIL[profile];
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.state(state.orientation).eq('horizontal')),
-        intent: (i) => i.feedback.style.to(rail).use(recipe.horizontal),
+        when: (read) => read.get(style) === profile && read.get(state.orientation) === 'horizontal',
+        style: recipe.horizontal,
+        target: rail,
       });
       def.rule({
-        when: (w) => w.all(w.state(style).eq(id), w.state(state.orientation).eq('vertical')),
-        intent: (i) => i.feedback.style.to(rail).use(recipe.vertical),
+        when: (read) => read.get(style) === profile && read.get(state.orientation) === 'vertical',
+        style: recipe.vertical,
+        target: rail,
       });
     }
-    return (r) => {
-      const content = inherited.render!(r);
-      return Array.isArray(content)
-        ? [r.decoration(rail), ...content]
-        : [r.decoration(rail), content];
-    };
+    return (r) => r.el('div', {}, [r.decoration(rail), r.slot()]);
   },
 });

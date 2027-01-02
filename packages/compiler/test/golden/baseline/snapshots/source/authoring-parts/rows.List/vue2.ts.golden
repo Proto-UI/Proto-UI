@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { type Lease, PartParticipant, indexOfPartId, readPartId } from "@proto.ui/compiler/support/anatomy";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { readCallback, readNumber, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 interface RowsParts {
     readonly root: {};
@@ -78,7 +78,7 @@ const List = Vue.extend({
                 count_2 = enabled.length;
                 place_2 = enabled.findIndex($p => $p().label() === label);
                 first_2 = enabled.length === 0 ? "" : enabled[0]!().label();
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": stateCell.value["st_firstId:15"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": stateCell.value["st_firstId:15"] }));
                 return;
             });
         }
@@ -91,7 +91,7 @@ const List = Vue.extend({
                 let first_2: string = stateCell.value["st_first:3"];
                 count_2 = -1;
                 first_2 = $part_fam_0.partsOf("row")[index]!().label();
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": stateCell.value["st_firstId:15"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_count:1": count_2, "st_first:3": first_2, "st_place:5": stateCell.value["st_place:5"], "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": stateCell.value["st_firstId:15"] }));
                 return;
             });
         }
@@ -107,7 +107,7 @@ const List = Vue.extend({
                 if (parts.length > 0) {
                     last_2 = parts[parts.length - 1]!().noticed();
                 }
-                stateCell.value = Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2, "st_last:9": last_2, "st_firstId:15": stateCell.value["st_firstId:15"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_count:1": count_2, "st_first:3": stateCell.value["st_first:3"], "st_place:5": stateCell.value["st_place:5"], "st_changes:7": changes_2, "st_last:9": last_2, "st_firstId:15": stateCell.value["st_firstId:15"] }));
                 return;
             });
         }
@@ -121,7 +121,7 @@ const List = Vue.extend({
                 const enabled = $part_fam_0.partsOf("row").filter($p => $p().disabled() === false);
                 firstId_2 = enabled.length === 0 ? "" : readPartId(enabled[0]!);
                 place_2 = indexOfPartId(enabled, id);
-                stateCell.value = Object.freeze({ "st_count:1": stateCell.value["st_count:1"], "st_first:3": stateCell.value["st_first:3"], "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": firstId_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_count:1": stateCell.value["st_count:1"], "st_first:3": stateCell.value["st_first:3"], "st_place:5": place_2, "st_changes:7": stateCell.value["st_changes:7"], "st_last:9": stateCell.value["st_last:9"], "st_firstId:15": firstId_2 }));
                 return;
             });
         }

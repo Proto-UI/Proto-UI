@@ -22,12 +22,14 @@ The [official part test](../../packages/compiler/test/official-native-coverage.n
 
 In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
 
+Liquid Glass Resizable Root, Panel and Handle emit on all four Web targets and on GPUI with shared Context and anatomy bindings. The [offline WC regression](../../packages/compiler/test/official-liquid-glass-resizable.node-test.mjs) exercises the same regular-grip, prominent-grip and hairline recipe as the docs. Flutter emits Root and Panel only: the third part keeps its three owned decorations and Flutter currently rejects them. This is a bounded component test, not a native GUI or whole-site rendering result.
+
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
-| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 898 / 898 each | Emission and TypeScript checks on generated modules |
-| GPUI | 371 / 708 | 420 / 898 | Standalone source generation |
-| GPUI with shared modules | 426 / 708 | 898 / 898 | Source generation with shared Context and anatomy bindings |
-| Flutter | 619 / 708 | 892 / 898 | Dart source generation |
+| React, Vue 3, Vue 2, Web Components | 708 / 708 each | 896 / 896 each | Emission and TypeScript checks on generated modules |
+| GPUI | 371 / 708 | 420 / 896 | Standalone source generation |
+| GPUI with shared modules | 426 / 708 | 896 / 896 | Source generation with shared Context and anatomy bindings |
+| Flutter | 619 / 708 | 890 / 896 | Dart source generation |
 
 Both GPUI rows describe the same target under different bindings. For every rejection the test requires a diagnostic tied to the source. Record native builds and interaction traces separately for each public identity.
 
