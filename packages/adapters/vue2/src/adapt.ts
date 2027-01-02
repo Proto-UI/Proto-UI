@@ -227,6 +227,7 @@ function defaultGetProps<Props extends PropsBaseType>(
   props: Vue2AdapterProps<Props>,
   snapshot: (value: unknown) => unknown
 ): Partial<Props> {
+  const input: Readonly<Record<string, unknown>> = props ?? {};
   const {
     class: className,
     hostClass,
@@ -236,7 +237,7 @@ function defaultGetProps<Props extends PropsBaseType>(
     surfaceStyle,
     instanceAssociations,
     ...rest
-  } = (props ?? {}) as any;
+  } = input;
   const filtered: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(rest)) {
     if (isFrameworkEventProp(key, value)) continue;
@@ -1528,35 +1529,28 @@ function getVNodeStyle(vm: any) {
   return getVNodeData(vm).style;
 }
 
-function mergeHostClass(input: unknown) {
-  const values = (Array.isArray(input) ? input : [input])
-    .map((value: any) => value ?? '')
-    .filter((value: any) => {
-      if (Array.isArray(value)) return value.length > 0;
-      if (typeof value === 'object') return Object.keys(value).length > 0;
-      return String(value).trim().length > 0;
-    });
-
-  const out: any[] = [];
+function mergeHostClass(input: unknown): unknown[] {
+  const out: unknown[] = [];
   const seen = new Set<string>();
-
-  for (const value of values) {
+  for (const value of Array.isArray(input) ? input : [input]) {
+    if (value == null) continue;
     if (typeof value !== 'string') {
-      out.push(value);
+      const hasClass = Array.isArray(value)
+        ? value.length > 0
+        : typeof value === 'object'
+          ? Object.keys(value).length > 0
+          : String(value).trim().length > 0;
+      if (hasClass) out.push(value);
       continue;
     }
+    if (!value) continue;
 
-    const tokens = value
-      .split(/\s+/)
-      .map((token) => token.trim())
-      .filter(Boolean);
-
-    const unique = tokens.filter((token) => {
-      if (seen.has(token)) return false;
+    const unique: string[] = [];
+    for (const token of value.split(/\s+/)) {
+      if (!token || seen.has(token)) continue;
       seen.add(token);
-      return true;
-    });
-
+      unique.push(token);
+    }
     if (unique.length > 0) out.push(unique.join(' '));
   }
 
