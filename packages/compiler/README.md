@@ -66,6 +66,8 @@ async function compilePreview(component: ComponentIR, target: ProtoTarget) {
 
 The request's optional `options` accepts an extern binding document, `minimumReact`, `trustedHostTypes`, shared declarations and shared pure functions. The result retains accepted host limitations in `warnings`; invalid IR and unsupported operations throw the same located `ComponentIRDiagnostic` as native compilation. Display warnings alongside the generated code.
 
+For a family of sibling components, use `compileComponents({ inputs, target })`. Each input supplies its checked `component` and the optional declaration map from the same source-compilation batch. Declaration filenames are canonical source identities, not browser filesystem paths. The result contains the parts and the shared declaration and pure-function modules. Module names use SHA-256 in a secure browser context. An inconsistent shared declaration is a diagnostic rather than an arbitrary choice of one component's definition.
+
 This entry emits native source for React, Vue 3, Vue 2, Web Components, GPUI and Flutter. It does not execute generated Rust or Dart, or evaluate TypeScript author modules. Source-to-IR production still uses the Node frontend and its bounded setup realm. [The browser regression](test/browser.node-test.mjs) builds a browser bundle, checks lazy target requests and compares all six outputs with the Node path in Chromium without Node globals.
 
 ## Persistent compile cache

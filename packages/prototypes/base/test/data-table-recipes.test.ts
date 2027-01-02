@@ -1,4 +1,25 @@
 import { afterEach, expect, it } from 'vitest';
+import { createScopedExposesReader } from '@proto.ui/adapter-base';
+import { createRuntimeSession } from '@proto.ui/runtime';
+import { defineAsHook, definePrototype } from '@proto.ui/core';
+import { asCollection } from '@proto.ui/hooks';
+import {
+  ANATOMY_INSTANCE_TOKEN_CAP,
+  ANATOMY_PARENT_CAP,
+  ANATOMY_GET_PROTO_CAP,
+  ANATOMY_ROOT_TARGET_CAP,
+} from '@proto.ui/module-anatomy';
+import { CONTEXT_INSTANCE_TOKEN_CAP, CONTEXT_PARENT_CAP } from '@proto.ui/module-context';
+import { EVENT_ROOT_TARGET_CAP, EVENT_GLOBAL_TARGET_CAP } from '@proto.ui/module-event';
+import { EXPOSE_EVENT_SINK_CAP } from '@proto.ui/module-expose-event';
+import {
+  AS_TRIGGER_INSTANCE_CAP,
+  AS_TRIGGER_PARENT_CAP,
+  AS_TRIGGER_GET_PROTO_CAP,
+} from '@proto.ui/module-as-trigger';
+import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
+import type { ExposePort } from '@proto.ui/module-expose';
+import { tableRoot } from '../src/table';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import {
   dataTableRoot,
@@ -7,6 +28,9 @@ import {
   dataTableHeader,
   dataTableHeaderRow,
   dataView,
+  DATA_TABLE_CONTEXT,
+  DATA_TABLE_FAMILY,
+  type DataRecord,
 } from '../src/data-table';
 for (const p of [dataTableRoot, dataTableRow, dataTableCell, dataTableHeader, dataTableHeaderRow])
   AdaptToWebComponent(p, { registerAs: `recipe-${p.name}` });
@@ -81,6 +105,22 @@ it('selects the current page once, preserves off-page selection, and derives mix
   await flush();
   expect(root.getExposes().pageSelection.get()).toBe('all');
 });
+it('keeps empty body slots hidden and restores their identity on page changes', async () => {
+  const { root, body } = await fixture();
+  expect(body[1].getExposes().rowKey.get()).toBe('b');
+  expect(body[1].getAttribute('aria-hidden')).toBe('false');
+  expect(root.getExposes().requestPage(1)).toBe(true);
+  await flush();
+  expect(body[0].getExposes().rowKey.get()).toBe('c');
+  expect(body[1].getExposes().rowKey.get()).toBe('');
+  expect(body[1].getAttribute('aria-hidden')).toBe('true');
+  expect(body[1].tabIndex).toBe(-1);
+  expect(root.getExposes().requestPage(0)).toBe(true);
+  await flush();
+  expect(body[1].getExposes().rowKey.get()).toBe('b');
+  expect(body[1].getAttribute('aria-hidden')).toBe('false');
+});
+
 it('keeps page selection controlled, readOnly and empty-page requests bounded', async () => {
   const { root, body } = await fixture({ selectedKeys: [] });
   const changes: unknown[] = [];
@@ -193,4 +233,166 @@ it('keeps the accepted request before subscriber retirement and rejects retained
   expect(changes).toEqual([{ selectedKeys: ['a', 'b'] }]);
   expect(() => api.requestPageSelection(false)).toThrow(/terminal disposal/);
   expect(changes).toHaveLength(1);
+});
+
+function dataTableRuntime() {
+  const parents = new Map<HTMLElement, HTMLElement | null>();
+  const protos = new Map<HTMLElement, any>();
+  function make(proto: any, parent: HTMLElement | null, props: object = {}) {
+    const target = document.createElement('div');
+    parents.set(target, parent);
+    protos.set(target, proto);
+    let record: Record<string, unknown> = {};
+    const session = createRuntimeSession(proto, {
+      prototypeName: proto.name,
+      getRawProps: () => props,
+      schedule: (task) => task(),
+      scheduleDelay: (ms, task) => {
+        const id = setTimeout(task, ms);
+        return { cancel: () => clearTimeout(id) };
+      },
+      commit: (_children, signal) => signal?.done(),
+      onRuntimeReady(wiring) {
+        wiring.attach('anatomy', [
+          [ANATOMY_INSTANCE_TOKEN_CAP, target],
+          [ANATOMY_PARENT_CAP, (t: HTMLElement) => parents.get(t) ?? null],
+          [ANATOMY_GET_PROTO_CAP, (t: HTMLElement) => protos.get(t)],
+          [ANATOMY_ROOT_TARGET_CAP, (t: HTMLElement) => t],
+        ]);
+        wiring.attach('context', [
+          [CONTEXT_INSTANCE_TOKEN_CAP, target],
+          [CONTEXT_PARENT_CAP, (t: HTMLElement) => parents.get(t) ?? null],
+        ]);
+        wiring.attach('event', [
+          [EVENT_ROOT_TARGET_CAP, () => target],
+          [EVENT_GLOBAL_TARGET_CAP, () => target],
+        ]);
+        wiring.attach('as-trigger', [
+          [AS_TRIGGER_INSTANCE_CAP, target],
+          [AS_TRIGGER_PARENT_CAP, (t: HTMLElement) => parents.get(t) ?? null],
+          [AS_TRIGGER_GET_PROTO_CAP, (t: HTMLElement) => protos.get(t)],
+        ]);
+        wiring.attach('expose-state', [
+          [EXPOSES_RECORD_SINK_CAP, (v: Record<string, unknown>) => (record = v)],
+        ]);
+        wiring.attach('expose-event', [[EXPOSE_EVENT_SINK_CAP, () => {}]]);
+      },
+    });
+    const reader = createScopedExposesReader(() => session.invokeInCallbackScope);
+    return {
+      session,
+      target,
+      exposes: () => reader.read(record) as any,
+    };
+  }
+  return make;
+}
+
+function watchRowSnapshots(session: ReturnType<typeof createRuntimeSession>) {
+  const port = session.caps.getPort<ExposePort>('expose')!;
+  const originalGet = port.get;
+  const stats = { calls: 0, records: 0 };
+  // Observe actual anatomy calls to the Root's public snapshot implementation;
+  // explicit app snapshot reads do not cross this owner lookup.
+  port.get = (name) => {
+    const original = originalGet(name);
+    if (name !== 'getRows' || typeof original !== 'function') return original;
+    return (...args: unknown[]) => {
+      const result = original(...args) as DataRecord[];
+      stats.calls++;
+      stats.records += result.length;
+      return result;
+    };
+  };
+  return stats;
+}
+
+it.each([1000, 10000])(
+  'does not copy the %i-record page for every Row lookup',
+  async (pageSize) => {
+    const make = dataTableRuntime();
+    const records = Array.from({ length: pageSize + 3 }, (_, index) => ({
+      id: 'row-' + index,
+      rank: pageSize + 3 - index,
+    }));
+    const root = make(dataTableRoot, null, { rows: records, pageSize });
+    const body = [0, 1, 2, 3, 4, 5, 6, 7].map((index) =>
+      make(dataTableRow, root.target, { index })
+    );
+    try {
+      await root.session.mount();
+      const stats = watchRowSnapshots(root.session);
+      for (const row of body) await row.session.mount();
+      const api = root.exposes();
+      const readKeys = () => body.map((row) => row.exposes().rowKey.get());
+      expect(readKeys()).toEqual(records.slice(0, 8).map((row) => row.id));
+      const initial = api.getRows();
+      initial[0].id = 'external mutation';
+      expect(api.getRows()[0].id).toBe('row-0');
+      expect(api.requestSort('rank')).toBe(true);
+      expect(readKeys()).toEqual(
+        records
+          .slice(-8)
+          .reverse()
+          .map((row) => row.id)
+      );
+      expect(api.requestSelection(records.at(-1)!.id)).toBe(true);
+      expect(body[0].exposes().selected.get()).toBe(true);
+      expect(api.requestPage(1)).toBe(true);
+      expect(readKeys()).toEqual(['row-2', 'row-1', 'row-0', '', '', '', '', '']);
+      expect(body.every((row) => !row.exposes().selected.get())).toBe(true);
+      expect(api.getSelectedKeys()).toEqual([records.at(-1)!.id]);
+      expect(api.getRows().map((row: DataRecord) => row.id)).toEqual(['row-2', 'row-1', 'row-0']);
+      expect(api).not.toHaveProperty('__collectionRowKeyAt');
+      console.log('DATA_TABLE_ROW_LOOKUP_COPIES', pageSize, stats.calls, stats.records);
+      expect(stats).toEqual({ calls: 0, records: 0 });
+    } finally {
+      for (const row of [...body].reverse()) await row.session.dispose();
+      await root.session.dispose();
+    }
+  }
+);
+
+it('retains the getRows-only contract when the owning Root is application-defined', async () => {
+  let snapshotCalls = 0;
+  const structure = defineAsHook({
+    name: 'data-table-custom-structure-root',
+    setup: tableRoot.setup,
+  });
+  const custom = definePrototype({
+    name: 'data-table-custom-root',
+    setup(def: any) {
+      structure();
+      def.anatomy.claim(DATA_TABLE_FAMILY, { role: 'root' });
+      asCollection().configure({ family: DATA_TABLE_FAMILY, itemRole: 'row' });
+      def.context.provide(DATA_TABLE_CONTEXT, {
+        revision: 0,
+        sortKey: '',
+        sortDirection: 'none',
+        selectedKeys: ['custom'],
+        disabled: false,
+        readOnly: false,
+        page: 0,
+        pageCount: 1,
+        columnVisibility: {},
+      });
+      def.expose.method('getRows', () => {
+        snapshotCalls++;
+        return [{ id: 'custom' }];
+      });
+    },
+  });
+  const make = dataTableRuntime();
+  const root = make(custom, null);
+  const body = [0, -1, 1, 0.5].map((index) => make(dataTableRow, root.target, { index }));
+  try {
+    await root.session.mount();
+    for (const row of body) await row.session.mount();
+    expect(body.map((row) => row.exposes().rowKey.get())).toEqual(['custom', '', '', 'custom']);
+    expect(body.map((row) => row.exposes().selected.get())).toEqual([true, false, false, true]);
+    expect(snapshotCalls).toBeGreaterThanOrEqual(body.length);
+  } finally {
+    for (const row of [...body].reverse()) await row.session.dispose();
+    await root.session.dispose();
+  }
 });

@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 const LEVEL: InjectionKey<() => number> = Symbol("level");
 export { LEVEL as LEVEL };
@@ -117,7 +117,7 @@ const ObserverProbe = defineComponent({
             const previous_2 = stateCell.value["st_active:1"];
             const previous_3 = stateCell.value.$inputs.disabled;
             const previous_4 = levelShape(stateCell.value.$inputs.context_levelValue);
-            stateCell.value = Object.freeze({ $inputs: $after, "st_active:1": $after.active.kind === "present" && (stateCell.value.$inputs.active.kind === "omitted" || !(stateCell.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell.value["st_active:1"] });
+            stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ $inputs: $after, "st_active:1": $after.active.kind === "present" && (stateCell.value.$inputs.active.kind === "omitted" || !(stateCell.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell.value["st_active:1"] }));
             const changed = !sameData0(previous, $after.active);
             const changed_2 = !(previous_2 === stateCell.value["st_active:1"]);
             const changed_3 = !(previous_3 === $after.disabled);
@@ -138,7 +138,7 @@ const ObserverProbe = defineComponent({
                 }
                 const operand = next;
                 const previous = stateCell.value["st_active:1"];
-                stateCell.value = Object.freeze({ $inputs: stateCell.value.$inputs, "st_active:1": active_3 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ $inputs: stateCell.value.$inputs, "st_active:1": active_3 }));
                 const changed = !(previous === stateCell.value["st_active:1"]);
                 if (changed)
                     observeCallback(observeActive());
@@ -162,7 +162,7 @@ const ObserverProbe = defineComponent({
                 const previous = stateCell_2.value["st_left:5"];
                 const previous_2 = stateCell_2.value["st_right:7"];
                 const previous_3 = Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 });
-                stateCell_2.value = Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 });
+                stateCell_2.value = reusePublicationCell(stateCell_2.value, Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 }));
                 const changed = !Object.is(previous, stateCell_2.value["st_left:5"]);
                 const changed_2 = !Object.is(previous_2, stateCell_2.value["st_right:7"]);
                 const changed_3 = !sameData1(previous_3, Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 }));
@@ -183,7 +183,7 @@ const ObserverProbe = defineComponent({
                 left_2 = 9;
                 const previous = stateCell_2.value["st_left:5"];
                 const previous_2 = Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 });
-                stateCell_2.value = Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell_2.value["st_right:7"] });
+                stateCell_2.value = reusePublicationCell(stateCell_2.value, Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell_2.value["st_right:7"] }));
                 const changed = !Object.is(previous, stateCell_2.value["st_left:5"]);
                 const changed_2 = !sameData1(previous_2, Object.freeze({ zero: stateCell_2.value["st_left:5"] === 0 }));
                 if (changed)
