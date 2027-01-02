@@ -623,12 +623,12 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(numberControl.querySelectorAll('input')).toHaveLength(1);
     expect(otpControl.querySelectorAll('input')).toHaveLength(1);
     await click(increment);
-    await type(otpControl, '3456');
-    expect(form.getExposes().getValues()).toEqual({ quantity: 3, code: '3456' });
-    expect(slot.getExposes().character.get()).toBe('3');
+    await type(otpControl, '0072');
+    expect(form.getExposes().getValues()).toEqual({ quantity: 3, code: '0072' });
+    expect(slot.getExposes().character.get()).toBe('0');
     expect(otp.getExposes().complete.get()).toBe(true);
     await click(submit);
-    expect(submissions).toEqual([{ submissionId: 1, values: { quantity: 3, code: '3456' } }]);
+    expect(submissions).toEqual([{ submissionId: 1, values: { quantity: 3, code: '0072' } }]);
     const native = editor(numberControl);
     form.getExposes().requestReset();
     await settle();

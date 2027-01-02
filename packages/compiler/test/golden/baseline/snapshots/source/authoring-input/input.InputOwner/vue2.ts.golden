@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindPress, bindViewEpoch, keyFacts, pointerFacts } from "@proto.ui/compiler/support/elements";
-import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ownMember, readBool, readCallback, readObject, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode, type VueConstructor } from "vue";
 const SAMPLE = Symbol("sample");
 export { SAMPLE as SAMPLE };
@@ -165,7 +165,7 @@ const InputOwner = (Vue as VueConstructor<Vue & {
                 let peer_2: boolean = stateCell.value["st_peer:3"];
                 eligible_2 = true;
                 peer_2 = true;
-                stateCell.value = Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": peer_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": peer_2 }));
                 return;
             });
         }
@@ -175,7 +175,7 @@ const InputOwner = (Vue as VueConstructor<Vue & {
                 let peer_2: boolean = stateCell.value["st_peer:3"];
                 eligible_2 = false;
                 peer_2 = false;
-                stateCell.value = Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": peer_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": peer_2 }));
                 return;
             });
         }
@@ -184,7 +184,7 @@ const InputOwner = (Vue as VueConstructor<Vue & {
                 let eligible_2: boolean = stateCell.value["st_eligible:1"];
                 eligible_2 = false;
                 const operand = $inputs.context_sample();
-                stateCell.value = Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": stateCell.value["st_peer:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": stateCell.value["st_peer:3"] }));
                 return sendSignals($owner, () => {
                     $vm.$emit("entry", operand);
                 }, () => {
@@ -197,7 +197,7 @@ const InputOwner = (Vue as VueConstructor<Vue & {
                 let eligible_2: boolean = stateCell.value["st_eligible:1"];
                 eligible_2 = false;
                 const operand = $inputs.context_sample();
-                stateCell.value = Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": stateCell.value["st_peer:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_eligible:1": eligible_2, "st_peer:3": stateCell.value["st_peer:3"] }));
                 return sendSignals($owner, () => {
                     $vm.$emit("entry", operand);
                 });

@@ -62,6 +62,7 @@ describe('Bootstrap light control invalid ink (simulated WC host)', () => {
   });
   for (const { control: proto, root: rootProto } of cases) {
     it(`${proto.name} keeps invalid ink through readonly/disabled and restores validity`, async () => {
+      const usesAuthoredInk = proto === numberFieldControl || proto === inputOtpControl;
       const field = document.createElement(fieldRoot.name) as Host;
       const control = document.createElement(proto.name) as Host;
       const label = document.createElement(fieldLabel.name);
@@ -93,14 +94,14 @@ describe('Bootstrap light control invalid ink (simulated WC host)', () => {
         );
         expect(painted, control.outerHTML).toBeDefined();
         const ink = tokens(painted!).find((t) => t.endsWith('text-[#953b39]'))!;
-        const selector = proto === numberFieldControl ? '' : 'data-[invalid]:';
+        const selector = usesAuthoredInk ? '' : 'data-[invalid]:';
         expect(ink).toBe(selector + 'text-[#953b39]');
         // Join the actual emitted token to the real generated website stylesheet.
         expect(deliveredTokens).toContain(ink);
         expect(deliveredTokens).toContain(selector + 'border-[#953b39]');
         expect(deliveredCss).toContain(`[data-pui-style~="${ink}"]`);
         expect(deliveredCss).toContain('color: #953b39;');
-        if (proto === numberFieldControl) expect(painted).toBe(target);
+        if (usesAuthoredInk) expect(painted).toBe(target);
         else expect(painted!.hasAttribute('data-invalid')).toBe(true);
         expect(tokens(painted!)).not.toContain('data-[invalid]:text-destructive');
         expect(tokens(painted!)).not.toContain('text-destructive');
@@ -120,13 +121,12 @@ describe('Bootstrap light control invalid ink (simulated WC host)', () => {
       await settle();
       expect(field.hasAttribute('data-invalid')).toBe(false);
       expect(target.getAttribute('aria-invalid')).not.toBe('true');
-      const painted =
-        proto === numberFieldControl
-          ? target
-          : [control, ...control.querySelectorAll('[data-pui-style]')].find((el) =>
-              tokens(el).some((t) => t.endsWith('text-[#953b39]'))
-            );
-      if (proto === numberFieldControl) {
+      const painted = usesAuthoredInk
+        ? target
+        : [control, ...control.querySelectorAll('[data-pui-style]')].find((el) =>
+            tokens(el).some((t) => t.endsWith('text-[#953b39]'))
+          );
+      if (usesAuthoredInk) {
         expect(tokens(target)).not.toContain('text-[#953b39]');
         expect(tokens(target)).not.toContain('border-[#953b39]');
       }

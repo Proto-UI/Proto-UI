@@ -87,6 +87,7 @@ const numberFields = ['base', 'brutalist', 'duostrap', 'shadcn'].map(
 );
 const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
 const codeParts = [
+  'duostrap/input-otp/control',
   ...numberFields.map((family) => `${family}/label`),
   ...codeFamilies.flatMap((family) =>
     ['control', 'input', 'root'].map((part) => `${family}/${part}`)
@@ -878,6 +879,7 @@ const targets = {
       ...[
         ...fieldControls,
         ...codeFamilies.map((family) => `${family}/control`),
+        'duostrap/input-otp/control',
         'base/slider/field-thumb',
         'brutalist/slider/field-thumb',
       ].flatMap((part) =>
@@ -1044,8 +1046,54 @@ function shadowedPlatformMembers(code) {
   visit(file);
   return members;
 }
-/** Update this with the number of official parts that use the authoring entry. */
-const partCount = 919;
+// Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
+// Today shared GPUI covers every produced part; add a new ID here only if it intentionally
+// produces IR without supporting that target (for example, a Web-only part).
+const sourceOnlyParts = [];
+
+const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');
+
+function assertOfficialSourceRoster(produced, sharedGpui, sourceOnly) {
+  const expected = [...sharedGpui, ...sourceOnly];
+  assert.equal(new Set(expected).size, expected.length, 'Duplicate expected official part ID');
+  assert.equal(new Set(produced).size, produced.length, 'Duplicate produced official part ID');
+  assert.deepEqual(produced.toSorted(), expected.toSorted(), 'Official part roster has drifted');
+}
+
+test('official source roster guard rejects additions, removals, replacements and duplicates', () => {
+  const shared = ['base/example/root', 'base/example/item'];
+  const sourceOnly = ['shadcn/example/web-only'];
+  const expected = [...shared, ...sourceOnly];
+  const check = (parts) => assertOfficialSourceRoster(parts, shared, sourceOnly);
+  assert.doesNotThrow(() => check(expected.toReversed()));
+  // A new authoring part needs explicit admission. Same-count substitutions are not enough.
+  assert.throws(() => check([...expected, 'base/example/other']), /Official part roster/);
+  assert.throws(
+    () => check([expected[0], expected[2], 'base/example/other']),
+    /Official part roster/
+  );
+  assert.throws(() => check(expected.slice(1)), /Official part roster/);
+  // Use the actual census admission predicate: removing the authoring import drops its ID.
+  const oldSource = "import { defineProto } from '@proto.ui/core';";
+  const nativeSource = "import { definePrototype } from '@proto.ui/core/authoring';";
+  const revertedSources = expected.map((id) => ({
+    id,
+    source: id === shared[1] ? oldSource : nativeSource,
+  }));
+  assert.throws(
+    () =>
+      check(
+        revertedSources.filter((part) => isAuthoringSource(part.source)).map((part) => part.id)
+      ),
+    /Official part roster/
+  );
+  assert.throws(() => check([...expected, expected[0]]), /Duplicate produced official part ID/);
+  assert.throws(
+    () => assertOfficialSourceRoster(expected, shared, [...sourceOnly, shared[0]]),
+    /Duplicate expected official part ID/
+  );
+  assert.throws(() => assertOfficialSourceRoster(expected, shared, []), /Official part roster/);
+});
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
@@ -1089,7 +1137,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     readdirSync(path.join(prototypes, library, 'src'), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.proto.ts'))
       .map((entry) => path.join(entry.parentPath, entry.name))
-      .filter((file) => readFileSync(file, 'utf8').includes('@proto.ui/core/authoring'))
+      .filter((file) => isAuthoringSource(readFileSync(file, 'utf8')))
   );
   const program = createProtoProgram({
     rootNames: sources,
@@ -1125,6 +1173,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     return false;
   });
   const components = new Map();
+  const producedParts = [];
   const withoutComponent = [];
   for (const fileName of files) {
     const id = path
@@ -1141,13 +1190,19 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       const produced = produceComponentIR(program, { fileName, exportName, publicName: 'Part' });
       if (produced.status === 'produced') {
         assert.deepEqual(produced.diagnostics, [], part);
+        producedParts.push(part);
         components.set(part, produced.component);
       } else withoutComponent.push(part);
     }
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
-  // A part that stops importing the authoring entry would leave the lists without a failure.
-  assert.equal(components.size, partCount);
+  // Assert the complete source census before selecting or emitting any target. A part that
+  // stops importing the authoring entry would otherwise silently disappear from its lists.
+  assertOfficialSourceRoster(
+    producedParts,
+    targets['gpui with shared modules'].compiles,
+    sourceOnlyParts
+  );
   const tabs = components.get('base/tabs/root').families.find((f) => f.debugName === 'base-tabs');
   const { min, max } = tabs.roles.find((role) => role.name === 'root').cardinality;
   assert.deepEqual([min, max], [1, 1]);

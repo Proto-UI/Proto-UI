@@ -45,6 +45,8 @@ export interface TargetEmitBinding {
   readonly loadSharedFunctions?: () => Promise<SharedPrinter>;
   /** Names a declaration module that is written beside its users. By default `./<name>`. */
   readonly declarationModule?: (name: string) => DeclarationModule;
+  /** A browser may need to load the same native AST module to name a declaration. */
+  readonly declarationModuleAsync?: (name: string) => Promise<DeclarationModule>;
 }
 
 function targetOptions<T extends ProtoTarget>(target: T, options: TargetEmitOptions) {
@@ -74,9 +76,17 @@ function bindTarget<Module, Options>(
     sourceMap?: (module: Module) => Printer<EmittedArtifact>;
     sharedFunctions?: (module: Module) => SharedPrinter;
     declarationModule?: TargetEmitBinding['declarationModule'];
+    declarationModuleAsync?: TargetEmitBinding['declarationModuleAsync'];
   }
 ): TargetEmitBinding {
-  const { component, declaration, sourceMap, sharedFunctions, declarationModule } = printers;
+  const {
+    component,
+    declaration,
+    sourceMap,
+    sharedFunctions,
+    declarationModule,
+    declarationModuleAsync,
+  } = printers;
   return {
     emit: async (ir, options) => {
       const projected = project(options);
@@ -87,6 +97,7 @@ function bindTarget<Module, Options>(
     loadDeclaration: async () => declaration(await load()),
     loadSharedFunctions: sharedFunctions && (async () => sharedFunctions(await load())),
     declarationModule,
+    declarationModuleAsync,
   };
 }
 
@@ -103,6 +114,12 @@ export interface TargetModules {
 export type SyncTargetLoader = <Name extends keyof TargetModules>(
   name: Name
 ) => TargetModules[Name];
+
+function gpuiDeclarationModule(name: string, rust: typeof RustAst): DeclarationModule {
+  const module = name.replace(/[^A-Za-z0-9_]/g, '_');
+  const path = { segments: [{ name: 'super' }, { name: module }] };
+  return { name: module, specifier: rust.printExpr({ kind: 'path', path }) };
+}
 
 /** One target table for asynchronous browser loads and synchronous Node callers. */
 export function createTargetEmitBindings(
@@ -132,12 +149,9 @@ export function createTargetEmitBindings(
         declaration: (m) => m.emitGpuiDeclaration,
         sourceMap: (m) => m.emitGpuiWithSourceMap,
         // Each file is a sibling module in the same crate.
-        declarationModule: (name) => {
-          const rust: typeof RustAst = loadSync('./emit/rust-ast.ts');
-          const module = name.replace(/[^A-Za-z0-9_]/g, '_');
-          const path = { segments: [{ name: 'super' }, { name: module }] };
-          return { name: module, specifier: rust.printExpr({ kind: 'path', path }) };
-        },
+        declarationModule: (name) => gpuiDeclarationModule(name, loadSync('./emit/rust-ast.ts')),
+        declarationModuleAsync: async (name) =>
+          gpuiDeclarationModule(name, await import('./emit/rust-ast.ts')),
       }
     ),
     vue2: bindTarget(

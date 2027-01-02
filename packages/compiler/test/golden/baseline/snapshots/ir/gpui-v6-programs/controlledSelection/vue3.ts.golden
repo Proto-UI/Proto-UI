@@ -1,5 +1,5 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
-import { missingInput, readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { missingInput, readBool, readCallback, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, shallowRef, watchEffect } from "vue";
 function actual(controlled_2: boolean, accepted_2: string, chosen_2: string): string {
     if (controlled_2) {
@@ -96,7 +96,7 @@ const SelectionControl = defineComponent({
                     }
                     pendingEffect = [$inputs.candidate];
                 }
-                stateCell.value = Object.freeze({ chosen: chosen_2, editCount: editCount_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ chosen: chosen_2, editCount: editCount_2 }));
                 return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                     $emit("requested", pendingEffect![0]);
                 });
