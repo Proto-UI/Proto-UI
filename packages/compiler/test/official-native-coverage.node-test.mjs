@@ -214,6 +214,8 @@ const resizableParts = [
   'brutalist/resizable/resizable',
   'brutalist/resizable/resizable#resizablePanel',
   'brutalist/resizable/resizable#resizableHandle',
+  'liquid-glass/resizable/root',
+  'liquid-glass/resizable/panel',
 ];
 const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
 const shadcnLayoutParts = [
@@ -498,6 +500,7 @@ const targets = {
       ...gpuiPanels,
       ...sliderValuesParts,
       ...resizableParts,
+      'liquid-glass/resizable/handle',
       ...carouselParts,
       ...shadcnLayoutParts,
       'base/slider/field-thumb',
@@ -907,6 +910,8 @@ const targets = {
       'duostrap/resizable/handle separator',
       'brutalist/resizable/resizable#resizableHandle orientation',
       'brutalist/resizable/resizable#resizableHandle separator',
+      'liquid-glass/resizable/handle orientation',
+      'liquid-glass/resizable/handle separator',
       ...['base', 'brutalist'].flatMap((library) => [
         `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,
