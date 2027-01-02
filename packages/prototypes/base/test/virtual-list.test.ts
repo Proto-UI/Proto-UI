@@ -1,4 +1,7 @@
 import { it, expect } from 'vitest';
+import { AdaptToWebComponent } from '@proto.ui/adapter-web-component';
+import { definePrototype } from '@proto.ui/core/authoring';
+import { asVirtualListViewport } from '@proto.ui/prototypes-base/virtual-list/viewport/proto';
 import { createWindowedCollection } from '../src/virtual-list/model';
 import { attachWebVirtualList } from '../src/virtual-list/web';
 import virtualDemo from '../../../../apps/www/src/content/docs/zh-cn/demo-base-virtual-list.demo';
@@ -60,4 +63,36 @@ it('authors the full thousand-key DemoSpec without expanding physical views', ()
   expect(virtualDemo.root.props.itemKeys).toHaveLength(1000);
   expect(new Set(virtualDemo.root.props.itemKeys).size).toBe(1000);
   expect(virtualDemo.root.props.itemKeys.at(-1)).toBe('row-1000');
+});
+
+it('uses the native viewport focus handles and inherited ScrollArea exposures on one host', async () => {
+  const consumer = definePrototype({
+    name: 'test-authoring-virtual-list-viewport',
+    setup() {
+      const viewport = asVirtualListViewport();
+      return (r) =>
+        r.el('div', {}, [
+          r.get(viewport.focusVisible) ? 'keyboard focused' : 'not focused',
+          r.slot(),
+        ]);
+    },
+  });
+  AdaptToWebComponent(consumer);
+  const viewport = document.createElement(consumer.name) as HTMLElement & {
+    getExposes(): Record<string, { get(): unknown }>;
+  };
+  viewport.append(document.createTextNode('slotted row'));
+  document.body.append(viewport);
+  try {
+    for (let i = 0; i < 12; i++) await Promise.resolve();
+    const facts = viewport.getExposes();
+    expect(facts.focused.get()).toBe(false);
+    expect(facts.focusVisible.get()).toBe(false);
+    expect(facts.scrollYPosition.get()).toBe(0);
+    expect(facts.scrollXPosition.get()).toBe(0);
+    expect(viewport.textContent).toContain('not focused');
+    expect(viewport.textContent).toContain('slotted row');
+  } finally {
+    viewport.remove();
+  }
 });

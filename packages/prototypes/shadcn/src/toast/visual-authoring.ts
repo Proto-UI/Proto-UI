@@ -1,4 +1,18 @@
-/** Pure 0.4 paint recipes for the passive parts. Provenance: see recipes.ts. */
+/**
+ * Paint of the Toast parts for each style. Provenance: shadcn/ui, MIT; see THIRD_PARTY_NOTICES.md.
+ */
+
+export const TOAST_ROOT_RECIPES = [
+  ['vega', 'rounded-lg text-[13px]'],
+  ['nova', 'rounded-lg text-[13px]'],
+  ['maia', 'rounded-xl text-[13px] ring-1 ring-foreground/5'],
+  ['lyra', 'rounded-none text-xs'],
+  ['mira', 'rounded-md text-xs'],
+  ['luma', 'rounded-xl text-[13px] ring-1'],
+  ['sera', 'rounded-none text-[13px]'],
+  ['rhea', 'rounded-xl text-[13px] ring-1'],
+  ['new-york-v4', 'rounded-lg text-[13px]'],
+] as const;
 
 export const TOAST_TITLE_RECIPES = [
   ['vega', 'text-[13px] font-medium leading-5 tracking-tight'],

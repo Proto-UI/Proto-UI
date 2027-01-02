@@ -26,7 +26,8 @@ import {
 } from './authoring';
 import type { ToastPosition, ToastStackTier, ToastSwipeDirection, ToastType } from './types';
 
-function setupToastRoot(def: Definition) {
+/** A library whose cards fade past the visible ones keeps them in the view: `hideOverflow: false`. */
+export function setupToastRoot(def: Definition, { hideOverflow = true } = {}) {
   def.anatomy.claim(TOAST_FAMILY, { role: 'root' });
   def.anatomy.claim(TOAST_STACK_FAMILY, { role: 'toast' });
   const props = def.props.define({
@@ -60,7 +61,7 @@ function setupToastRoot(def: Definition) {
       optional: true,
       empty: 'fallback',
     },
-    hideOverflow: { type: 'boolean', default: true, empty: 'fallback' },
+    hideOverflow: { type: 'boolean', default: hideOverflow, empty: 'fallback' },
     interrupt: {
       type: 'enum',
       options: ['reverse', 'wait', 'immediate'],
@@ -581,6 +582,7 @@ function setupToastRoot(def: Definition) {
     swipeOffset,
     swiping,
     limited,
+    swipeAxis,
     transitionState: presence.transitionState,
     isPresent: presence.isPresent,
   };

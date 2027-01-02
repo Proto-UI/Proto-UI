@@ -115,9 +115,17 @@ export function bindStorage(
   state: VueHostState,
   name: string,
   type: ts.TypeNode,
-  writable: boolean
+  writable: boolean,
+  hint: string
 ): VueLocalStorage {
   const { legacy, hasOwner, imports, vue } = state;
+  const retainCell = (place: ts.Expression, next: ts.Expression) =>
+    writable && hint === 'stateCell'
+      ? call(id(imports.add('@proto.ui/compiler/support/values', 'reusePublicationCell')), [
+          place,
+          next,
+        ])
+      : next;
   if (legacy && hasOwner && writable) {
     // Vue 2's setter considers +0 and -0 equal. A frozen scalar box
     // preserves both values while keeping handle watchers reactive.
@@ -140,7 +148,7 @@ export function bindStorage(
         ];
       },
       write(next) {
-        return [stmt(f.createAssignment(cell, boxed(next)))];
+        return [stmt(f.createAssignment(cell, boxed(retainCell(cell, next))))];
       },
     };
   }
@@ -158,7 +166,7 @@ export function bindStorage(
     },
     write(next) {
       if (!writable) throw new TypeError('Cannot write a readonly Vue storage place.');
-      return [stmt(f.createAssignment(place, next))];
+      return [stmt(f.createAssignment(place, retainCell(place, next)))];
     },
   };
 }

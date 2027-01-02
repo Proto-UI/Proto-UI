@@ -2,7 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, TriggerRoute, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
-import { omittedInput, presentInput, readBool, readCallback } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readBool, readCallback, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
     readonly kind: "omitted";
@@ -120,7 +120,7 @@ const Toggle = Vue.extend({
                     active_3 = next;
                 }
                 const operand = next;
-                stateCell_2.value = Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:11": active_3 });
+                stateCell_2.value = reusePublicationCell(stateCell_2.value, Object.freeze({ $inputs: stateCell_2.value.$inputs, "st_active:11": active_3 }));
                 return sendSignals($owner, () => {
                     $vm.$emit("request", operand);
                 });
@@ -162,7 +162,7 @@ const Toggle = Vue.extend({
                 let focusVisible_2: boolean = stateCell.value["st_focusVisible:2"];
                 focused_2 = value0;
                 focusVisible_2 = value1;
-                stateCell.value = Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 }));
                 return;
             });
         }
@@ -259,7 +259,7 @@ const Toggle = Vue.extend({
                 created() {
                     $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
                         const previous = stateCell_2.value.$inputs.disabled;
-                        stateCell_2.value = Object.freeze({ $inputs: $after, "st_active:11": $after.active.kind === "present" && (stateCell_2.value.$inputs.active.kind === "omitted" || !(stateCell_2.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value["st_active:11"] });
+                        stateCell_2.value = reusePublicationCell(stateCell_2.value, Object.freeze({ $inputs: $after, "st_active:11": $after.active.kind === "present" && (stateCell_2.value.$inputs.active.kind === "omitted" || !(stateCell_2.value.$inputs.active.value === $after.active.value)) ? $after.active.value : stateCell_2.value["st_active:11"] }));
                         const changed = !(previous === $after.disabled);
                         if (changed)
                             observeCallback(clear());
