@@ -1018,7 +1018,6 @@ export const DRAFT_FAMILY_STYLE_TOKENS = {
     'data-[dragging]:select-none',
     'data-[dragging]:transition-none',
     'data-[expanded]:data-[has-open]:pointer-events-auto',
-    'data-[focus-visible]:bg-ring',
     'data-[focus-visible]:border',
     'data-[focus-visible]:border-destructive',
     'data-[focus-visible]:data-[invalid]:border',
