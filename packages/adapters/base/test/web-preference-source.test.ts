@@ -151,6 +151,143 @@ describe('bounded Web preference source', () => {
     off();
   });
 
+  it('rolls back a resize listener when the host throws after attachment, and reconnects once', async () => {
+    const active = new Set<() => void>();
+    const history: Array<() => void> = [];
+    let fail = true;
+    const view = {
+      innerWidth: 767,
+      addEventListener: vi.fn((event: string, cb: () => void) => {
+        if (event !== 'resize') return;
+        active.add(cb);
+        history.push(cb);
+        if (fail) throw new Error('resize attached before throwing');
+      }),
+      removeEventListener: vi.fn((event: string, cb: () => void) => {
+        if (event === 'resize') active.delete(cb);
+      }),
+    };
+    const doc = { defaultView: view } as unknown as Document;
+    const getter = createDefaultWebMetaGetter(doc);
+    const source = createDefaultWebPreferenceSource(getter, doc)!;
+    const first = vi.fn(),
+      second = vi.fn();
+    const off = source.subscribe(['preference.viewport'], first);
+    const other = source.subscribe(['preference.viewport'], second);
+    cleanups.push(off, other);
+    expect(active.size).toBe(0);
+    expect(history).toHaveLength(1);
+    expect(getter('preference.viewport')).toBe('unknown');
+    off();
+    other();
+
+    fail = false;
+    const next = vi.fn();
+    const fresh = source.subscribe(['preference.viewport'], next);
+    cleanups.push(fresh);
+    expect(active.size).toBe(1);
+    expect(getter('preference.viewport')).toBe('compact');
+    view.innerWidth = 800;
+    history[0]!();
+    await Promise.resolve();
+    expect(next).not.toHaveBeenCalled();
+    active.forEach((cb) => cb());
+    await Promise.resolve();
+    expect(next).toHaveBeenCalledTimes(1);
+    expect(getter('preference.viewport')).toBe('wide');
+    fresh();
+    expect(active.size).toBe(0);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('rolls back a partially observed marker without disturbing media or later leases', async () => {
+    const h = host();
+    h.initial('pointer', 'fine');
+    h.initial('prefers-reduced-transparency', 'no-preference');
+    const dataset: Record<string, string> = {};
+    const observers = new Set<FakeObserver>();
+    const history: FakeObserver[] = [];
+    let fail = true;
+    class FakeObserver {
+      constructor(readonly callback: () => void) {}
+      observe() {
+        observers.add(this);
+        history.push(this);
+        if (fail) throw new Error('marker observed before throwing');
+      }
+      disconnect() {
+        observers.delete(this);
+      }
+    }
+    const doc = {
+      defaultView: { ...h.view, MutationObserver: FakeObserver },
+      documentElement: { dataset },
+    } as unknown as Document;
+    const getter = createDefaultWebMetaGetter(doc);
+    const source = createDefaultWebPreferenceSource(getter, doc)!;
+    const listener = vi.fn();
+    const off = source.subscribe(['preference.controlProfile', KEY], listener);
+    cleanups.push(off);
+    expect(observers.size).toBe(0);
+    expect(history).toHaveLength(1);
+    expect(h.count()).toBe(4);
+    expect(getter('preference.controlProfile')).toBe('fine');
+    dataset.controlProfile = 'coarse';
+    history[0]!.callback();
+    await Promise.resolve();
+    expect(listener).not.toHaveBeenCalled();
+    h.set('prefers-reduced-transparency', 'reduce');
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(getter(KEY)).toBe('reduce');
+    off();
+    expect(h.count()).toBe(0);
+
+    fail = false;
+    const fresh = vi.fn();
+    const release = source.subscribe(['preference.controlProfile', KEY], fresh);
+    cleanups.push(release);
+    expect(observers.size).toBe(1);
+    expect(h.count()).toBe(4);
+    delete dataset.controlProfile;
+    history[0]!.callback();
+    await Promise.resolve();
+    expect(fresh).not.toHaveBeenCalled();
+    observers.forEach((obs) => obs.callback());
+    await Promise.resolve();
+    expect(fresh).toHaveBeenCalledTimes(1);
+    expect(getter('preference.controlProfile')).toBe('fine');
+    release();
+    expect(observers.size).toBe(0);
+    expect(h.count()).toBe(0);
+  });
+
+  it('continues retiring independent leased resources when one platform removal throws', () => {
+    const h = host();
+    const active = new Set<() => void>();
+    const doc = {
+      defaultView: {
+        ...h.view,
+        innerWidth: 800,
+        addEventListener: (_event: string, cb: () => void) => active.add(cb),
+        removeEventListener: (_event: string, cb: () => void) => {
+          active.delete(cb);
+          throw new Error('platform removed resize then threw');
+        },
+      },
+    } as unknown as Document;
+    const source = createDefaultWebPreferenceSource(createDefaultWebMetaGetter(doc), doc)!;
+    const off = source.subscribe(['preference.viewport', KEY], vi.fn());
+    cleanups.push(off);
+    expect(active.size).toBe(1);
+    expect(h.count()).toBe(2);
+    off();
+    expect(active.size).toBe(0);
+    expect(h.count()).toBe(0);
+    expect(createDefaultWebMetaGetter(doc)('preference.viewport')).toBe('unknown');
+  });
+
   it('is lazy, shares per-query resources and isolates disposer identities', () => {
     const h = host();
     const getter = createDefaultWebMetaGetter(h.doc);
