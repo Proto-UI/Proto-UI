@@ -2,9 +2,102 @@ import { describe, expect, it } from 'vitest';
 import { definePrototype } from '@proto.ui/core';
 
 import { createVue2Adapter } from '../src/adapt';
+import type { Vue2CreateElement } from '../src/types';
 import { Vue2Any, Vue2RuntimeAny, flushVue2 } from './utils/vue2';
 
 describe('adapter-vue2: host style merging and style prop boundary', () => {
+  it('keeps mixed host classes, withdraws old classes, and excludes only host/event props', async () => {
+    const raw: Readonly<Record<string, unknown>>[] = [];
+    const proto = definePrototype({
+      name: 'vue2-host-class-precedence',
+      setup(def) {
+        def.props.define({
+          label: { type: 'string', default: 'fallback' },
+          onText: { type: 'string', default: '' },
+        });
+        def.lifecycle.onMounted((run) => raw.push({ ...run.props.getRaw() }));
+        def.lifecycle.onUpdated((run) => raw.push({ ...run.props.getRaw() }));
+        return (r) => r.el('span', String(r.read.props.get().label));
+      },
+    });
+    const Component = createVue2Adapter(Vue2RuntimeAny)(proto);
+    const state = Vue2Any.observable({
+      label: 'First',
+      surfaceClass: ['surface duplicate', { 'surface-flag': true }],
+      hostClass: ['host duplicate', { 'host-flag': true }],
+      vnodeClass: ['vnode duplicate', { 'vnode-flag': true }],
+      attrsClass: 'attrs duplicate',
+    });
+    const Root = Vue2Any.extend({
+      render(h: Vue2CreateElement) {
+        return h(Component, {
+          props: { surfaceClass: state.surfaceClass, hostClass: state.hostClass },
+          staticClass: 'static',
+          class: state.vnodeClass,
+          attrs: {
+            class: state.attrsClass,
+            label: state.label,
+            onText: 'ordinary data',
+            onClick: () => undefined,
+          },
+        });
+      },
+    });
+    const host = document.createElement('div');
+    document.body.appendChild(host);
+    const vm = new Root().$mount();
+    host.appendChild(vm.$el);
+    try {
+      await flushVue2();
+      const el = host.firstElementChild as HTMLElement;
+      expect(el.textContent).toBe('First');
+      expect(Array.from(el.classList)).toEqual(
+        expect.arrayContaining([
+          'surface',
+          'surface-flag',
+          'host',
+          'host-flag',
+          'vnode',
+          'vnode-flag',
+          'static',
+          'attrs',
+          'duplicate',
+        ])
+      );
+      expect(raw.at(-1)).toEqual({ label: 'First', onText: 'ordinary data' });
+
+      state.surfaceClass = ['next-surface', {}, '  '];
+      state.hostClass = [];
+      state.vnodeClass = [{ 'next-vnode': true, 'vnode-flag': false }, '', []];
+      state.attrsClass = 'next-attrs';
+      state.label = 'Second';
+      await flushVue2();
+      await flushVue2();
+
+      expect(host.firstElementChild).toBe(el);
+      expect(el.textContent).toBe('Second');
+      expect(Array.from(el.classList)).toEqual(
+        expect.arrayContaining(['next-surface', 'next-vnode', 'static', 'next-attrs'])
+      );
+      for (const retired of [
+        'surface',
+        'surface-flag',
+        'host',
+        'host-flag',
+        'vnode',
+        'vnode-flag',
+        'attrs',
+        'duplicate',
+      ]) {
+        expect(el.classList.contains(retired), retired).toBe(false);
+      }
+      expect(raw.at(-1)).toEqual({ label: 'Second', onText: 'ordinary data' });
+    } finally {
+      vm.$destroy();
+      host.remove();
+    }
+  });
+
   it('merges mixed CSS string and object surfaceStyle / hostStyle / style with precedence', async () => {
     const proto = definePrototype({
       name: 'vue2-host-style-mixed-precedence',
