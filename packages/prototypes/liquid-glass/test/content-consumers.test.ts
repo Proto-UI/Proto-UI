@@ -396,11 +396,17 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     );
     document.body.append(root);
     await flush();
+    expect(latest(handle).style.tokens).toEqual(
+      expect.arrayContaining(['w-px', 'self-stretch', 'min-h-full'])
+    );
     const grip = handle.querySelector('[aria-hidden="true"][data-pui-style~="h-12"]')!;
     expect(grip.getAttribute('data-pui-style')).toContain('w-1');
     setElementProps(root, { defaultSizes: [50, 50], orientation: 'vertical' });
     await flush();
     expect(handle.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(latest(handle).style.tokens).toEqual(
+      expect.arrayContaining(['h-px', 'self-stretch', 'min-w-full'])
+    );
     expect(grip.getAttribute('data-pui-style')).toContain('w-12');
     setElementProps(handle, { withHandle: false });
     await flush();

@@ -73,11 +73,13 @@ export default definePrototype({
       style: tw('absolute z-10 pointer-events-none select-none rounded-full bg-foreground/60'),
     });
     def.rule({ when: (read) => !read.get(props.withHandle), target: bar, style: tw('hidden') });
-    def.rule({ when: (read) => read.get(upright), style: tw('w-px h-full') });
+    // Stretch across content-sized flex rows/columns. The minimum also fills a
+    // block wrapper in WC, without making a percentage the flex item's size.
+    def.rule({ when: (read) => read.get(upright), style: tw('w-px self-stretch min-h-full') });
     def.rule({ when: (read) => read.get(upright), target: seam, style: tw('w-[10px] h-full') });
     def.rule({ when: (read) => read.get(upright), target: light, style: tw('w-[10px] h-[56px]') });
     def.rule({ when: (read) => read.get(upright), target: bar, style: tw('w-1 h-12') });
-    def.rule({ when: (read) => !read.get(upright), style: tw('h-px w-full') });
+    def.rule({ when: (read) => !read.get(upright), style: tw('h-px self-stretch min-w-full') });
     def.rule({ when: (read) => !read.get(upright), target: seam, style: tw('h-[10px] w-full') });
     def.rule({ when: (read) => !read.get(upright), target: light, style: tw('h-[10px] w-[56px]') });
     def.rule({ when: (read) => !read.get(upright), target: bar, style: tw('h-1 w-12') });
