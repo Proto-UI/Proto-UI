@@ -85,9 +85,6 @@ export const missingSources = [
     'number-field-root',
     'radio-group-item',
     'radio-group-root',
-    'resizable-handle',
-    'resizable-panel',
-    'resizable-root',
     'select-content',
     'select-item',
     'select-root',
@@ -110,6 +107,10 @@ export const missingSources = [
     'virtual-list-root',
     'virtual-list-viewport',
   ]),
+  ...parts(
+    ['base', 'brutalist', 'liquid-glass', 'shadcn'],
+    ['resizable-handle', 'resizable-panel', 'resizable-root']
+  ),
   ...parts(['base', 'brutalist', 'shadcn'], ['field-checkbox', 'field-radio-group']),
   ...parts(['brutalist', 'duostrap'], ['accordion-content']),
   ...parts(

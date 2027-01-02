@@ -61,6 +61,7 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/preferences.browser.test.ts',
   'apps/www/test/button-view-lifetime.browser.test.ts',
   'apps/www/test/radio-group-entry.browser.test.ts',
+  'apps/www/test/duostrap-resizable-compiler.browser.test.ts',
   'apps/www/test/tabs-drag.browser.test.ts',
   'apps/www/test/tree-navigation.browser.test.ts',
   'apps/www/test/virtual-list-resize.browser.test.ts',

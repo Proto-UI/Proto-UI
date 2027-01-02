@@ -112,7 +112,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
   const triggers = (run: ActionContext) =>
     parts(run, family, 'trigger').flatMap((part) => {
       const data = invoke<Trigger>(part, '__collectionItem');
-      return data ? [{ part, data }] : [];
+      return data !== undefined && data !== null ? [{ part, data }] : [];
     });
   const contentId = (id: string, value: string) => `${id}-content-${encodeURIComponent(value)}`;
   function rootSetup(def: Definition) {
@@ -155,8 +155,16 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       disabled: read.get(disabled),
       current: read.get(current),
     }));
-    let live = false;
-    let pending: { value: string; reason: string } | null = null;
+    const live = def.state.define<boolean>('__authoring_menuRootLive', { initialize: () => false });
+    const pending = def.state.define<boolean>('__authoring_menuRootPending', {
+      initialize: () => false,
+    });
+    const pendingValue = def.state.define<string>('__authoring_menuRootPendingValue', {
+      initialize: () => '',
+    });
+    const pendingReason = def.state.define<string>('__authoring_menuRootPendingReason', {
+      initialize: () => '',
+    });
     const refresh = (run: ActionContext) => {
       const enabled = triggers(run).filter((t) => !t.data.disabled);
       if (!enabled.some((t) => t.data.id === run.get(current)))
@@ -166,20 +174,24 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         );
     };
     const request = (run: ActionContext, next: string, reason: string = 'programmatic') => {
-      if (!live || run.get(disabled) || run.get(value) === next) return false;
+      if (!run.get(live) || run.get(disabled) || run.get(value) === next) return false;
       const matches = triggers(run).filter((t) => t.data.value === next);
-      if (next && (matches.length !== 1 || matches[0]!.data.disabled)) return false;
+      if (next !== '' && (matches.length !== 1 || matches[0]!.data.disabled)) return false;
+      // The request is recorded before a public value observer can re-enter or retire the owner.
+      run.set(pendingValue, next);
+      run.set(pendingReason, reason);
+      run.set(pending, true);
       if (run.get(props.value).kind === 'omitted') run.set(value, next);
-      pending = { value: next, reason };
       run.set(revision, run.get(revision) + 1);
       return true;
     };
     def.observe(
       revision,
       def.action('notifyRequest', (run) => {
-        const next = pending;
-        pending = null;
-        if (next && live) run.emit(change, next);
+        if (!run.get(pending)) return;
+        const next = { value: run.get(pendingValue), reason: run.get(pendingReason) };
+        run.set(pending, false);
+        if (run.get(live)) run.emit(change, next);
       })
     );
     def.expose.action('requestValue', def.action('requestValue', request));
@@ -199,13 +211,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.action(
       '__current',
       def.action('setCurrent', (run, key: string) => {
-        if (live) run.set(current, key);
+        if (run.get(live)) run.set(current, key);
       })
     );
     def.expose.action(
       '__refresh',
       def.action('refresh', (run) => {
-        if (!live) return;
+        if (!run.get(live)) return;
         refresh(run);
         for (const panel of parts(run, family, 'content')) invoke(panel, '__syncAnchor');
       })
@@ -213,9 +225,9 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.action(
       '__navigate',
       def.action('navigate', (run, direction: number) => {
-        if (!live || run.get(disabled)) return;
+        if (!run.get(live) || run.get(disabled)) return;
         const enabled = triggers(run).filter((t) => !t.data.disabled);
-        if (!enabled.length) return;
+        if (enabled.length === 0) return;
         const openIndex = enabled.findIndex((t) => t.data.value === run.get(value));
         const i =
           (openIndex >= 0 ? openIndex : enabled.findIndex((t) => t.data.id === run.get(current))) +
@@ -227,9 +239,9 @@ export function createMenuFamily(slug: string, navigation: boolean) {
               : Math.max(0, Math.min(enabled.length - 1, i))
           ]!;
         invoke(next.part, 'focusSelf', { reason: 'keyboard' });
-        if (!live || focused(next.part)) return;
+        if (!run.get(live) || focused(next.part)) return;
         run.set(current, next.data.id);
-        if (run.get(value)) request(run, next.data.value, 'horizontal-navigation');
+        if (run.get(value) !== '') request(run, next.data.value, 'horizontal-navigation');
       })
     );
     const sync = def.action('syncRoot', (run) => {
@@ -238,12 +250,12 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       run.set(disabled, run.get(props.disabled));
       refresh(run);
     });
-    const attach = def.action('attach', () => {
-      live = true;
+    const attach = def.action('attach', (run) => {
+      run.set(live, true);
     });
-    const detach = def.action('detach', () => {
-      live = false;
-      pending = null;
+    const detach = def.action('detach', (run) => {
+      run.set(live, false);
+      run.set(pending, false);
     });
     def.lifecycle.onCreated(attach);
     def.lifecycle.onMounted(attach);
@@ -297,26 +309,28 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.expose.state('focused', focus.focused);
     def.expose.state('focusVisible', focus.focusVisible);
     def.expose.method('focusSelf', focus.focusSelf);
-    let mounted = false,
-      epoch = 0;
+    const mounted = def.state.define<boolean>('__authoring_menuTriggerMounted', {
+      initialize: () => false,
+    });
+    let epoch = 0;
     const sync = def.action('syncTrigger', (run) => {
       const ctx = run.context.tryRead(context);
-      run.set(disabled, !!ctx?.disabled || run.get(props.disabled));
-      run.set(expanded, !!ctx?.value && ctx.value === run.get(props.value));
+      run.set(disabled, ctx?.disabled === true || run.get(props.disabled));
+      run.set(expanded, ctx !== null && ctx.value !== '' && ctx.value === run.get(props.value));
     });
     def.observe([parent, props.disabled, props.value], sync);
     def.lifecycle.onCreated(sync);
     def.lifecycle.onMounted(sync);
     def.lifecycle.onMounted(
       def.action('attach', (run) => {
-        mounted = true;
+        run.set(mounted, true);
         root(run, '__refresh');
       })
     );
     def.lifecycle.onUnmounted(
-      def.action('detach', () => {
+      def.action('detach', (run) => {
         epoch++;
-        mounted = false;
+        run.set(mounted, false);
       })
     );
     def.observe(
@@ -339,11 +353,13 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         if (!run.get(focus.focused) || run.get(disabled)) return;
         root(run, '__current', run.get(id));
         const ctx = run.context.tryRead(context);
-        if (!navigation && ctx?.value && ctx.value !== run.get(props.value))
+        if (!navigation && ctx !== null && ctx.value !== '' && ctx.value !== run.get(props.value))
           root(run, 'requestValue', run.get(props.value), 'focus-switch');
       })
     );
-    def.expose.query('__entryEpoch', (read) => (mounted && !read.get(disabled) ? epoch : -1));
+    def.expose.query('__entryEpoch', (read) =>
+      read.get(mounted) && !read.get(disabled) ? epoch : -1
+    );
     const enter = (run: ActionContext, last: boolean, keyboard: boolean) => {
       const value = run.get(props.value),
         ticket = ++epoch;
@@ -367,7 +383,9 @@ export function createMenuFamily(slug: string, navigation: boolean) {
             '__requestEntry'
           );
         root(run, 'requestValue', value, keyboard ? 'keyboard' : 'trigger');
-        const current = () => operation.isCurrent() && mounted && ticket === epoch;
+        // The admitted view operation, not a captured boolean, owns the
+        // lifetime across root delivery and later Content reconciliation.
+        const current = () => operation.isCurrent() && ticket === epoch;
         if (!current()) return;
         if (enterView) enterView(last, run.get(id), ticket, token, keyboard, operation);
         else request?.(last, current, token);
@@ -386,7 +404,8 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     def.event.on(
       'pointer.enter',
       def.action('hover', (run) => {
-        if (!run.get(disabled) && run.context.tryRead(context)?.value)
+        const ctx = run.context.tryRead(context);
+        if (!run.get(disabled) && ctx !== null && ctx.value !== '')
           root(run, 'requestValue', run.get(props.value), 'pointer-switch');
       })
     );
