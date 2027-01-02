@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright-core';
+import { build } from 'esbuild';
 import ts from 'typescript';
 import { createProtoProgram } from '../src/frontend.ts';
 import { produceComponentIR } from '../src/producer.ts';
@@ -365,3 +366,225 @@ test(
     }
   }
 );
+
+// An actual synchronous custom-element style reaction can retire and replace a layer during
+// acquisition. Retention must preserve the real logical child without preserving old resources.
+test('retained overlay child keeps its lease through reentrant resource acquisition and retirement', async () => {
+  const built = await build({
+    stdin: {
+      contents: `export { OverlaySurface } from '@proto.ui/module-overlay/web';
+        export { ViewGeometry } from '@proto.ui/module-positioning/web';
+        export { PartParticipant } from '@proto.ui/module-anatomy/web';`,
+      resolveDir: repoRoot,
+      loader: 'ts',
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'combinedProof',
+    platform: 'browser',
+    tsconfig: path.join(repoRoot, 'tsconfig.json'),
+  });
+  const browser = await chromium.launch({
+    executablePath: process.env.PUI_CHROMIUM_EXECUTABLE,
+  });
+  try {
+    const page = await browser.newPage();
+    const errors = [],
+      requests = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route(/^https?:/, (route) => {
+      requests.push(route.request().url());
+      return route.abort();
+    });
+    await page.setContent(
+      '<!doctype html><html><body><button id="anchor">Open panel</button><main id="owner"></main></body></html>'
+    );
+    await page.addScriptTag({ content: built.outputFiles[0].text });
+    const report = await page.evaluate(() => {
+      const { OverlaySurface, ViewGeometry, PartParticipant } = combinedProof;
+      class ReentrantLayer extends HTMLElement {
+        static observedAttributes = ['style'];
+        attributeChangedCallback() {
+          this.changed?.();
+        }
+      }
+      customElements.define('coord-retained-reentrant-layer', ReentrantLayer);
+      const owner = document.querySelector('#owner'),
+        anchor = document.querySelector('#anchor');
+      const controller = new AbortController(),
+        ownerController = new AbortController(),
+        surface = new OverlaySurface(),
+        geometry = new ViewGeometry();
+      const holder = surface.target(owner);
+      const root = document.createElement('coord-retained-reentrant-layer');
+      root.style.cssText = 'display:block;width:120px;height:60px;';
+      const child = document.createElement('button');
+      child.textContent = 'Retained child';
+      root.append(child);
+      holder.append(root);
+      owner.append(holder);
+      const parent = new PartParticipant('root', true),
+        item = new PartParticipant('item', false);
+      parent.attach(owner, ownerController.signal, {});
+      item.bind(parent);
+      const publicItem = { value: 'retained' };
+      item.attach(child, controller.signal, publicItem);
+      const originalLease = parent.partsOf('item')[0],
+        originalId = item.idOfSelf();
+      geometry.attach(root, controller.signal);
+      surface.attach(
+        geometry,
+        root,
+        owner,
+        controller.signal,
+        () => ({
+          open: false,
+          shown: false,
+          portal: true,
+          retainClosedContent: true,
+          layerRole: 'panel',
+          modal: true,
+          availableSpace: true,
+          position: {
+            placement: 'bottom',
+            align: 'start',
+            avoidCollisions: false,
+          },
+        }),
+        { anchor: () => [anchor] }
+      );
+      const resource = () => ({
+        z: root.style.zIndex,
+        overflow: document.body.style.overflow,
+        probes: document.querySelectorAll('[data-pui-available-space-probe]').length,
+      });
+      const state = (tryFocus = false) => {
+        if (tryFocus) {
+          anchor.focus();
+          child.focus();
+        }
+        const leases = parent.partsOf('item');
+        return {
+          connected: child.isConnected,
+          owner: holder.parentNode === owner,
+          hidden: holder.hidden && root.hidden && child.getClientRects().length === 0,
+          inert: holder.inert,
+          aria: hiddenAria(),
+          focused: document.activeElement === child,
+          registered: leases.length,
+          sameLease: leases[0] === originalLease,
+          sameId: item.idOfSelf() === originalId,
+          sameValue: leases[0]?.() === publicItem,
+          ...resource(),
+        };
+      };
+      const hiddenAria = () => holder.getAttribute('aria-hidden');
+      geometry.publish(1);
+      geometry.commit(1);
+      const first = state(true);
+      const layerWrites = [];
+      const nested = [];
+      let callbackPhase = 'replace',
+        replaced = 0,
+        aborted = 0;
+      root.changed = () => {
+        const z = root.style.zIndex;
+        if (layerWrites.at(-1) !== z) layerWrites.push(z);
+        if (!z) return;
+        if (callbackPhase === 'replace') {
+          callbackPhase = 'none';
+          replaced++;
+          surface.closeOverlay();
+          nested.push({ phase: 'closed within acquisition', ...state(true) });
+          surface.openOverlay();
+        } else if (callbackPhase === 'abort') {
+          callbackPhase = 'none';
+          aborted++;
+          controller.abort();
+        }
+      };
+      surface.openOverlay();
+      // A closed holder has no measurable frame; the actual framework publishes after showing.
+      geometry.publish(2);
+      geometry.commit(2);
+      const reopened = state(false);
+      child.focus();
+      const openFocus = document.activeElement === child;
+      surface.closeOverlay();
+      const closedAgain = state(true);
+      callbackPhase = 'abort';
+      surface.openOverlay();
+      if (!controller.signal.aborted) {
+        geometry.publish(3);
+        geometry.commit(3);
+      }
+      const retired = {
+        connected: child.isConnected,
+        holderConnected: holder.isConnected,
+        registered: parent.partsOf('item').length,
+        ...resource(),
+      };
+      ownerController.abort();
+      return {
+        initial: first,
+        nested,
+        reopened,
+        openFocus,
+        closedAgain,
+        retired,
+        replaced,
+        aborted,
+        layerWrites: layerWrites.filter((x, i) => i || x),
+      };
+    });
+    const assertClosed = (s) => {
+      assert.equal(s.connected, true);
+      assert.equal(s.owner, true);
+      assert.equal(s.hidden, true);
+      assert.equal(s.inert, true);
+      assert.equal(s.aria, 'true');
+      assert.equal(s.focused, false);
+      assert.equal(s.registered, 1);
+      assert.equal(s.sameLease, true);
+      assert.equal(s.sameId, true);
+      assert.equal(s.sameValue, true);
+    };
+    const assertClean = (s) => assert.deepEqual([s.z, s.overflow, s.probes], ['', '', 0]);
+    assertClosed(report.initial);
+    assertClean(report.initial);
+    assert.equal(report.replaced, 1);
+    assert.equal(report.nested.length, 1);
+    assertClosed(report.nested[0]);
+    assert.deepEqual(
+      [
+        report.reopened.connected,
+        report.reopened.hidden,
+        report.reopened.inert,
+        report.reopened.aria,
+        report.reopened.registered,
+        report.reopened.sameLease,
+        report.reopened.sameId,
+        report.reopened.sameValue,
+      ],
+      [true, false, false, null, 1, true, true, true]
+    );
+    assert.ok(report.reopened.z);
+    assert.equal(report.reopened.overflow, 'hidden');
+    assert.equal(report.reopened.probes, 1);
+    assert.equal(report.openFocus, true);
+    assertClosed(report.closedAgain);
+    assertClean(report.closedAgain);
+    assert.equal(report.aborted, 1);
+    assert.deepEqual(
+      [report.retired.connected, report.retired.holderConnected, report.retired.registered],
+      [false, false, 0]
+    );
+    assertClean(report.retired);
+    assert.deepEqual(report.layerWrites, ['10000', '', '10000', '', '10000', '']);
+    assert.deepEqual(errors, []);
+    assert.deepEqual(requests, []);
+  } finally {
+    await browser.close();
+  }
+});

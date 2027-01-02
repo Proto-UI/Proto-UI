@@ -31,6 +31,8 @@ import {
 } from '@proto.ui/prototypes-brutalist/resizable';
 ```
 
+For source compilation, use the `proto` export condition on `@proto.ui/prototypes-brutalist/resizable/proto`. The root is the default export; `resizablePanel` and `resizableHandle` are named exports. The adapter import above is unchanged. Compile the three parts together for GPUI because they share one group.
+
 ## Usage
 
 Consume from the workspace package for Web frameworks, or compile directly to native GPUI and Flutter code.

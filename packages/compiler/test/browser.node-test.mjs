@@ -180,8 +180,51 @@ test('browser bundle emits six targets in Chromium without Node globals and load
   const targetRequests = () =>
     requested.filter((name) => /^\/(react|gpui|vue2|vue3|web-components|flutter)-/.test(name));
   assert.deepEqual(targetRequests(), [], 'entry load leaves every target printer unloaded');
+  const plannerRequests = () => requested.filter((name) => /^\/multi-part-planner-/.test(name));
+  assert.deepEqual(plannerRequests(), [], 'entry load leaves batch planning unloaded');
 
   const component = readonlyBadge();
+  const batchComponents = [
+    contextReader(),
+    contextProvider(),
+    component,
+    { ...structuredClone(component), id: 'delivery-badge-again', name: 'DeliveryBadgeAgain' },
+  ];
+  const inputs = batchComponents.map((part) => ({
+    component: part,
+    declarations: new Map(
+      part.keys.map((key) => [
+        key.binding.id,
+        { fileName: path.normalize('/fixture/project/keys.ts'), name: key.binding.name },
+      ])
+    ),
+  }));
+  const serialized = inputs.map((input) => ({ ...input, declarations: [...input.declarations] }));
+  const compileBatch = (inputs, target) =>
+    page.evaluate(
+      async ({ inputs, target }) => {
+        try {
+          const result = await window.compiler.compileComponents({
+            target,
+            inputs: inputs.map((input) => ({
+              ...input,
+              declarations: new Map(input.declarations),
+            })),
+          });
+          return {
+            target: result.target,
+            modules: result.modules,
+            parts: result.parts.map((part) => ({
+              code: part.code,
+              warnings: part.warnings.map((warning) => warning.message),
+            })),
+          };
+        } catch (error) {
+          return { name: error.name, category: error.category, message: error.message };
+        }
+      },
+      { inputs, target }
+    );
   const outputs = new Map();
   for (const target of PROTO_TARGETS) {
     const result = await page.evaluate(
@@ -199,6 +242,29 @@ test('browser bundle emits six targets in Chromium without Node globals and load
     assert.deepEqual(result.warnings, []);
     outputs.set(target, result.code);
     assert.equal(targetRequests().length, outputs.size, 'each selected printer loads once');
+    if (outputs.size === 1)
+      assert.deepEqual(plannerRequests(), [], 'single part does not load batch planning');
+    const plan = await planMultiPartSharing(inputs, target);
+    const expectedParts = inputs.map((input, index) => {
+      const warnings = [];
+      const code = emitTargetSync(target, input.component, {
+        ...plan.parts[index],
+        trustedHostTypes: false,
+        onWarning: (warning) => warnings.push(warning.message),
+      });
+      return { code, warnings };
+    });
+    assert.deepEqual(
+      await compileBatch(serialized, target),
+      {
+        target,
+        modules: plan.modules,
+        parts: expectedParts,
+      },
+      `whole checked-IR batch matches Node on ${target}`
+    );
+    assert.equal(targetRequests().length, outputs.size, 'batch reuses the selected target only');
+    assert.equal(plannerRequests().length, 1, 'batch loads only one planner module');
   }
   const again = await page.evaluate((request) => window.compiler.compileComponent(request), {
     component,
@@ -226,5 +292,19 @@ test('browser bundle emits six targets in Chromium without Node globals and load
   collision.props[0].name = 'title';
   const reserved = await diagnostic({ component: collision, target: 'web-components' });
   assert.equal(reserved.code, 'host-name');
+  const unknownDeclaration = structuredClone(serialized);
+  unknownDeclaration[0].declarations[0][0] = 'missing-key';
+  const unknown = await compileBatch(unknownDeclaration, 'react');
+  assert.equal(unknown.category, 'invalid-ir');
+  assert.match(unknown.message, /existing key or family/);
+
+  const mixed = structuredClone(serialized);
+  const different = mixed[1].component;
+  different.keys[0].binding.type = 'number';
+  different.props[0].type = 'number';
+  different.behaviors[0].binding.type = 'number';
+  const inconsistent = await compileBatch(mixed, 'react');
+  assert.equal(inconsistent.category, 'invalid-ir');
+  assert.match(inconsistent.message, /disagree on the shared declaration/);
   assert.deepEqual(errors, []);
 });

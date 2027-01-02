@@ -141,6 +141,8 @@ function setupSelectItem(def: Definition) {
     const ownValue = run.get(props.value);
     if (ownValue === '') return;
     if (consumed.value.activeValue !== ownValue) return;
+    // Native focus can leave after the logical Select domain has already retired.
+    if (run.anatomy.order.indexOfSelf(SELECT_FAMILY) < 0) return;
     const roots = run.anatomy.order.partsOf(SELECT_FAMILY, 'root');
     if (roots.length === 0) return;
     roots.at(0).call('__clearActiveValue', ownValue);

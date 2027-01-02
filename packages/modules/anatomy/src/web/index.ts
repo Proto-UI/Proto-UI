@@ -3,6 +3,9 @@ export { createDomOrderObserver } from './order-observer';
 
 export type Lease<T> = (() => T) & { readonly id: string };
 let nextWebPartId = 1;
+// Only an attached participant may attest to its logical nearest owner.
+// Low-level domain registrations cannot manufacture this relation.
+const nearestRoleAncestor = new WeakMap<object, (role: PropertyKey) => object | undefined>();
 type Entry<T> = {
   readonly node: Element | null;
   readonly below: (ancestor: object) => boolean;
@@ -50,6 +53,36 @@ export class PartDomain<Roles> {
     const entry = this.#entries.get(lease as object);
     if (!entry) return;
     return { node: entry.node, target: entry.surface ? entry.surface() : entry.node };
+  }
+
+  // Reveal is scoped to the closest logical surface of the same role, not
+  // simply a physically nested node or any ancestor anywhere in the domain.
+  resolveOwnedTarget(
+    role: keyof Roles,
+    owner: object,
+    member: unknown,
+    surface: Element
+  ): { target: Element; current: () => boolean } | undefined {
+    if (typeof member !== 'function') return;
+    const ownerEntry = this.#entries.get(owner);
+    const entry = this.#entries.get(member);
+    if (!ownerEntry || !entry) return;
+    const { node } = entry;
+    const nearest = nearestRoleAncestor.get(member);
+    if (!node || !nearest) return;
+    const live = () =>
+      this.#entries.get(owner) === ownerEntry &&
+      this.#entries.get(member) === entry &&
+      nearestRoleAncestor.get(member) === nearest &&
+      ownerEntry.node === surface &&
+      surface.isConnected &&
+      node.isConnected &&
+      nearest(role) === owner;
+    const read = () => (entry.surface ? entry.surface() : entry.node);
+    if (!live()) return;
+    const target = read();
+    if (!target || !live()) return;
+    return { target, current: () => live() && read() === target && live() };
   }
 
   #ordered<K extends keyof Roles>(role: K) {
@@ -278,6 +311,12 @@ export class PartParticipant<Roles, K extends keyof Roles> {
     this.#install?.();
     for (const rebind of this.#children) rebind();
   }
+  resolveOwnedTarget(member: unknown, surface: Element) {
+    const domain = this.#domain;
+    const owner = this.#read;
+    if (!domain || !owner) return;
+    return domain.resolveOwnedTarget(this.#role, owner, member, surface);
+  }
   descendantsOf<R extends keyof Roles>(ancestor: object, role: R) {
     return this.#domain?.descendantsOf(ancestor, role) ?? [];
   }
@@ -317,6 +356,14 @@ export class PartParticipant<Roles, K extends keyof Roles> {
         { id: this.#id }
       );
       this.#read = read;
+      nearestRoleAncestor.set(read, (role) => {
+        for (let parent = this.#parent; parent; parent = parent.#parent) {
+          // A closer unmounted participant still owns this logical branch;
+          // its absence of a lease must not transfer authority outward.
+          if (parent.#role === role) return parent.#read;
+        }
+        return undefined;
+      });
       const leave = domain.join(this.#role, node, read, target, (ancestor) => {
         for (let parent = this.#parent; parent; parent = parent.#parent) {
           if (parent.#read === ancestor) return true;
@@ -326,6 +373,7 @@ export class PartParticipant<Roles, K extends keyof Roles> {
       const stops = (subscribe && domain.resume(this.#seen!, () => subscribe(domain))) ?? [];
       this.#leave = () => {
         live = undefined;
+        nearestRoleAncestor.delete(read);
         this.#read = this.#leave = undefined;
         for (const stop of stops) stop();
         leave();

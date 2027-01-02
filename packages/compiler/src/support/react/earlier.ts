@@ -16,6 +16,11 @@ import * as ret from './retained.ts';
 
 const oldReact = /^(?:18\.|19\.[01]\.)/.test(version);
 const oldDom = /^(?:18\.3|19\.[01])\./.test(domVersion);
+// ReactDOM 18 treats inert as an unknown attribute and discards a boolean.
+// Its empty string is the actual HTML boolean attribute, including in SSR.
+// ReactDOM 19 recognizes inert; keep its native boolean representation.
+export const ownedDecorationInert = domVersion.startsWith('18.') ? '' : true;
+
 const detached = /* @__PURE__ */ new WeakMap<Document, DocumentFragment>();
 const yes = () => true,
   no = () => false,
