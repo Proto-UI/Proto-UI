@@ -56,6 +56,7 @@ export interface ReactHostInit {
   hasChildren: boolean;
   hasOwner: boolean;
   needsRetentionMarker: boolean;
+  hasAuthoredRetirement: boolean;
   trustedHostTypes: boolean;
 }
 
@@ -104,6 +105,7 @@ export function createReactHostEnv(
     hasChildren,
     hasOwner,
     needsRetentionMarker: init.needsRetentionMarker,
+    hasAuthoredRetirement: init.hasAuthoredRetirement,
     trustedHostTypes,
     earlier,
     react,

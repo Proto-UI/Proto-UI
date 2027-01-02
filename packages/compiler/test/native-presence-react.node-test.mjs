@@ -538,9 +538,8 @@ test('negative controls: mutating generated presence gating, layout commit, or e
   assert.match(realTransition, commitPattern);
   const droppedCommit = realTransition.replace(commitPattern, '');
 
-  // Mutant C: drop early useInsertionEffect(() => () => $bindView(null), [$bindView]);
-  const earlyRetirePattern =
-    /useInsertionEffect\(\(\) => \(\) => \$bindView\(null\), \[\$bindView\]\);/;
+  // Mutant C: drop early insertion-effect view retirement (useViewCleanup).
+  const earlyRetirePattern = /useViewCleanup\(\$bindView\);/;
   assert.match(realImmediate, earlyRetirePattern);
   const droppedEarlyRetire = realImmediate.replace(earlyRetirePattern, '');
 

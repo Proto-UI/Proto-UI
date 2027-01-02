@@ -1,14 +1,15 @@
 import { type ActionDispatch, dispatchAction, dispatchViewCleanup, observeCallback, observeNativeAction } from "@proto.ui/compiler/support/actions";
 import { bindReattachableViewEpoch } from "@proto.ui/compiler/support/elements";
+import { useViewCleanup } from "@proto.ui/compiler/support/react";
 import { usePublishedInputs } from "@proto.ui/compiler/support/react/earlier";
 import { useCreatedActions } from "@proto.ui/compiler/support/react/retained";
-import { createElement, useInsertionEffect, useState } from "react";
+import { createElement, useState } from "react";
 export interface PanelProps {
     readonly className?: string;
 }
 function Panel(props: PanelProps) {
     const [$bindView] = useState(() => bindReattachableViewEpoch(undefined, () => observeCallback(disposed(dispatchViewCleanup))));
-    useInsertionEffect(() => () => $bindView(null), [$bindView]);
+    useViewCleanup($bindView);
     const $owner = usePublishedInputs(undefined);
     function created(): ActionDispatch<void> {
         return dispatchAction($owner, () => {
