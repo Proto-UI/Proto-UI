@@ -143,7 +143,7 @@ export function createCheckedStyleSlotPreview(
     lastGood: editor.lastGood,
     preparePreview(publication: unknown) {
       // A failed intent preserves the mounted view, not permission to issue
-      // a new receipt for its earlier result. Explicit reset recompiles.
+      // a new receipt for its earlier result. Reset issues a new checked intent.
       return ready && publication === ready ? editor.preparePreview(publication) : undefined;
     },
     publish(lease: CheckedStylePreviewLease): boolean {

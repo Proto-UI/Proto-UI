@@ -205,3 +205,44 @@ it('issues only immutable, identity-bound preview leases and revokes them before
   expect(first.preparePreview(next.publication)).toBeUndefined();
   other.dispose();
 });
+
+it('reuses at most two frozen results within one editor without reusing a publication', async () => {
+  const editor = createCheckedStyleEditor(fixture(), 'web-components', {
+    ...field,
+    choices: [...field.choices, 'font-black'],
+  });
+  const apply = async (choice: string) => {
+    const result = await editor.apply(choice);
+    if (result.kind !== 'ready') throw new Error('expected a checked result');
+    return result;
+  };
+  const initial = await apply(field.original);
+  const changed = await apply('font-bold');
+  expect(initial.reused).toBe(false);
+  expect(changed.reused).toBe(false);
+  const lease = editor.preparePreview(changed.publication)!;
+  const pending = apply(field.original);
+  expect(editor.canPublishPreview(lease)).toBe(false);
+  const repeated = await pending;
+  expect(repeated.reused).toBe(true);
+  expect(repeated.publication).not.toBe(initial.publication);
+  expect(repeated.publication.output).toBe(initial.publication.output);
+  expect(editor.preparePreview(initial.publication)).toBeUndefined();
+  expect(editor.preparePreview(repeated.publication)!.generation).toBeGreaterThan(lease.generation);
+
+  expect((await apply('font-black')).reused).toBe(false);
+  const evicted = await apply('font-bold');
+  expect(evicted.reused).toBe(false);
+  expect(evicted.publication.output).toEqual(changed.publication.output);
+  expect(evicted.publication.output).not.toBe(changed.publication.output);
+  expect((await apply('font-bold')).reused).toBe(true);
+  expect((await editor.apply('invalid')).kind).toBe('rejected');
+  expect((await apply('font-bold')).reused).toBe(false);
+  const canceled = editor.apply('font-bold');
+  const latest = apply('font-bold');
+  expect((await canceled).kind).toBe('superseded');
+  expect((await latest).reused).toBe(false);
+  expect((await apply('font-bold')).reused).toBe(true);
+  editor.dispose();
+  expect((await editor.reset()).kind).toBe('superseded');
+});

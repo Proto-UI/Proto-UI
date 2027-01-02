@@ -431,6 +431,34 @@ it('mounts checked controls through the genuine WC renderer and owns its async d
       count: 6,
     });
     expect(await page.evaluate(() => (window as any).manifestLoads)).toBe(1);
+    await select.selectOption('font-mono');
+    await button.focus();
+    await apply.evaluate((el: HTMLButtonElement) => el.click());
+    await status.filter({ hasText: 'Compiled & applied: font-mono' }).waitFor();
+    await reset.evaluate((el: HTMLButtonElement) => el.click());
+    await status.filter({ hasText: 'Reused checked result & applied: font-sans' }).waitFor();
+    expect(await button.evaluate((el) => getComputedStyle(el).fontFamily)).toBe('sans-serif');
+    await select.selectOption('font-mono');
+    await button.focus();
+    await apply.evaluate((el: HTMLButtonElement) => el.click());
+    await status.filter({ hasText: 'Reused checked result & applied: font-mono' }).waitFor();
+    expect(await snapshot()).toMatchObject({
+      sameNode: true,
+      sameHandle: true,
+      initial: 5,
+      choice: 'font-mono',
+      count: 6,
+    });
+    expect(await button.evaluate((el) => getComputedStyle(el).fontFamily)).toBe('monospace');
+    expect(await button.evaluate((el) => document.activeElement === el)).toBe(true);
+    expect(await page.locator('details pre').first().textContent()).toBe(goodCode);
+    if (process.env.PUI_CHECKED_STYLE_CONTROLS_REUSE_EVIDENCE)
+      await page.screenshot({
+        path: process.env.PUI_CHECKED_STYLE_CONTROLS_REUSE_EVIDENCE,
+        animations: 'disabled',
+      });
+    await button.click();
+    expect(await count()).toBe(7);
     // A delayed lazy manifest from a retired host must never publish to a replacement.
     await page.evaluate(async () => {
       const w = window as any;

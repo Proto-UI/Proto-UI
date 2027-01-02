@@ -44,7 +44,11 @@ function freezeCompilerOutput(
 }
 
 export type CheckedStyleEditResult =
-  | { readonly kind: 'ready'; readonly publication: CheckedStylePublication }
+  | {
+      readonly kind: 'ready';
+      readonly publication: CheckedStylePublication;
+      readonly reused: boolean;
+    }
   | { readonly kind: 'rejected'; readonly error: unknown }
   | { readonly kind: 'superseded' };
 
@@ -143,6 +147,12 @@ export function createCheckedStyleEditor(
         : input
     );
 
+  // This editor owns a private cloned baseline and a fixed target. Only successful,
+  // frozen results for its explicitly allowed choices may be reused; a different
+  // compiler implementation or interrupted/failed intent invalidates the small cache.
+  const recent = new Map<string, BrowserCompileComponentsResult>();
+  let compiler: typeof import('@proto.ui/compiler/browser').compileComponents | undefined;
+  let pending = false;
   let generation = 0;
   let disposed = false;
   let lastGood: CheckedStylePublication | undefined;
@@ -151,23 +161,38 @@ export function createCheckedStyleEditor(
     if (disposed) return { kind: 'superseded' };
     const request = ++generation;
     previewLease = undefined;
-    if (typeof value !== 'string' || !choices.has(value))
-      return {
-        kind: 'rejected',
-        error: new Error('The requested style token is not an allowed choice.'),
-      };
+    if (pending) recent.clear();
+    pending = true;
     try {
-      // The actual checked-IR compiler and target printer load on demand.
+      if (typeof value !== 'string' || !choices.has(value))
+        throw new Error('The requested style token is not an allowed choice.');
+      // Keep the asynchronous intent boundary even on a cache hit.
       const { compileComponents } = await import('@proto.ui/compiler/browser');
       if (disposed || request !== generation) return { kind: 'superseded' };
-      const output = await compileComponents({ inputs: replace(value), target });
-      if (disposed || request !== generation) return { kind: 'superseded' };
-      const publication = Object.freeze({ value, output: freezeCompilerOutput(output) });
+      if (compiler !== compileComponents) {
+        recent.clear();
+        compiler = compileComponents;
+      }
+      let output = recent.get(value);
+      const reused = output !== undefined;
+      if (!output) {
+        const compiled = await compileComponents({ inputs: replace(value), target });
+        if (disposed || request !== generation) return { kind: 'superseded' };
+        output = freezeCompilerOutput(compiled);
+      }
+      recent.delete(value);
+      recent.set(value, output);
+      if (recent.size > 2) recent.delete(recent.keys().next().value!);
+      // Even a cache hit needs a new identity-bound publication and preview lease.
+      const publication = Object.freeze({ value, output });
       lastGood = publication;
-      return { kind: 'ready', publication };
+      return { kind: 'ready', publication, reused };
     } catch (error) {
       if (disposed || request !== generation) return { kind: 'superseded' };
+      recent.clear();
       return { kind: 'rejected', error };
+    } finally {
+      if (request === generation) pending = false;
     }
   }
   return {
@@ -195,6 +220,9 @@ export function createCheckedStyleEditor(
       ++generation;
       previewLease = undefined;
       lastGood = undefined;
+      recent.clear();
+      compiler = undefined;
+      pending = false;
     },
   };
 }

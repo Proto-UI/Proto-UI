@@ -214,10 +214,12 @@ it('loads only the selected checked compiler on the first edit and publishes onl
       unrelated.dispose();
       // Continue the independent edit/result assertions in a new session.
       const session = window.createCheckedStyleEditor(parts, 'web-components', field);
-      await session.reset();
+      const sessionOriginal = await session.reset();
+      if (sessionOriginal.kind !== 'ready') throw new Error('the edit baseline did not compile');
       const sessionEdited = await session.apply('font-bold');
       if (sessionEdited.kind !== 'ready') throw new Error('the second editor did not compile');
       const reset = await session.reset();
+      if (reset.kind !== 'ready') throw new Error('the reset did not publish');
       const latest = await Promise.all([session.apply('font-bold'), session.reset()]);
       session.dispose();
       const badInputs = [
@@ -248,7 +250,14 @@ it('loads only the selected checked compiler on the first edit and publishes onl
         disposalRevoked,
         invalid: invalid.kind,
         stillGood,
-        rolledBack: JSON.stringify(reset) === JSON.stringify(original),
+        rolledBack: JSON.stringify(reset.publication) === JSON.stringify(original.publication),
+        reusedReset:
+          !sessionOriginal.reused &&
+          reset.reused &&
+          reset.publication !== sessionOriginal.publication &&
+          reset.publication.output === sessionOriginal.publication.output &&
+          !original.reused &&
+          !changed.reused,
         latest: latest.map((value) => value.kind),
         diagnostic:
           bad.kind === 'rejected' ? (bad.error as { category?: unknown }).category : 'missing',
@@ -274,6 +283,7 @@ it('loads only the selected checked compiler on the first edit and publishes onl
       invalid: 'rejected',
       stillGood: true,
       rolledBack: true,
+      reusedReset: true,
       latest: ['superseded', 'ready'],
       diagnostic: 'invalid-ir',
       nodeGlobals: ['undefined', 'undefined', 'undefined'],
