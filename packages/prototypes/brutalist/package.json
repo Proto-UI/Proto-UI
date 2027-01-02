@@ -311,6 +311,42 @@
       "import": "./dist/number-field/index.js",
       "default": "./dist/number-field/index.js"
     },
+    "./number-field/root/proto": {
+      "proto": "./src/number-field/root.proto.ts",
+      "types": "./dist/number-field/root.proto.d.ts",
+      "import": "./dist/number-field/root.proto.js",
+      "default": "./dist/number-field/root.proto.js"
+    },
+    "./number-field/label/proto": {
+      "proto": "./src/number-field/label.proto.ts",
+      "types": "./dist/number-field/label.proto.d.ts",
+      "import": "./dist/number-field/label.proto.js",
+      "default": "./dist/number-field/label.proto.js"
+    },
+    "./number-field/input/proto": {
+      "proto": "./src/number-field/input.proto.ts",
+      "types": "./dist/number-field/input.proto.d.ts",
+      "import": "./dist/number-field/input.proto.js",
+      "default": "./dist/number-field/input.proto.js"
+    },
+    "./number-field/control/proto": {
+      "proto": "./src/number-field/control.proto.ts",
+      "types": "./dist/number-field/control.proto.d.ts",
+      "import": "./dist/number-field/control.proto.js",
+      "default": "./dist/number-field/control.proto.js"
+    },
+    "./number-field/increment/proto": {
+      "proto": "./src/number-field/increment.proto.ts",
+      "types": "./dist/number-field/increment.proto.d.ts",
+      "import": "./dist/number-field/increment.proto.js",
+      "default": "./dist/number-field/increment.proto.js"
+    },
+    "./number-field/decrement/proto": {
+      "proto": "./src/number-field/decrement.proto.ts",
+      "types": "./dist/number-field/decrement.proto.d.ts",
+      "import": "./dist/number-field/decrement.proto.js",
+      "default": "./dist/number-field/decrement.proto.js"
+    },
     "./input-otp": {
       "types": "./dist/input-otp/index.d.ts",
       "import": "./dist/input-otp/index.js",
@@ -405,6 +441,13 @@
     "src/checkbox-group/all.proto.ts",
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
+    "src/number-field/control.proto.ts",
+    "src/number-field/decrement.proto.ts",
+    "src/number-field/increment.proto.ts",
+    "src/number-field/input.proto.ts",
+    "src/number-field/label.proto.ts",
+    "src/number-field/root.proto.ts",
+    "src/number-field/step-visual.ts",
     "src/resizable/resizable.proto.ts",
     "src/select/content.proto.ts",
     "src/select/index.ts",

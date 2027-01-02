@@ -38,6 +38,8 @@ const compilerDependencies = Object.keys(
 );
 // The native ownership consumer also imports the public Move host directly.
 [...compilerDependencies, '@proto.ui/adapter-base'].forEach(visit);
+// NumberField 打包测试同时检查编译后的 JS 和类型声明。
+visit('@proto.ui/prototypes-brutalist');
 const unbuilt = [...closure].filter((name) => {
   const { dir } = packages.get(name);
   const built = existsSync(join(dir, 'dist')) ? statSync(join(dir, 'dist')).mtimeMs : -1;

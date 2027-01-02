@@ -643,6 +643,24 @@
       "@proto.ui/prototypes-brutalist/checkbox-group/item/proto": [
         "packages/prototypes/brutalist/src/checkbox-group/item.proto.ts"
       ],
+      "@proto.ui/prototypes-brutalist/number-field/root/proto": [
+        "packages/prototypes/brutalist/src/number-field/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/number-field/label/proto": [
+        "packages/prototypes/brutalist/src/number-field/label.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/number-field/input/proto": [
+        "packages/prototypes/brutalist/src/number-field/input.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/number-field/control/proto": [
+        "packages/prototypes/brutalist/src/number-field/control.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/number-field/increment/proto": [
+        "packages/prototypes/brutalist/src/number-field/increment.proto.ts"
+      ],
+      "@proto.ui/prototypes-brutalist/number-field/decrement/proto": [
+        "packages/prototypes/brutalist/src/number-field/decrement.proto.ts"
+      ],
       "@proto.ui/prototypes-brutalist/resizable/proto": [
         "packages/prototypes/brutalist/src/resizable/resizable.proto.ts"
       ],

@@ -1036,6 +1036,12 @@ export const publicDocPolicy = {
       familyAliases: {
         ...styledPartFamilies,
         dropdown: 'dropdown-menu',
+        'number-field/root/proto': 'number-field',
+        'number-field/label/proto': 'number-field',
+        'number-field/input/proto': 'number-field',
+        'number-field/control/proto': 'number-field',
+        'number-field/increment/proto': 'number-field',
+        'number-field/decrement/proto': 'number-field',
         'resizable/proto': 'resizable',
       },
       familyRoutes: {
