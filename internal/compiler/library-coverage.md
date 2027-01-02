@@ -22,8 +22,6 @@ The [official part test](../../packages/compiler/test/official-native-coverage.n
 
 In each of the five families, [GPUI with shared modules](gpui-host.md#order-and-timing) also generates Hover Card Root, Toggle Group Root, Toolbar Root and Tooltip Group. [Flutter](flutter-host.md#names-and-focus) gains Checkbox Group Item and All, Combobox Chips and Virtual List Content.
 
-Liquid Glass Resizable Root, Panel and Handle emit on all four Web targets and on GPUI with shared Context and anatomy bindings. The [offline WC regression](../../packages/compiler/test/official-liquid-glass-resizable.node-test.mjs) exercises the same regular-grip, prominent-grip and hairline recipe as the docs. Flutter emits Root and Panel only: the third part keeps its three owned decorations and Flutter currently rejects them. This is a bounded component test, not a native GUI or whole-site rendering result.
-
 | Target | Before migration | Current parts | What the test checks |
 | --- | --: | --: | --- |
 | React, Vue 3, Vue 2, Web Components | 708 / 708 each | 896 / 896 each | Emission and TypeScript checks on generated modules |
