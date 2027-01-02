@@ -2,7 +2,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, disposed, observeNativ
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
 import { createFocusRovingMember } from "@proto.ui/compiler/support/focus-roving";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
-import { readBool, readCallback, readText } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watchEffect } from "vue";
 export interface RovingItemProjection {
     readonly focused: boolean;
@@ -69,7 +69,7 @@ const RovingItem = defineComponent({
                 let focusVisible_2: boolean = stateCell.value["st_focusVisible:2"];
                 focused_2 = value0;
                 focusVisible_2 = value1;
-                stateCell.value = Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_focused:1": focused_2, "st_focusVisible:2": focusVisible_2 }));
                 return;
             });
         }

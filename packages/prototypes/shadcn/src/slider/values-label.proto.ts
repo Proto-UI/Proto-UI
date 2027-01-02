@@ -1,16 +1,12 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asSliderValuesLabel,
-  type SliderValuesPartProps,
-  type SliderValuesPartExposes,
-} from '@proto.ui/prototypes-base/slider';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesLabel } from '@proto.ui/prototypes-base/slider/values-label/proto';
 
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+export default definePrototype({
   name: 'shadcn-slider-values-label',
   setup(def) {
-    const inherited = asSliderValuesLabel();
+    asSliderValuesLabel();
     // Proto label extension: upstream Slider's recipe has no rendered Label.
-    def.feedback.style.use(tw('block w-full text-sm font-medium'));
-    return inherited.render;
+    def.rule({ when: () => true, style: tw('block w-full text-sm font-medium') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

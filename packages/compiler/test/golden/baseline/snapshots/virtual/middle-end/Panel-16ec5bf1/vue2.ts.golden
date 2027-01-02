@@ -1,5 +1,5 @@
 import { LiveInputs, dispatchAction, observeCallback } from "@proto.ui/compiler/support/actions";
-import { omittedInput, presentInput, readText } from "@proto.ui/compiler/support/values";
+import { omittedInput, presentInput, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
     readonly kind: "omitted";
@@ -64,7 +64,7 @@ const Panel = Vue.extend({
                 },
                 created() {
                     $vm.$watch($readInputs, $after => observeCallback(dispatchAction($owner, () => {
-                        stateCell.value = Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !(stateCell.value.$inputs.value.value === $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] });
+                        stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ $inputs: $after, "st_local:1": $after.value.kind === "present" && (stateCell.value.$inputs.value.kind === "omitted" || !(stateCell.value.$inputs.value.value === $after.value.value)) ? $after.value.value : stateCell.value["st_local:1"] }));
                     })));
                 },
                 beforeDestroy() {

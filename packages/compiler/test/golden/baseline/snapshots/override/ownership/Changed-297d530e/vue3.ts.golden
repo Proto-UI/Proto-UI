@@ -1,7 +1,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, observeNativeActions, sendSignals } from "@proto.ui/compiler/support/actions";
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch } from "@proto.ui/compiler/support/elements";
-import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { HostValueError, acceptedInputs, omittedInput, presentInput, readBool, readCallback, readNumber, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, shallowRef, watch } from "vue";
 const LEVEL: InjectionKey<() => number> = Symbol("level");
 export { LEVEL as LEVEL };
@@ -147,7 +147,7 @@ const Changed = defineComponent({
                 const previous = stateCell.value["st_left:5"];
                 const previous_2 = stateCell.value["st_right:7"];
                 const previous_3 = Object.freeze({ zero: stateCell.value["st_left:5"] === 0 });
-                stateCell.value = Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_left:5": left_2, "st_right:7": right_2 }));
                 const changed = !Object.is(previous, stateCell.value["st_left:5"]);
                 const changed_2 = !Object.is(previous_2, stateCell.value["st_right:7"]);
                 const changed_3 = !sameData1(previous_3, Object.freeze({ zero: stateCell.value["st_left:5"] === 0 }));
@@ -168,7 +168,7 @@ const Changed = defineComponent({
                 left_2 = 9;
                 const previous = stateCell.value["st_left:5"];
                 const previous_2 = Object.freeze({ zero: stateCell.value["st_left:5"] === 0 });
-                stateCell.value = Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell.value["st_right:7"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_left:5": left_2, "st_right:7": stateCell.value["st_right:7"] }));
                 const changed = !Object.is(previous, stateCell.value["st_left:5"]);
                 const changed_2 = !sameData1(previous_2, Object.freeze({ zero: stateCell.value["st_left:5"] === 0 }));
                 if (changed)

@@ -1,5 +1,5 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, dispatchAction, disposed, sendSignals } from "@proto.ui/compiler/support/actions";
-import { readCallback, readEnum } from "@proto.ui/compiler/support/values";
+import { readCallback, readEnum, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, onBeforeUnmount, provide, shallowRef } from "vue";
 const TONE: InjectionKey<() => Data0> = Symbol("tone");
 export { TONE as TONE };
@@ -60,7 +60,7 @@ const TonePicker = defineComponent({
                 label_2 = "very " + next;
                 const operand = next;
                 const operand_2 = next;
-                stateCell.value = Object.freeze({ "st_tone:1": tone_2, "st_paint:3": paint_2, "st_label:5": label_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_tone:1": tone_2, "st_paint:3": paint_2, "st_label:5": label_2 }));
                 return actionValue(sendSignals($owner, () => {
                     $emit("picked", operand);
                 }), operand_2);

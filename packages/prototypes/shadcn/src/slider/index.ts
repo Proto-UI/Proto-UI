@@ -1,10 +1,22 @@
 import type { Prototype } from '@proto.ui/core';
 import type {
+  SliderFieldThumbExposes,
   SliderPartExposes,
   SliderRootExposes,
   SliderThumbExposes,
+  SliderValuesPartExposes,
+  SliderValuesRootExposes,
+  SliderValuesThumbExposes,
 } from '@proto.ui/prototypes-base/slider';
 import type { ShadcnSliderRootProps, ShadcnSliderPartProps } from './scalar-visual';
+import type { ShadcnSliderValuesPartProps, ShadcnSliderValuesRootProps } from './values-visual';
+import sliderFieldThumbProto from './field-thumb.proto';
+import sliderValuesRootProto from './values-root.proto';
+import sliderValuesTrackProto from './values-track.proto';
+import sliderValuesThumbProto from './values-thumb.proto';
+import sliderValuesIndicatorProto from './values-indicator.proto';
+import sliderValuesLabelProto from './values-label.proto';
+import sliderValuesValueProto from './values-value.proto';
 import sliderRootProto from './root.proto';
 import sliderLabelProto from './label.proto';
 import sliderIndicatorProto from './indicator.proto';
@@ -26,12 +38,32 @@ export const sliderValue: Prototype<ShadcnSliderPartProps, SliderPartExposes> =
   sliderValueProto as Prototype<ShadcnSliderPartProps, SliderPartExposes>;
 export type { ShadcnSliderRootProps, ShadcnSliderPartProps } from './scalar-visual';
 export type * from '@proto.ui/prototypes-base/slider';
-export { default as sliderFieldThumb } from './field-thumb.proto';
-export { default as sliderValuesRoot } from './values-root.proto';
-export { default as sliderValuesTrack } from './values-track.proto';
-export { default as sliderValuesThumb } from './values-thumb.proto';
-export { default as sliderValuesIndicator } from './values-indicator.proto';
-export { default as sliderValuesLabel } from './values-label.proto';
-export { default as sliderValuesValue } from './values-value.proto';
-export type { ShadcnSliderValuesRootProps } from './values-root.proto';
-export type { ShadcnSliderValuesPartProps } from './values-visual';
+export const sliderFieldThumb = sliderFieldThumbProto as unknown as Prototype<
+  ShadcnSliderPartProps,
+  SliderFieldThumbExposes
+>;
+export const sliderValuesRoot = sliderValuesRootProto as unknown as Prototype<
+  ShadcnSliderValuesRootProps,
+  SliderValuesRootExposes
+>;
+export const sliderValuesTrack = sliderValuesTrackProto as unknown as Prototype<
+  ShadcnSliderValuesPartProps,
+  SliderValuesPartExposes
+>;
+export const sliderValuesThumb = sliderValuesThumbProto as unknown as Prototype<
+  ShadcnSliderValuesPartProps,
+  SliderValuesThumbExposes
+>;
+export const sliderValuesIndicator = sliderValuesIndicatorProto as unknown as Prototype<
+  ShadcnSliderValuesPartProps,
+  SliderValuesPartExposes
+>;
+export const sliderValuesLabel = sliderValuesLabelProto as unknown as Prototype<
+  ShadcnSliderValuesPartProps,
+  SliderValuesPartExposes
+>;
+export const sliderValuesValue = sliderValuesValueProto as unknown as Prototype<
+  ShadcnSliderValuesPartProps,
+  SliderValuesPartExposes
+>;
+export type { ShadcnSliderValuesPartProps, ShadcnSliderValuesRootProps } from './values-visual';
