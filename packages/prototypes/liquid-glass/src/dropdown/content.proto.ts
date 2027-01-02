@@ -1,68 +1,38 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asDropdownContent,
-  type DropdownContentProps as BaseDropdownContentProps,
-  type DropdownContentExposes,
+import { definePrototype, type Prototype, tw } from '@proto.ui/core/authoring';
+import { setupDropdownContent } from '@proto.ui/prototypes-base/dropdown/content/proto';
+import type {
+  DropdownContentProps as BaseProps,
+  DropdownContentExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { asHeldMenu } from '../held-panel.proto';
-import { menuGlass, pointerForm } from '../control-profile';
-import { setupMenuPanel } from '../menu-row';
-import { EDGE, MENU, MENU_FINE } from '../overlay-surface';
+import { setupLiquidGlassMenuPanel } from '../menu-panel04';
 
-export interface DropdownContentProps extends BaseDropdownContentProps {
-  /** Opaque suppresses optical glass when nested inside another glass surface. */
+export type DropdownContentProps = BaseProps & {
+  /** Opaque disables this panel’s backdrop material. */
   material?: 'auto' | 'opaque';
-}
+};
 
-export default definePrototype<DropdownContentProps, DropdownContentExposes>({
+const dropdownContent = definePrototype({
   name: 'liquid-glass-dropdown-content',
-  modules: asDropdownContent.modules,
   setup(def) {
-    def.props.define({
-      material: { type: 'enum', options: ['auto', 'opaque'], empty: 'fallback' },
+    const { open, transitionState } = setupDropdownContent(def, {
+      appear: true,
+      enterDuration: 150,
+      leaveDuration: 0,
     });
-    def.props.setDefaults({ material: 'auto' });
-    const behavior = asDropdownContent();
-    asHeldMenu();
-    setupMenuPanel(def);
-    // Keep the existing entry animation within Base's finite perceptual phase.
-    // A forwards-filled identity transform must not survive into optical rest.
-    def.props.setDefaults({ appear: true, enterDuration: 150, leaveDuration: 0 });
-    def.feedback.style.use(
-      tw(
-        MENU,
-        'z-50 max-w-[var(--proto-ui-available-width)] max-h-[var(--proto-ui-available-height)] overflow-x-hidden overflow-y-auto outline-none',
-        // duration-150 同时设置过渡时长，定位坐标不能随入场动画插值。
-        'transition-none origin-[var(--proto-ui-transform-origin)]'
-      )
-    );
-    pointerForm(def, MENU_FINE);
-    // The glass draws its own edge. Without it the shape needs a line.
+    setupLiquidGlassMenuPanel(def, open);
+    const motion = def.meta.preference('preference.reducedMotion');
+    // Do not animate the placement coordinates together with entry or exit.
     def.rule({
-      when: (w) =>
-        w.any(
-          w.meta('preference.contrast').eq('more'),
-          w.meta('preference.forcedColors').eq('active')
-        ),
-      intent: (i) => i.feedback.style.use(tw(EDGE)),
+      when: () => true,
+      style: tw('transition-none origin-[var(--proto-ui-transform-origin)]'),
     });
-    def.feedback.material.declare({
-      version: 2,
-      shape: { kind: 'rounded-rect', geometry: 'style' },
-      source: { kind: 'in-app-backdrop' },
-      fallback: { fill: 'style', foreground: 'style' },
-    });
-    menuGlass(def, (w) =>
-      w.all(w.prop('material').eq('auto'), w.state(behavior.stateHandles.open).eq(true))
-    );
     def.rule({
-      when: (w) =>
-        w.all(
-          w.state(behavior.stateHandles.open).eq(true),
-          w.state(behavior.stateHandles.transitionState).eq('entering'),
-          w.meta('preference.reducedMotion').eq('no-preference')
-        ),
-      intent: (i) => i.feedback.style.use(tw('animate-in fade-in-0 zoom-in-95 duration-150')),
+      when: (r) =>
+        r.get(open) && r.get(transitionState) === 'entering' && r.get(motion) === 'no-preference',
+      style: tw('animate-in fade-in-0 zoom-in-95 duration-150'),
     });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownContent as Prototype<DropdownContentProps, DropdownContentExposes>;

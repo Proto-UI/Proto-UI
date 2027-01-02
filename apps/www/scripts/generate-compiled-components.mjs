@@ -14,6 +14,7 @@ import {
   COMPILED_WC_DIR,
   COMPILED_WC_ENTRIES,
   IR_ONLY_PROTOTYPE_ENTRIES,
+  GLASS_MENU_WC_IDS,
   LINKED_WC_ENTRIES,
   PREVIEW_REGISTRY_FILE,
   ISOLATED_PREVIEW_ENTRIES,
@@ -105,9 +106,13 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
+    const glassMenu = GLASS_MENU_WC_IDS.has(entry.id);
+    if (
+      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
+      (!glassMenu && !disk && REQUIRED_WC_LINKS.has(entry))
+    )
       continue;
-    const extension = !disk || !isPreviewEntry(entry);
+    const extension = (!disk && !glassMenu) || !isPreviewEntry(entry);
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
     if (!disk)
       virtualTypes.push(
@@ -134,11 +139,11 @@ export async function compileExpectedOutputs() {
       }
     }
     const provider = ['shadcn-style-scope', 'shadcn-card-root', 'shadcn-input-shell'].includes(id);
-    const tagName = getPreviewWcName(provider ? `compiled-${id}` : id);
+    const tagName = getPreviewWcName(provider || glassMenu ? `compiled-${id}` : id);
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
     if (
-      (extension && emitted.includes('set styleProjection(')) ||
+      ((extension || glassMenu) && emitted.includes('set styleProjection(')) ||
       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
         id
       )

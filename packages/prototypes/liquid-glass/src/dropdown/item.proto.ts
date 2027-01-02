@@ -1,30 +1,23 @@
-import { definePrototype } from '@proto.ui/core';
-import {
-  asDropdownItem,
-  type DropdownItemProps as BaseDropdownItemProps,
-  type DropdownItemExposes,
+import { definePrototype, type Prototype } from '@proto.ui/core/authoring';
+import { asDropdownItem } from '@proto.ui/prototypes-base/dropdown/item/proto';
+import type {
+  DropdownItemProps as BaseProps,
+  DropdownItemExposes,
 } from '@proto.ui/prototypes-base/dropdown';
-import { setupMenuRow } from '../menu-row';
+import { setupLiquidGlassMenuRow } from '../menu-paint04';
 
-export interface DropdownItemProps extends BaseDropdownItemProps {
+export type DropdownItemProps = BaseProps & {
   inset?: boolean;
   variant?: 'default' | 'destructive';
-}
+};
 
-export default definePrototype<DropdownItemProps, DropdownItemExposes>({
+const dropdownItem = definePrototype({
   name: 'liquid-glass-dropdown-item',
-  modules: asDropdownItem.modules,
   setup(def) {
-    const behavior = asDropdownItem();
-    const state = (name: 'disabled' | 'focused' | 'focusVisible' | 'hovered' | 'pressed') =>
-      behavior.getState!(name)!;
-    setupMenuRow(def, {
-      disabled: state('disabled'),
-      focused: state('focused'),
-      focusVisible: state('focusVisible'),
-      hovered: state('hovered'),
-      pressed: state('pressed'),
-    });
-    return behavior.render;
+    const row = asDropdownItem();
+    setupLiquidGlassMenuRow(def, row, (_read) => false);
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
+
+export default dropdownItem as Prototype<DropdownItemProps, DropdownItemExposes>;

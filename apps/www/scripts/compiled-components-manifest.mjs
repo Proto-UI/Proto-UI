@@ -38,6 +38,24 @@ const duostrapResizable = familyEntries(
   ['resizable/root', 'resizable/panel', 'resizable/handle']
 );
 
+const glassContextMenu = familyEntries(
+  ['liquid-glass'],
+  ['root', 'trigger', 'content', 'item', 'shortcut'].map((part) => `context-menu/${part}`)
+);
+// Group, label and trigger already have public framework modules. Only add the
+// three missing graph entries; all six WC parts need their own Previewer tag.
+const glassDropdownExtras = familyEntries(
+  ['liquid-glass'],
+  ['dropdown/root', 'dropdown/content', 'dropdown/item']
+);
+export const GLASS_MENU_WC_ONLY_IDS = new Set(
+  [...glassContextMenu, ...glassDropdownExtras].map((entry) => entry.id)
+);
+export const GLASS_MENU_WC_IDS = new Set([
+  ...GLASS_MENU_WC_ONLY_IDS,
+  ...['group', 'label', 'trigger'].map((part) => `liquid-glass-dropdown-${part}`),
+]);
+
 const linkedReadouts = [
   ...familyEntries(readoutFamilies, [
     'progress/root',
@@ -86,6 +104,8 @@ export const IR_ONLY_PROTOTYPE_ENTRIES = Object.freeze([
 
 // 这些组件在构建时联编。混合树的注册仍由 isPreviewEntry 单独决定。
 export const VIRTUAL_PREVIEW_ENTRIES = Object.freeze([
+  ...glassContextMenu,
+  ...glassDropdownExtras,
   ...familyEntries(FAMILIES, [
     'alert-dialog/action',
     'alert-dialog/cancel',
@@ -1471,6 +1491,7 @@ const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
     ...duostrapResizable.map((entry) => entry.id),
+    ...GLASS_MENU_WC_IDS,
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,

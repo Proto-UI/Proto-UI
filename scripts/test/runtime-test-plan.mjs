@@ -87,6 +87,8 @@ export const BROWSER_SUITES = Object.freeze([
   'apps/www/test/docs/prototype-projection-scope.browser.test.ts',
   'apps/www/test/docs/preview-stage.browser.test.ts',
   'apps/www/test/docs/demo-liquid-glass-slider.browser.test.ts',
+  'apps/www/test/docs/demo-liquid-glass-context-menu-opaque-compiled.browser.test.ts',
+  'apps/www/test/docs/demo-liquid-glass-dropdown-opaque-offline.browser.test.ts',
   'apps/www/test/docs/demo-resizable.browser.test.ts',
   'packages/adapters/web-component/test/keyed-meta-sources.browser.test.ts',
   'packages/adapters/web-component/test/shadow-adoption-portal.browser.test.ts',

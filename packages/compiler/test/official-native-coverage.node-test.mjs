@@ -399,6 +399,11 @@ const menuParts = menus
   )
   .concat(['trigger', 'group', 'label', 'separator'].map((part) => `base/context-menu/${part}`));
 // The parts of a menu that GPUI compiles without a shared binding.
+const glassMenus = ['liquid-glass/context-menu', 'liquid-glass/dropdown'];
+const glassMenuParts = [
+  ...glassMenus.flatMap((menu) => ['root', 'item', 'content'].map((part) => `${menu}/${part}`)),
+  'liquid-glass/context-menu/trigger',
+];
 const menuPartsAlone = ['dropdown/radio-group', 'context-menu/radio-group']
   .concat(['context-menu/label', 'context-menu/separator'])
   .map((part) => `base/${part}`);
@@ -418,6 +423,10 @@ const gpuiRelationWarnings = libraries
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
     'base/context-menu/trigger controls',
+    'liquid-glass/context-menu/trigger controls',
+    ...glassMenus.flatMap((menu) =>
+      ['id', 'excludeAnchorTranslation', 'light'].map((input) => `${menu}/content ${input}`)
+    ),
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
       ...menuPanels.flatMap((part) => [
@@ -497,6 +506,7 @@ const targets = {
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...menuParts,
+      ...glassMenuParts,
       ...calendarOwners,
       ...radioParts,
       'base/select/content',
@@ -645,6 +655,7 @@ const targets = {
       ]),
       ...flutterOverlays,
       ...menuParts,
+      ...glassMenuParts,
       'base/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
@@ -845,6 +856,13 @@ const targets = {
         `${menu}/sub-trigger hasPopup`,
       ]),
       'base/context-menu/trigger hasPopup',
+      'liquid-glass/context-menu/trigger hasPopup',
+      ...glassMenus.flatMap((menu) => [
+        `${menu}/item focusSelf`,
+        ...['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+          (input) => `${menu}/content ${input}`
+        ),
+      ]),
       'base/context-menu/group labelledBy',
       'base/context-menu/separator orientation',
       'base/context-menu/separator separator',
