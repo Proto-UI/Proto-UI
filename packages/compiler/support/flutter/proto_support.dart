@@ -632,6 +632,26 @@ void protoRequest<P extends Object, T>(
   });
 }
 
+/// Whether a retained overlay presents its logical descendants in the native view.
+final class ProtoViewVisibility extends InheritedWidget {
+  const ProtoViewVisibility({
+    super.key,
+    required this.visible,
+    required super.child,
+  });
+  final bool visible;
+
+  static bool of(BuildContext context, {bool listen = false}) =>
+      (listen
+          ? context.dependOnInheritedWidgetOfExactType<ProtoViewVisibility>()
+          : context.getInheritedWidgetOfExactType<ProtoViewVisibility>())
+          ?.visible ??
+      true;
+
+  @override
+  bool updateShouldNotify(ProtoViewVisibility old) => old.visible != visible;
+}
+
 /// The mounted parts that hold one role under one family root.
 final class ProtoParts<T extends Object> {
   static int _families = 0;
@@ -763,6 +783,7 @@ final class ProtoParts<T extends Object> {
     scheduleMicrotask(() => _keys = null);
     final keys = <String, int>{};
     for (final member in _members.values) {
+      if (!ProtoViewVisibility.of(member.at)) continue;
       if (member.key?.call() case final key?) {
         keys[key] = (keys[key] ?? 0) + 1;
       }
@@ -3241,12 +3262,13 @@ final class ProtoGeometry extends SingleChildRenderObjectWidget {
   final void Function(ProtoGeometrySample sample)? onSample;
 
   @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _GeometryBox().._publish(this);
+  RenderObject createRenderObject(BuildContext context) => _GeometryBox()
+    .._publish(this, ProtoViewVisibility.of(context, listen: true));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
-      (renderObject as _GeometryBox)._publish(this);
+      (renderObject as _GeometryBox)
+          ._publish(this, ProtoViewVisibility.of(context, listen: true));
 }
 
 final class _GeometryBox extends RenderProxyBox {
@@ -3254,12 +3276,15 @@ final class _GeometryBox extends RenderProxyBox {
   double _generation = 0, _committed = -1;
   double? _queued;
   final _pending = <double>[];
-  bool _waits = false;
+  bool _waits = false, _visible = true;
 
   /// What the last answered request got.
-  ({double revision, double requested, Size size})? _last;
+  ({double revision, double requested, Size size, bool visible})? _last;
 
-  void _publish(ProtoGeometry view) {
+  Size get _visibleSize => _visible ? size : Size.zero;
+
+  void _publish(ProtoGeometry view, bool visible) {
+    _visible = visible;
     for (final value in [view.revision, view.request]) {
       if (!(value >= 0 && value <= 9007199254740991 && value % 1 == 0)) {
         throw RangeError('Invalid view revision');
@@ -3291,7 +3316,10 @@ final class _GeometryBox extends RenderProxyBox {
   @override
   void performLayout() {
     super.performLayout();
-    if (_last case final last? when last.size != size) _measureLater();
+    if (_last case final last?
+        when last.size != _visibleSize || last.visible != _visible) {
+      _measureLater();
+    }
   }
 
   void _measureLater() {
@@ -3306,7 +3334,8 @@ final class _GeometryBox extends RenderProxyBox {
   }
 
   void _measure() {
-    final view = _view, generation = _generation, size = this.size;
+    final view = _view, generation = _generation, size = _visibleSize;
+    final visible = _visible;
     if (view.revision < _committed) return;
     final revision = _committed = view.revision;
     final ready = [
@@ -3315,21 +3344,25 @@ final class _GeometryBox extends RenderProxyBox {
     ];
     _pending.removeWhere((request) => request <= revision);
     if (_last case final last?
-        when ready.isEmpty && last.revision == revision && last.size != size) {
+        when ready.isEmpty &&
+            last.revision == revision &&
+            (last.size != size || last.visible != visible)) {
       ready.add(last.requested);
     }
     for (final requested in ready) {
       // An answer may have taken the view away.
       if (generation != _generation) return;
       final late = view.exact && requested != revision;
-      if (!late) _last = (revision: revision, requested: requested, size: size);
+      if (!late) {
+        _last = (revision: revision, requested: requested, size: size, visible: visible);
+      }
       view.onSample?.call(
         ProtoGeometrySample(
           generation: generation,
           revision: revision,
           requested: requested,
           status: late ? 'superseded' : 'acknowledged',
-          measurable: !late,
+          measurable: !late && visible,
           width: late ? 0 : size.width,
           height: late ? 0 : size.height,
         ),

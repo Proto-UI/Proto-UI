@@ -496,8 +496,8 @@ const flutter = {
   },
   window: missing('There is no keyed viewport materializer.'),
   presence: {
-    ...emulated('Retain the child while the exit transition runs.'),
-    policies: defaultPresencePolicies,
+    ...emulated('Retain the child through exit and, when requested, while closed.'),
+    policies: { ...defaultPresencePolicies, content: ['retain'] },
     metadata: ['path'],
     callback: 'declared',
   },

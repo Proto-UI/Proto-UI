@@ -143,6 +143,7 @@ final class ProtoOverlay extends StatefulWidget {
     this.space = false,
     this.panel,
     this.above = false,
+    this.retainContent = false,
     required this.child,
   });
 
@@ -160,6 +161,9 @@ final class ProtoOverlay extends StatefulWidget {
   /// Whether the surface shows above the others that open in the same frame, as a panel does above
   /// its mask.
   final bool above;
+
+  /// Keep logical child identities while the layer is closed, without presenting them.
+  final bool retainContent;
   final Widget child;
 
   @override
@@ -169,10 +173,16 @@ final class ProtoOverlay extends StatefulWidget {
 final class _ProtoOverlayState extends State<ProtoOverlay> {
   static final _waiting = <_ProtoOverlayState>[];
   final _portal = OverlayPortalController();
+  bool _ancestorVisible = true;
+  bool _shown = false;
+
+  bool get _visible => widget.open && _ancestorVisible;
+  bool get _kept => widget.retainContent || _visible;
 
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _ancestorVisible = ProtoViewVisibility.of(context, listen: true);
     _sync();
   }
 
@@ -183,24 +193,31 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
   }
 
   void _sync() {
-    if (widget.open == _portal.isShowing || _waiting.contains(this)) return;
+    if (!_visible) _shown = false;
+    if ((_kept == _portal.isShowing && (!_visible || _shown)) ||
+        _waiting.contains(this)) return;
     _waiting.add(this);
     if (_waiting.length == 1) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _toggle());
     }
   }
 
-  /// What is shown last lies on top.
+  /// Opening again raises a retained portal, just as a newly created one.
   static void _toggle() {
     final waiting = [..._waiting];
     _waiting.clear();
     for (final above in [false, true]) {
       for (final overlay in waiting) {
-        if (overlay.mounted &&
-            overlay.widget.above == above &&
-            overlay.widget.open != overlay._portal.isShowing) {
-          overlay._portal.toggle();
+        if (!overlay.mounted || overlay.widget.above != above) continue;
+        if (overlay._kept) {
+          if (!overlay._portal.isShowing ||
+              (overlay._visible && !overlay._shown)) {
+            overlay._portal.show();
+          }
+        } else if (overlay._portal.isShowing) {
+          overlay._portal.hide();
         }
+        overlay._shown = overlay._visible;
       }
     }
   }
@@ -225,21 +242,39 @@ final class _ProtoOverlayState extends State<ProtoOverlay> {
   @override
   Widget build(BuildContext context) => OverlayPortal.overlayChildLayoutBuilder(
     controller: _portal,
-    overlayChildBuilder: (context, _) => switch (widget.position) {
-      final position? => CustomSingleChildLayout(
-        delegate: _Placement(position, _anchor(context)),
-        child: widget.child,
-      ),
-      null when widget.panel != null => _EdgePanel(
-        panel: widget.panel!,
-        child: widget.child,
-      ),
-      null when widget.space => Padding(
-        padding:
-            MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
-        child: Center(child: widget.child),
-      ),
-      null => widget.child,
+    overlayChildBuilder: (context, _) {
+      final surface = switch (widget.position) {
+        final position? => CustomSingleChildLayout(
+          delegate: _Placement(position, _anchor(context)),
+          child: widget.child,
+        ),
+        null when widget.panel != null => _EdgePanel(
+          panel: widget.panel!,
+          child: widget.child,
+        ),
+        null when widget.space => Padding(
+          padding:
+              MediaQuery.paddingOf(context) + MediaQuery.viewInsetsOf(context),
+          child: Center(child: widget.child),
+        ),
+        null => widget.child,
+      };
+      if (!widget.retainContent && _ancestorVisible) return surface;
+      // Offstage alone keeps a FocusNode usable. Also withdraw the accessible,
+      // focus and layer surfaces, but leave logical parts attached.
+      return ProtoViewVisibility(
+        visible: _visible,
+        child: Offstage(
+          offstage: !_visible,
+          child: ExcludeSemantics(
+            excluding: !_visible,
+            child: ExcludeFocus(
+              excluding: !_visible,
+              child: TickerMode(enabled: _visible, child: surface),
+            ),
+          ),
+        ),
+      );
     },
     child: const SizedBox.shrink(),
   );
@@ -559,7 +594,7 @@ final class _EdgePlacement extends SingleChildLayoutDelegate {
 }
 
 RenderBox? _boxOf(BuildContext context) {
-  if (!context.mounted) return null;
+  if (!context.mounted || !ProtoViewVisibility.of(context)) return null;
   final box = context.findRenderObject();
   return box is RenderBox && box.attached && box.hasSize ? box : null;
 }
@@ -1053,23 +1088,34 @@ final class _ProtoLayerState extends State<ProtoLayer> {
   late final _ProtoLayerState? _parent = context
       .findAncestorStateOfType<_ProtoLayerState>();
   int _opened = 0;
+  bool _registered = false, _wasOpen = false;
+
+  void _sync() {
+    final active = ProtoViewVisibility.of(context, listen: true);
+    if (active != _registered) {
+      _registered = active;
+      active ? _Layers.add(this) : _Layers.remove(this);
+    }
+    final open = active && widget.open;
+    if (open && !_wasOpen) _opened = ++_Layers.opened;
+    _wasOpen = open;
+  }
 
   @override
-  void initState() {
-    super.initState();
-    _Layers.add(this);
-    if (widget.open) _opened = ++_Layers.opened;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
   }
 
   @override
   void didUpdateWidget(ProtoLayer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.open && !oldWidget.open) _opened = ++_Layers.opened;
+    _sync();
   }
 
   @override
   void dispose() {
-    _Layers.remove(this);
+    if (_registered) _Layers.remove(this);
     super.dispose();
   }
 
@@ -1118,15 +1164,25 @@ final class ProtoFocusOutside extends StatefulWidget {
 final class _ProtoFocusOutsideState extends State<ProtoFocusOutside> {
   FocusNode? _focus = FocusManager.instance.primaryFocus;
 
+  bool _listening = false;
+
   @override
-  void initState() {
-    super.initState();
-    FocusManager.instance.addListener(_moved);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final active = ProtoViewVisibility.of(context, listen: true);
+    if (active == _listening) return;
+    _listening = active;
+    _focus = FocusManager.instance.primaryFocus;
+    if (active) {
+      FocusManager.instance.addListener(_moved);
+    } else {
+      FocusManager.instance.removeListener(_moved);
+    }
   }
 
   @override
   void dispose() {
-    FocusManager.instance.removeListener(_moved);
+    if (_listening) FocusManager.instance.removeListener(_moved);
     super.dispose();
   }
 
@@ -1276,17 +1332,23 @@ final class _ProtoLayerFocusState extends State<ProtoLayerFocus> {
   FocusNode? _previous;
   int _opened = 0;
 
+  void _sync() {
+    final visible = ProtoViewVisibility.of(context, listen: true);
+    final active = widget.open && visible;
+    if (active == _open.contains(this)) return;
+    active ? _enter() : _leave();
+  }
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.open) _enter();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
   }
 
   @override
   void didUpdateWidget(ProtoLayerFocus oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.open == oldWidget.open) return;
-    widget.open ? _enter() : _leave();
+    _sync();
   }
 
   @override
@@ -1302,8 +1364,11 @@ final class _ProtoLayerFocusState extends State<ProtoLayerFocus> {
     if (_open.isEmpty) FocusManager.instance.addListener(_moved);
     _open.add(this);
     if (widget.entry == 'manual') return;
+    final opened = _opened;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && widget.open) _take(first: widget.entry == 'first');
+      if (mounted && _open.contains(this) && _opened == opened) {
+        _take(first: widget.entry == 'first');
+      }
     });
   }
 
@@ -1326,8 +1391,10 @@ final class _ProtoLayerFocusState extends State<ProtoLayerFocus> {
     final previous = _previous;
     _previous = null;
     if (!top || !widget.restores || previous == null) return;
-    // What this frame removes gives its focus up first.
+    // What this frame withdraws gives its focus up first. Reopening supersedes it.
+    final opened = _opened;
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_open.contains(this) || _opened != opened) return;
       if (previous.context?.mounted ?? false) {
         previous.requestFocus();
       } else if (_open.lastOrNull case final outer? when outer.widget.trap) {

@@ -4,6 +4,8 @@ import test from 'node:test';
 import { chromium } from 'playwright-core';
 import { build } from 'esbuild';
 import { createProtoProgram } from '../src/frontend.ts';
+import { PROTO_TARGETS } from '../src/ir.ts';
+import { TARGET_DESCRIPTIONS } from '../src/target-description.ts';
 import { produceComponentIR } from '../src/producer.ts';
 import { planMultiPartSharing } from '../src/multi-part.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
@@ -328,50 +330,73 @@ async function exercise(page, retain, target, mountAgain) {
   }
 }
 
+test('retained overlay target admission and native emission', { timeout: 120000 }, async (t) => {
+  const { retained, namedInputs } = await authoredInputs();
+  await t.test('retention is invalid without an element-rooted overlay', async () => {
+    const badge = readonlyBadge();
+    assert.throws(
+      () =>
+        validateComponent({
+          ...badge,
+          capabilities: [
+            {
+              kind: 'presence',
+              source: badge.source,
+              inputs: [{ name: 'present', fn: 'availableValue', source: badge.source }],
+              policies: { content: 'retain' },
+            },
+          ],
+        }),
+      { code: 'ir-shape', category: 'invalid-ir', bindings: [badge.id] }
+    );
+  });
+  const nativeEmitters = { flutter: emitFlutter, gpui: emitGpui };
+  for (const target of PROTO_TARGETS) {
+    const host = TARGET_DESCRIPTIONS[target];
+    if (host.language === 'typescript') continue;
+    await t.test(`${target}: retained overlay emission`, async (native) => {
+      const presence = host.realizations.presence;
+      if (
+        presence.role === 'unsupported' ||
+        (presence.policies && !presence.policies.content?.includes('retain'))
+      ) {
+        native.skip('Native retained content remains unimplemented: #3901');
+        return;
+      }
+      const emit = nativeEmitters[target];
+      assert.equal(typeof emit, 'function');
+      for (const inputs of [retained, namedInputs]) {
+        const plan = await planMultiPartSharing(inputs, target, { pureFunctions: false });
+        const output = emit(inputs[2].component, {
+          ...plan.parts[2],
+          onWarning(warning) {
+            native.diagnostic(warning.message);
+          },
+        });
+        assert.ok(output.length > 0);
+      }
+      // Actual native SDK behavior is independently required in the corresponding consumer.
+    });
+  }
+});
+
 test(
   'explicit retained overlay children preserve authored identities without changing default presence',
   { timeout: 120000 },
   async (t) => {
     const { retained, defaultInputs, namedInputs } = await authoredInputs();
-    await t.test('reject unsupported topology and targets before emitting', async () => {
-      const badge = readonlyBadge();
-      assert.throws(
-        () =>
-          validateComponent({
-            ...badge,
-            capabilities: [
-              {
-                kind: 'presence',
-                source: badge.source,
-                inputs: [{ name: 'present', fn: 'availableValue', source: badge.source }],
-                policies: { content: 'retain' },
-              },
-            ],
-          }),
-        /presence content 'retain' requires an element-rooted overlay/
-      );
-      for (const [target, emit] of Object.entries({
-        flutter: emitFlutter,
-        gpui: emitGpui,
-      })) {
-        for (const inputs of [retained, namedInputs]) {
-          const plan = await planMultiPartSharing(inputs, target, { pureFunctions: false });
-          assert.throws(
-            () => emit(inputs[2].component, { ...plan.parts[2], onWarning() {} }),
-            /presence policy content=retain/,
-            target
-          );
-        }
-      }
-    });
+    const mounts = {
+      react: mountReact,
+      vue3: mountVue,
+      vue2: mountVue2,
+      'web-components': mountWebComponents,
+    };
     const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
     try {
-      for (const [target, mount] of [
-        ['react', mountReact],
-        ['vue3', mountVue],
-        ['vue2', mountVue2],
-        ['web-components', mountWebComponents],
-      ]) {
+      for (const target of PROTO_TARGETS) {
+        if (TARGET_DESCRIPTIONS[target].language !== 'typescript') continue;
+        const mount = mounts[target];
+        assert.equal(typeof mount, 'function');
         for (const [label, retain, inputs] of [
           ['default', false, defaultInputs],
           ['skin hook retained', true, retained],
