@@ -948,17 +948,6 @@ function defScrollSurface(
   return host.run.obj({
     ...facts,
     moveTo: command('moveTo'),
-    request: host.handle(
-      { kind: 'scroll-request', cap },
-      host.authFn('scroll.request', (at: ts.CallExpression) =>
-        rejectSource(
-          DIAGNOSTIC_CODES.capabilityInput,
-          'scroll-setup',
-          at,
-          'scroll.request is not supported during setup; use it from an action.'
-        )
-      )
-    ),
     ...(cap.meta?.follow
       ? { toEnd: command('toEnd'), pauseFollowing: command('pauseFollowing') }
       : {}),
@@ -1423,7 +1412,7 @@ function defCall(
   if (path === 'meta.preference') return defMetaPreference(host, comp, a, site);
   if (ns === 'view' && method === 'scroll') {
     const both = pick(a[0], 'mode') === 'both';
-    for (const option of both ? ['preserveAnchor', 'follow'] : ['chrome']) {
+    for (const option of both ? ['preserveAnchor', 'follow'] : ['chrome', 'projection']) {
       if (pick(a[0], option) !== undefined)
         rejectSource(
           DIAGNOSTIC_CODES.capabilityInput,

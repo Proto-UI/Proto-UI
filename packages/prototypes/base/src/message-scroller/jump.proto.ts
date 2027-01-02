@@ -7,10 +7,7 @@ import {
   type StateHandle,
 } from '@proto.ui/core/authoring';
 import { asButton } from '../button/button.proto';
-import {
-  MESSAGE_SCROLLER_CONTEXT,
-  MESSAGE_SCROLLER_FAMILY,
-} from './authoring';
+import { MESSAGE_SCROLLER_CONTEXT, MESSAGE_SCROLLER_FAMILY } from './authoring';
 
 export type { MessageScrollerContext } from './authoring';
 export { MESSAGE_SCROLLER_CONTEXT } from './authoring';
@@ -48,13 +45,7 @@ function setupJump(def: Definition) {
     if (run.get(context).kind !== 'some') return;
     const views = run.anatomy.order.partsOf(MESSAGE_SCROLLER_FAMILY, 'viewport');
     if (views.length === 0) return;
-    const viewport = views.at(0);
-    const mode = viewport.get('readingMode');
-    if (mode === 'following' || mode === 'history' || mode === 'interacting') {
-      viewport.call('resumeReading');
-      return;
-    }
-    viewport.call('jumpToEnd');
+    views.at(0).call('jumpToEnd');
   });
   // Registered after the composed Button activation action so an outward click
   // listener may synchronously disable Jump before the command rechecks.

@@ -643,13 +643,13 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     await flush();
     expect(viewport.getExposes().scrollAxes.get()).toBe('vertical');
     expect(viewport.getExposes().scrollYVisibleRatio.get()).toBe(0.25);
-    expect(viewport.getExposes().following.get()).toBe('pending');
+    expect(viewport.getExposes().following.get()).toBe(true);
     expect(viewport.getExposes().canScrollDown.get()).toBe(true);
     // The original downward-capability assertion belongs before the host's
     // initial to-end frame, not after an unspecified real-frame delivery.
     deliverFrame();
     await flush();
-    expect(viewport.getExposes().following.get()).toBe('following');
+    expect(viewport.getExposes().following.get()).toBe(true);
     expect(viewport.getExposes().atEnd.get()).toBe(true);
     expect(viewport.getExposes().scrollYPosition.get()).toBe(1);
     expect(viewport.getExposes().canScrollDown.get()).toBe(false);
@@ -659,7 +659,7 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     viewport.scrollTop = 150;
     viewport.dispatchEvent(new Event('scroll'));
     await flush();
-    expect(viewport.getExposes().following.get()).toBe('paused');
+    expect(viewport.getExposes().following.get()).toBe(false);
     expect(viewport.getExposes().atEnd.get()).toBe(false);
     expect(viewport.getExposes().scrollYPosition.get()).toBe(0.5);
     expect(viewport.getExposes().canScrollDown.get()).toBe(true);
@@ -685,7 +685,7 @@ describe('Liquid content: data and collection ownership survives neutral paint',
     expect(viewport.getExposes().scrollAxes.get()).toBe('vertical');
     deliverFrame();
     await flush();
-    expect(viewport.getExposes().following.get()).toBe('following');
+    expect(viewport.getExposes().following.get()).toBe(true);
     expect(viewport.getExposes().atEnd.get()).toBe(true);
     expect(jump.getExposes().newContentCount.get()).toBe(7);
     expectNeutral(root, viewport);

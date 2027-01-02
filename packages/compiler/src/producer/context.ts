@@ -347,7 +347,6 @@ export type HandleValue =
   | { kind: 'overlay-view'; cap: IR.CapabilityUse<'overlay'> }
   | { kind: 'focus-scope-view'; cap: IR.CapabilityUse<'focusScope'> }
   | { kind: 'scroll-command'; op: IR.ScrollCommand; cap: IR.CapabilityUse<'scroll'> }
-  | { kind: 'scroll-request'; cap: IR.CapabilityUse<'scroll'> }
   | { kind: 'presence-view'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-controls'; cap: IR.CapabilityUse<'presence'> }
   | { kind: 'presence-owner'; cap: IR.CapabilityUse<'presence'> }

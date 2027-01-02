@@ -71,10 +71,6 @@ Message Scroller consists of `Root`, `Viewport`, and `Jump`:
 - **Accessible naming**: Set `a11yLabel` on `Root` to label the scrollable region (defaults to `'Messages'`).
 - **Style presets (`styleProfile`)**: All three parts support `vega`, `nova`, `maia`, `lyra`, `mira`, `luma`, `sera`, `rhea`, and `new-york-v4`, inheriting the nearest [Style Scope](../style-scope/) when omitted or set to `inherit`.
 
-### Stable-key position and selection restoration
-
-To restore reading position by stable key or preserve text selection across updates, compose the public Base `asMessageScrollerReading` hook after the Shadcn `Viewport`. The hook coordinates anchor capture, exact-key or predecessor restoration, and selection restoration on the same scroll surface, while your application keeps control of content IDs, DOM/Range work, and storage. See [Base Message Scroller](/en/ui-libraries/base/message-scroller/) for details.
-
 ## Examples
 
 ### Live Feed & Unread Counter
@@ -141,13 +137,8 @@ Mix multi-author messages, avatars, and inline system event markers inside one t
     },
     {
       name: 'following (expose)',
-      type: 'ExposeState<ScrollEndFollowState>',
-      description: 'Current end-follow state',
-    },
-    {
-      name: 'requestStatus (expose)',
-      type: 'ExposeState<ScrollEndFollowRequestStatus>',
-      description: 'Status of the latest end-follow request',
+      type: 'ExposeState<boolean>',
+      description: 'Whether the surface follows its end',
     },
     {
       name: 'jumpToEnd() (expose)',
@@ -156,7 +147,7 @@ Mix multi-author messages, avatars, and inline system event markers inside one t
     },
     {
       name: 'pauseFollowing() (expose)',
-      type: '() => ScrollSurfaceRequestOutcome',
+      type: '() => void',
       description: 'Pause automatic end-following',
     },
   ]}

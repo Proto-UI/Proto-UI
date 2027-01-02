@@ -44,8 +44,7 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   // @ts-expect-error no arbitrary instance keys
   x.notARealExpose();
   x.jumpToEnd();
-  const following: 'off' | 'pending' | 'following' | 'paused' = x.following.get();
-  const status: 'idle' | 'pending' | 'applied' | 'rejected' = x.requestStatus.get();
+  const following: boolean = x.following.get();
   const focused: boolean = x.focused.get();
   const position: number = x.scrollYPosition.get();
   // @ts-expect-error jump takes no destination argument
@@ -274,8 +273,7 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   // @ts-expect-error no arbitrary instance keys
   x.notARealExpose();
   x.jumpToEnd();
-  const following: 'off' | 'pending' | 'following' | 'paused' = x.following.get();
-  const status: 'idle' | 'pending' | 'applied' | 'rejected' = x.requestStatus.get();
+  const following: boolean = x.following.get();
   const focused: boolean = x.focused.get();
   const position: number = x.scrollYPosition.get();
   // @ts-expect-error jump takes no destination argument
@@ -504,8 +502,7 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   // @ts-expect-error no arbitrary instance keys
   x.notARealExpose();
   x.jumpToEnd();
-  const following: 'off' | 'pending' | 'following' | 'paused' = x.following.get();
-  const status: 'idle' | 'pending' | 'applied' | 'rejected' = x.requestStatus.get();
+  const following: boolean = x.following.get();
   const focused: boolean = x.focused.get();
   const position: number = x.scrollYPosition.get();
   // @ts-expect-error jump takes no destination argument
@@ -734,8 +731,7 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   // @ts-expect-error no arbitrary instance keys
   x.notARealExpose();
   x.jumpToEnd();
-  const following: 'off' | 'pending' | 'following' | 'paused' = x.following.get();
-  const status: 'idle' | 'pending' | 'applied' | 'rejected' = x.requestStatus.get();
+  const following: boolean = x.following.get();
   const focused: boolean = x.focused.get();
   const position: number = x.scrollYPosition.get();
   // @ts-expect-error jump takes no destination argument
@@ -964,8 +960,7 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
   // @ts-expect-error no arbitrary instance keys
   x.notARealExpose();
   x.jumpToEnd();
-  const following: 'off' | 'pending' | 'following' | 'paused' = x.following.get();
-  const status: 'idle' | 'pending' | 'applied' | 'rejected' = x.requestStatus.get();
+  const following: boolean = x.following.get();
   const focused: boolean = x.focused.get();
   const position: number = x.scrollYPosition.get();
   // @ts-expect-error jump takes no destination argument
@@ -1171,12 +1166,9 @@ type NotAny<T> = 0 extends 1 & T ? false : true;
 
 // Contract domains must stand independently of any Base/styled equality.
 const message = null as unknown as ReturnType<typeof f0c1.asMessageScrollerViewport>;
-const following: 'off' | 'pending' | 'following' | 'paused' =
-  message.stateHandles!['@scroll/endFollowState'].get();
-// @ts-expect-error end-follow handle has a finite state domain
-message.stateHandles!['@scroll/endFollowState'].set('broken');
-// @ts-expect-error exposed aliases do not rename captured state handles
-message.stateHandles!.following;
+const messageFocus: boolean = message.stateHandles!.focusVisible.get();
+// @ts-expect-error a skin reads the focus and does not write it
+message.stateHandles!.focusVisible.set(true);
 const messageJump = null as unknown as ReturnType<typeof f0c1.asMessageScrollerJump>;
 const unread: number = messageJump.stateHandles!.newContentCount.get();
 const virtual = null as unknown as ReturnType<typeof f0c2.asVirtualListViewport>;

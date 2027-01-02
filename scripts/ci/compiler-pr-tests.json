@@ -930,6 +930,14 @@
       "reason": "Chromium drags and steps through a compiled Carousel on all four Web hosts in the full compiler suite."
     },
     {
+      "file": "packages/compiler/test/message-scroller-hosts.node-test.mjs",
+      "reason": "Chromium reads and leaves the messages of a compiled Message Scroller on all four Web hosts in the full compiler suite."
+    },
+    {
+      "file": "packages/compiler/test/flutter-message-scroller.node-test.mjs",
+      "reason": "Runs a Message Scroller of compiled Flutter parts in the SDK, which the pull request runners do not have."
+    },
+    {
       "file": "packages/compiler/test/flutter-carousel.node-test.mjs",
       "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
     },

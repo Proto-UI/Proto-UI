@@ -27,6 +27,7 @@ export interface MessageScrollerReadingProps {
   readingPredecessor?: boolean;
 }
 export type MessageScrollerReadingExposes = {
+  scrollYVisibleRatio: ExposeState<number>;
   readingMode: ExposeState<MessageReadingMode>;
   restoringReading: ExposeState<boolean>;
   getReadingEpoch: ExposeMethod<() => number>;
@@ -57,7 +58,12 @@ export type MessageScrollerReadingAsHookContract = {
  */
 function setupReading(def: DefHandle<MessageScrollerReadingProps, MessageScrollerReadingExposes>) {
   const scroll = asScrollSurface();
-  scroll.configure({ anchor: { mode: 'off' } });
+  scroll.configure({
+    axes: 'vertical',
+    endFollow: Object.freeze({ mode: 'while-at-end', axis: 'vertical' as const }),
+    anchor: { mode: 'off' },
+  });
+  def.expose.state('scrollYVisibleRatio', scroll.vertical.visibleRatio);
   def.props.define({
     readingCapture: { type: 'enum', options: ['first-crossing', 'visible-preferred'] },
     readingInset: { type: 'number' },

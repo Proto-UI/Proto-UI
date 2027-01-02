@@ -190,6 +190,16 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base CarouselNext and asCarouselNext used by closed-world compiler consumers; the component family is documented at ./carousel (P-BASE-CAROUSEL).',
         },
+        './message-scroller/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MessageScrollerRoot and asMessageScrollerRoot used by closed-world compiler consumers; the component family is documented at ./message-scroller (P-BASE-MESSAGE-SCROLLER).',
+        },
+        './message-scroller/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base MessageScrollerViewport and asMessageScrollerViewport used by closed-world compiler consumers; the component family is documented at ./message-scroller (P-BASE-MESSAGE-SCROLLER).',
+        },
         './message-scroller/jump/proto': {
           kind: 'non-component',
           reason:

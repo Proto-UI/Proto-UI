@@ -212,6 +212,7 @@ export const GPUI_NATIVE_CASES = [
   /^test scroll::what_comes_with_an_axis_waits_for_a_surface \.\.\. ok\r?$/m,
   /^test carousel::a_hand_the_wheel_and_the_keys_lead_it_to_a_slide \.\.\. ok\r?$/m,
   /^test carousel::an_owner_that_keeps_its_index_brings_the_place_back \.\.\. ok\r?$/m,
+  /^test message_scroller::it_stays_at_the_newest_message_and_comes_back_with_jump \.\.\. ok\r?$/m,
   /^test scroll::a_fact_of_the_horizontal_axis_follows_it \.\.\. ok\r?$/m,
   /^test list_detail_edit::workspace_list_detail_tabs_and_leave_during_pending_request \.\.\. ok\r?$/m,
   /^test list_detail_edit::record_editor_validation_failure_recovery_retry_and_retire_cancel \.\.\. ok\r?$/m,
@@ -264,6 +265,7 @@ export const GPUI_SEPARATE_PARTS = {
   'tree': ['root', 'item'],
   'switch': ['root', 'thumb'],
   'carousel': ['root', 'viewport', 'slide'],
+  'message-scroller': ['root', 'viewport', 'jump'],
 };
 
 /** What the separately compiled parts say that they leave out. */

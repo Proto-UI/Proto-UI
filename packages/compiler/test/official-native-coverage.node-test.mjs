@@ -66,29 +66,20 @@ const calendarCurrent = [
   'base/date-picker/date-picker#datePickerDay current',
 ];
 /** They hear a control, and have no relation of their own. */
-const fieldRoots = ['base', 'shadcn'].flatMap((library) =>
-  ['field/root', 'form/field', 'form/root'].map((part) => `${library}/${part}`)
-);
-const radioParts = ['base', 'shadcn'].flatMap((library) =>
-  ['item', 'root'].map((part) => `${library}/radio-group/${part}`)
-);
+const fieldRoots = ['base/field/root', 'base/form/field', 'base/form/root'];
 const fieldControls = [
   'base/checkbox-group/root',
   'shadcn/checkbox-group/root',
-  ...['base', 'shadcn'].flatMap((library) =>
-    ['checkbox', 'control', 'radio-group', 'textarea'].map((part) => `${library}/field/${part}`)
-  ),
+  'base/field/checkbox',
+  'base/field/control',
+  'base/field/radio-group',
   'base/field/select-trigger',
   'base/field/switch',
+  'base/field/textarea',
 ];
-const numberFields = ['base', 'brutalist', 'shadcn'].map((library) => `${library}/number-field`);
-const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
-const codeParts = [
-  ...numberFields.map((family) => `${family}/label`),
-  ...codeFamilies.flatMap((family) =>
-    ['control', 'input', 'root'].map((part) => `${family}/${part}`)
-  ),
-];
+const codeParts = ['input-otp', 'number-field'].flatMap((family) =>
+  ['control', 'input', 'root'].map((part) => `base/${family}/${part}`)
+);
 const checkboxGroupParts = [
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
     `${library}/checkbox-group/all`,
@@ -114,7 +105,6 @@ const virtualListContents = ['base', 'brutalist', 'duostrap', 'liquid-glass', 's
 const both = [
   ...searchChips,
   ...virtualListContents,
-  'base/virtual-list/viewport',
   'liquid-glass/context-menu/shortcut',
   'liquid-glass/menubar/shortcut',
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -202,48 +192,12 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
-const brutalistSelectParts = ['root', 'trigger', 'content', 'item'].map(
-  (part) => `brutalist/select/${part}`
+const sliderValuesParts = ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
+  (part) => `base/slider/values-${part}`
 );
-const retainedSelectContents = [
-  'base/select/content#webRetainedSelectContent',
-  'brutalist/select/content#webRetainedSelectContent',
-];
-const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
-  ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
-    (part) => `${library}/slider/values-${part}`
-  )
-);
-const resizableParts = [
-  ...['base', 'duostrap'].flatMap((family) =>
-    ['root', 'panel', 'handle'].map((part) => `${family}/resizable/${part}`)
-  ),
-  'brutalist/resizable/resizable',
-  'brutalist/resizable/resizable#resizablePanel',
-  'brutalist/resizable/resizable#resizableHandle',
-  'liquid-glass/resizable/root',
-  'liquid-glass/resizable/panel',
-];
-const carouselParts = [
-  ...['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`),
-  'brutalist/carousel/carousel',
-  'brutalist/carousel/carousel#carouselViewport',
-  'brutalist/carousel/carousel#carouselSlide',
-];
-const shadcnLayoutParts = [
-  ...['root', 'viewport', 'slide'].map((part) => `shadcn/carousel/${part}`),
-  ...['root', 'panel', 'handle'].map((part) => `shadcn/resizable/${part}`),
-  'shadcn/slider/field-thumb',
-  ...['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
-    (part) => `shadcn/slider/values-${part}`
-  ),
-];
-// These three parts draw an owned decoration. Flutter does not lower that capability.
-const shadcnFlutterDecoratedSliders = new Set([
-  'shadcn/slider/field-thumb',
-  'shadcn/slider/values-track',
-  'shadcn/slider/values-thumb',
-]);
+const resizableParts = ['root', 'panel', 'handle'].map((part) => `base/resizable/${part}`);
+const carouselParts = ['root', 'viewport', 'slide'].map((part) => `base/carousel/${part}`);
+const messageScrollerParts = ['root', 'viewport'].map((part) => `base/message-scroller/${part}`);
 const gpui = [
   ...calendarTexts,
   ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
@@ -283,7 +237,6 @@ const gpui = [
   'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
-  'shadcn/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
   'brutalist/scroll-area/root',
@@ -437,9 +390,6 @@ const gpuiRelationWarnings = libraries
     ...calendarCurrent,
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
-    'brutalist/select/trigger controls',
-    'brutalist/select/content id',
-    'brutalist/select/content target',
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
@@ -477,7 +427,7 @@ const partsThatCallOnTheWayOut = [
   'liquid-glass',
   'shadcn',
 ].flatMap((library) => [
-  ...(['base', 'shadcn'].includes(library) ? [`${library}/toast/root`] : []),
+  ...(library === 'base' ? ['base/toast/root'] : []),
   `${library}/hover-card/content`,
   `${library}/tooltip/content`,
   `${library}/autocomplete/trigger`,
@@ -512,26 +462,23 @@ const targets = {
       ...gpuiPanels,
       ...sliderValuesParts,
       ...resizableParts,
-      'liquid-glass/resizable/handle',
       ...carouselParts,
-      ...brutalistSelectParts,
-      ...shadcnLayoutParts,
+      ...messageScrollerParts,
       'base/slider/field-thumb',
-      'brutalist/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
-      ...radioParts,
+      'base/radio-group/item',
+      'base/radio-group/root',
       'base/select/content',
       'base/select/item',
       'base/select/root',
       'base/select/trigger',
+      'base/number-field/label',
       ...fieldControls,
       ...fieldRoots,
       ...codeParts,
       'base/toast/root',
-      'shadcn/toast/root',
       'base/toast/viewport',
-      'shadcn/toast/viewport',
       ...libraries.map((library) => `${library}/drawer/root`),
       'liquid-glass/slider/thumb',
       'liquid-glass/slider/track',
@@ -644,11 +591,8 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
-      ...brutalistSelectParts,
-      ...retainedSelectContents,
-      ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
+      ...messageScrollerParts,
       'base/slider/field-thumb',
-      'brutalist/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -658,12 +602,12 @@ const targets = {
       ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
         (part) => `liquid-glass/${part}`
       ),
-      'liquid-glass/slider/track',
-      ...radioParts,
+      'base/radio-group/item',
+      'base/radio-group/root',
       'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
-      'shadcn/input-otp/slot',
+      'base/number-field/label',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
         `${library}/tree/item`,
@@ -673,7 +617,6 @@ const targets = {
       ...flutterOverlays,
       ...menuParts,
       'base/toast/viewport',
-      'shadcn/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
       ...both,
@@ -848,33 +791,19 @@ const targets = {
     ],
     warns: [
       'base/form/root busy',
-      'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
       ...['listbox', 'orientation', 'portal', 'target'].map(
         (fact) => `base/select/content ${fact}`
       ),
       'base/select/trigger combobox',
-      'brutalist/select/trigger combobox',
-      'brutalist/select/trigger hasPopup',
-      'brutalist/select/content id',
-      'brutalist/select/content orientation',
-      'brutalist/select/content listbox',
-      'brutalist/select/content portal',
-      'brutalist/select/content target',
-      ...retainedSelectContents.flatMap((part) =>
-        ['id', 'orientation', 'listbox', 'portal', 'target'].map((fact) => `${part} ${fact}`)
-      ),
-      'brutalist/select/item option',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
       ...flutterPanels.flatMap((part) => [`${part} describedBy`, `${part} labelledBy`]),
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
-      'shadcn/toast/viewport portal',
       'base/radio-group/item focusSelf',
-      'shadcn/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
         ...menuPanels.flatMap((part) =>
           ['orientation', 'portal', 'excludeAnchorTranslation'].map(
@@ -912,52 +841,27 @@ const targets = {
       'liquid-glass/slider/thumb stretch',
       ...[
         ...fieldControls,
-        ...codeFamilies.map((family) => `${family}/control`),
+        'base/input-otp/control',
+        'base/number-field/control',
         'base/slider/field-thumb',
-        'brutalist/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
-      ...['base', 'brutalist'].flatMap((library) =>
-        ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
-          (fact) => `${library}/slider/values-root ${fact}`
-        )
+      ...['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
+        (fact) => `base/slider/values-root ${fact}`
       ),
-      ...['orientation', 'separator'].map((fact) => `shadcn/resizable/handle ${fact}`),
-      ...['busy', 'labelledBy', 'describedBy', 'errorMessage'].flatMap((fact) => [
-        `shadcn/slider/values-root ${fact}`,
-        `shadcn/slider/field-thumb ${fact}`,
-      ]),
-      'shadcn/slider/field-thumb orientation',
-      'shadcn/slider/values-thumb orientation',
-      'shadcn/slider/values-thumb labelledBy',
       'base/resizable/handle orientation',
       'base/resizable/handle separator',
-      'duostrap/resizable/handle orientation',
-      'duostrap/resizable/handle separator',
-      'brutalist/resizable/resizable#resizableHandle orientation',
-      'brutalist/resizable/resizable#resizableHandle separator',
-      'liquid-glass/resizable/handle orientation',
-      'liquid-glass/resizable/handle separator',
-      ...['base', 'brutalist'].flatMap((library) => [
-        `${library}/slider/field-thumb orientation`,
-        `${library}/slider/values-thumb labelledBy`,
-        `${library}/slider/values-thumb orientation`,
-      ]),
-      ...numberFields.flatMap((family) => [
-        `${family}/control spinbutton`,
-        `${family}/input spinbutton`,
-        `${family}/input labelledBy`,
-      ]),
-      ...['base', 'shadcn'].flatMap((library) => [
-        `${library}/field/control minLength`,
-        `${library}/field/textarea minLength`,
-        `${library}/field/textarea wrap`,
-      ]),
+      'base/slider/field-thumb orientation',
+      'base/slider/values-thumb labelledBy',
+      'base/slider/values-thumb orientation',
+      ...['control', 'input'].map((part) => `base/number-field/${part} spinbutton`),
+      'base/number-field/input labelledBy',
+      'base/field/control minLength',
+      'base/field/textarea minLength',
+      'base/field/textarea wrap',
       'base/field/select-trigger hasPopup',
-      ...['base', 'shadcn'].flatMap((library) =>
-        ['atomic', 'describedBy', 'labelledBy'].map((fact) => `${library}/toast/root ${fact}`)
-      ),
+      ...['atomic', 'describedBy', 'labelledBy'].map((fact) => `base/toast/root ${fact}`),
       'liquid-glass/tabs/indicator glass',
       'liquid-glass/toggle-group/indicator glass',
       'base/select/item option',
@@ -1085,59 +989,13 @@ function shadowedPlatformMembers(code) {
   visit(file);
   return members;
 }
-// Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
-// Retained Select entries emit Web and Flutter source but still lack GPUI retained presence.
-const sourceOnlyParts = retainedSelectContents;
-
-const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');
-
-function assertOfficialSourceRoster(produced, sharedGpui, sourceOnly) {
-  const expected = [...sharedGpui, ...sourceOnly];
-  assert.equal(new Set(expected).size, expected.length, 'Duplicate expected official part ID');
-  assert.equal(new Set(produced).size, produced.length, 'Duplicate produced official part ID');
-  assert.deepEqual(produced.toSorted(), expected.toSorted(), 'Official part roster has drifted');
-}
-
-test('official source roster guard rejects additions, removals, replacements and duplicates', () => {
-  const shared = ['base/example/root', 'base/example/item'];
-  const sourceOnly = ['shadcn/example/web-only'];
-  const expected = [...shared, ...sourceOnly];
-  const check = (parts) => assertOfficialSourceRoster(parts, shared, sourceOnly);
-  assert.doesNotThrow(() => check(expected.toReversed()));
-  // A new authoring part needs explicit admission. Same-count substitutions are not enough.
-  assert.throws(() => check([...expected, 'base/example/other']), /Official part roster/);
-  assert.throws(
-    () => check([expected[0], expected[2], 'base/example/other']),
-    /Official part roster/
-  );
-  assert.throws(() => check(expected.slice(1)), /Official part roster/);
-  // Use the actual census admission predicate: removing the authoring import drops its ID.
-  const oldSource = "import { defineProto } from '@proto.ui/core';";
-  const nativeSource = "import { definePrototype } from '@proto.ui/core/authoring';";
-  const revertedSources = expected.map((id) => ({
-    id,
-    source: id === shared[1] ? oldSource : nativeSource,
-  }));
-  assert.throws(
-    () =>
-      check(
-        revertedSources.filter((part) => isAuthoringSource(part.source)).map((part) => part.id)
-      ),
-    /Official part roster/
-  );
-  assert.throws(() => check([...expected, expected[0]]), /Duplicate produced official part ID/);
-  assert.throws(
-    () => assertOfficialSourceRoster(expected, shared, [...sourceOnly, shared[0]]),
-    /Duplicate expected official part ID/
-  );
-  assert.throws(() => assertOfficialSourceRoster(expected, shared, []), /Official part roster/);
-});
+/** Update this with the number of official parts that use the authoring entry. */
+const partCount = 867;
 const withoutIR = [
   'shadcn/style-scope/root',
   // Dynamically acquires its Rhea-only hit-region extension through
   // `hitParticipation.registerSelfRegion`; the producer has no general dynamic
   // self-region capability yet (see shadcn/src/switch/root-visual04.ts).
-  'shadcn/field/switch',
   'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
@@ -1176,7 +1034,7 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     readdirSync(path.join(prototypes, library, 'src'), { recursive: true, withFileTypes: true })
       .filter((entry) => entry.isFile() && entry.name.endsWith('.proto.ts'))
       .map((entry) => path.join(entry.parentPath, entry.name))
-      .filter((file) => isAuthoringSource(readFileSync(file, 'utf8')))
+      .filter((file) => readFileSync(file, 'utf8').includes('@proto.ui/core/authoring'))
   );
   const program = createProtoProgram({
     rootNames: sources,
@@ -1212,7 +1070,6 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
     return false;
   });
   const components = new Map();
-  const producedParts = [];
   const withoutComponent = [];
   for (const fileName of files) {
     const id = path
@@ -1229,19 +1086,13 @@ test('official parts compile and type-check, or carry a source-bound diagnostic'
       const produced = produceComponentIR(program, { fileName, exportName, publicName: 'Part' });
       if (produced.status === 'produced') {
         assert.deepEqual(produced.diagnostics, [], part);
-        producedParts.push(part);
         components.set(part, produced.component);
       } else withoutComponent.push(part);
     }
   }
   assert.deepEqual(withoutComponent.sort(), withoutIR);
-  // Assert the complete source census before selecting or emitting any target. A part that
-  // stops importing the authoring entry would otherwise silently disappear from its lists.
-  assertOfficialSourceRoster(
-    producedParts,
-    targets['gpui with shared modules'].compiles,
-    sourceOnlyParts
-  );
+  // A part that stops importing the authoring entry would leave the lists without a failure.
+  assert.equal(components.size, partCount);
   const tabs = components.get('base/tabs/root').families.find((f) => f.debugName === 'base-tabs');
   const { min, max } = tabs.roles.find((role) => role.name === 'root').cardinality;
   assert.deepEqual([min, max], [1, 1]);

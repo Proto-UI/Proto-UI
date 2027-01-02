@@ -126,6 +126,12 @@
       "@proto.ui/prototypes-base/carousel/next/proto": [
         "packages/prototypes/base/src/carousel/next.proto.ts"
       ],
+      "@proto.ui/prototypes-base/message-scroller/root/proto": [
+        "packages/prototypes/base/src/message-scroller/root.proto.ts"
+      ],
+      "@proto.ui/prototypes-base/message-scroller/viewport/proto": [
+        "packages/prototypes/base/src/message-scroller/viewport.proto.ts"
+      ],
       "@proto.ui/prototypes-base/message-scroller/jump/proto": [
         "packages/prototypes/base/src/message-scroller/jump.proto.ts"
       ],

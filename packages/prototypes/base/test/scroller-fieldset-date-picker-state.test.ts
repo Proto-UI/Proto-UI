@@ -4,7 +4,6 @@ import { createRuntimeSession } from '@proto.ui/runtime';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { EXPOSES_RECORD_SINK_CAP } from '@proto.ui/module-expose-state';
 import {
-  asMessageScrollerReading,
   messageScrollerJump,
   messageScrollerRoot,
   messageScrollerViewport,
@@ -35,82 +34,6 @@ afterEach(async () => {
 });
 
 describe('Message scroller, scroll area, fieldset, and date picker state', () => {
-  it('asMessageScrollerReading clears restoredSelection on unmount/remount and resumeReading', async () => {
-    let api: any;
-    const proto = definePrototype({
-      name: 'wave6-reading-epoch-test',
-      setup() {
-        asMessageScrollerReading();
-      },
-    });
-    const session = createRuntimeSession(proto, {
-      prototypeName: proto.name,
-      getRawProps: () => ({}),
-      commit(_children, signal) {
-        signal?.done();
-      },
-      schedule(task) {
-        task();
-      },
-      onRuntimeReady(wiring) {
-        wiring.attach('expose-state', [[EXPOSES_RECORD_SINK_CAP, (next: unknown) => (api = next)]]);
-      },
-    });
-    const call = <T>(fn: () => T): T => {
-      let out!: T;
-      session.invokeInCallbackScope(() => {
-        out = fn();
-      });
-      return out;
-    };
-    const selectionRecord = {
-      key: 'm1',
-      start: 0,
-      end: 4,
-      prefixHash: 'abcd',
-    };
-    const selectionFacts = (epoch: number) => ({
-      epoch,
-      currentKey: 'm1',
-      textLength: 10,
-      prefixMatches: true,
-      selectionAvailable: true,
-      collapsed: true,
-      endpointsAvailable: true,
-      record: selectionRecord,
-    });
-    const saved = { key: 'm1', offset: 12, edge: 'start' as const };
-    try {
-      await session.mount();
-      call(() => api.beginReading(false, saved));
-      const epoch1 = api.getReadingEpoch();
-      const ticket1 = call(() => api.planSelectionRestore(selectionFacts(epoch1)));
-      expect(ticket1).toBeGreaterThanOrEqual(0);
-      call(() => api.commitSelectionRestore(ticket1));
-
-      // Remount destroys the old DOM range; restoredSelection must reset so epoch2 can restore it.
-      await session.unmount();
-      await session.mount();
-      const epoch2 = api.getReadingEpoch();
-      const ticket2 = call(() => api.planSelectionRestore(selectionFacts(epoch2)));
-      expect(ticket2).toBeGreaterThanOrEqual(0);
-      call(() => api.commitSelectionRestore(ticket2));
-
-      // After resumeReading, manually selecting the same range again must enter 'interacting'.
-      call(() => api.resumeReading());
-      expect(api.readingMode.get()).toBe('following');
-      call(() =>
-        api.readingInput(
-          { kind: 'selection', active: true, inside: true, selection: selectionRecord },
-          null
-        )
-      );
-      expect(api.readingMode.get()).toBe('interacting');
-    } finally {
-      await session.dispose();
-    }
-  });
-
   it('messageScrollerJump handles detachment during click and syncs state on reparenting', async () => {
     const rootA = document.createElement('base-message-scroller-root') as any;
     const vpA = document.createElement('base-message-scroller-viewport') as any;

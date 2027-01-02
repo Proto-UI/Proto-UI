@@ -28,12 +28,7 @@ function coreOwnsInstance(body: ComponentBody): boolean {
   return Boolean(
     body.capabilities.some((cap) =>
       cap.kind === 'accessible'
-        ? Boolean(
-            cap.callback ||
-            cap.meta?.parts?.length ||
-            cap.meta?.relations?.length ||
-            cap.meta?.relationGroups?.length
-          )
+        ? Boolean(cap.callback || cap.meta?.parts?.length || cap.meta?.relations?.length)
         : cap.kind === 'control-label'
           ? Boolean(cap.callback)
           : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' &&
@@ -233,13 +228,10 @@ const SURFACE_WITH_FACTS: readonly CapabilityKind[] = [
   'axis',
   'focus',
   'anatomy',
+  'accessible',
   'preferences',
   'style-rule',
 ];
-
-/** The checked reveal statement requires its current anatomy owner, but does
- * not broaden the other combinations admitted for fact-publication surfaces. */
-const SCROLL_REVEAL_ROOT: readonly CapabilityKind[] = ['scroll', 'anatomy', 'style-rule'];
 
 function callbackBlocker(
   unit: LoweredUnit,
@@ -302,12 +294,8 @@ function capabilityBlocker(
   const kinds = new Set(capabilities.map((use) => use.kind));
   const surface = isOverlaySurface(capabilities);
   if (!surface && capabilities.some(observing)) kinds.delete('boundary');
-  const reveal = [...unit.bodies.get(body.id)!.behaviors.values()].some((facts) =>
-    facts.capOps.has('scroll.reveal')
-  );
   const scrolls =
     !kinds.has('window') && capabilities.some((use) => use.kind === 'scroll' && use.meta?.publish);
-  const reveals = !kinds.has('window') && reveal;
   const activates = capabilities.some(
     (use) => (use.kind === 'accessible' || use.kind === 'control-label') && use.callback
   );
@@ -324,13 +312,7 @@ function capabilityBlocker(
       element?.tag === 'native-control'
     )
       return `${kind} on a native control`;
-    const beside = surface
-      ? SURFACE_ROOT
-      : scrolls
-        ? SURFACE_WITH_FACTS
-        : reveals
-          ? SCROLL_REVEAL_ROOT
-          : rule.beside;
+    const beside = surface ? SURFACE_ROOT : scrolls ? SURFACE_WITH_FACTS : rule.beside;
     const other = beside && [...kinds].find((item) => item !== kind && !beside.includes(item));
     if (other) return `${kind} with ${other} on one root`;
     if (!surface && !rule.composes && unit.ir.components.length && !composedChild)
@@ -481,7 +463,6 @@ const ANATOMY_OPS = new Set(
     'step',
     'matchPrefix',
     'tableCell',
-    'tableValidity',
     'call',
     'request',
     'focusSelf',
@@ -530,7 +511,6 @@ const loweredOp = (op: string): boolean =>
   FOCUS_SCOPE_OPS.has(op) ||
   op === 'positioning.targetAlignment' ||
   op === 'focus.focusSelf' ||
-  op === 'scroll.reveal' ||
   SCROLL_COMMAND_OPS.includes(op) ||
   op.startsWith('anatomy:');
 

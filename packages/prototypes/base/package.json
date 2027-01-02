@@ -1302,6 +1302,18 @@
       "import": "./dist/message-scroller/index.js",
       "default": "./dist/message-scroller/index.js"
     },
+    "./message-scroller/root/proto": {
+      "proto": "./src/message-scroller/root.proto.ts",
+      "types": "./dist/message-scroller/root.proto.d.ts",
+      "import": "./dist/message-scroller/root.proto.js",
+      "default": "./dist/message-scroller/root.proto.js"
+    },
+    "./message-scroller/viewport/proto": {
+      "proto": "./src/message-scroller/viewport.proto.ts",
+      "types": "./dist/message-scroller/viewport.proto.d.ts",
+      "import": "./dist/message-scroller/viewport.proto.js",
+      "default": "./dist/message-scroller/viewport.proto.js"
+    },
     "./message-scroller/jump/proto": {
       "proto": "./src/message-scroller/jump.proto.ts",
       "types": "./dist/message-scroller/jump.proto.d.ts",
@@ -1804,10 +1816,9 @@
     "src/message-scroller/authoring.ts",
     "src/message-scroller/index.ts",
     "src/message-scroller/jump.proto.ts",
-    "src/message-scroller/message-scroller.proto.ts",
-    "src/message-scroller/reading-plan.ts",
-    "src/message-scroller/reading.proto.ts",
+    "src/message-scroller/root.proto.ts",
     "src/message-scroller/types.ts",
+    "src/message-scroller/viewport.proto.ts",
     "src/meter/index.ts",
     "src/meter/indicator.proto.ts",
     "src/meter/label.proto.ts",

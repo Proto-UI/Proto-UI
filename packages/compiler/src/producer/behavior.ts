@@ -392,78 +392,6 @@ function alignmentArguments(env: BehaviorEnv, node: ts.Expression): IR.Expr[] {
   return values.map((value) => lowerExpr(env, value).expr);
 }
 
-/** First portable profile: an explicit vertical reveal statement. Keep the
- * opaque family and part lease as checked operands, never a plain record. */
-function lowerScrollRequest(
-  env: BehaviorEnv,
-  call: ts.CallExpression,
-  handle: Extract<HandleValue, { kind: 'scroll-request' }>,
-  source: IR.SourceSpan
-): IR.Stmt {
-  const { host, comp, bound, phase } = env;
-  const unavailable = (node: ts.Node, message: string): never =>
-    fail('producer/scroll-request', node, message);
-  if (phase !== 'action' || handle.cap.mode !== 'vertical')
-    unavailable(call, 'Scroll reveal requires a declared vertical surface in an action.');
-  env.effectful(call);
-  checkArguments(call, 1);
-  const arg = unwrap(call.arguments[0]!);
-  if (!ts.isObjectLiteralExpression(arg))
-    return unavailable(arg, 'Expected an inline vertical reveal request.');
-  const fields = new Map<string, ts.Expression>();
-  for (const field of arg.properties) {
-    if (!ts.isPropertyAssignment(field) && !ts.isShorthandPropertyAssignment(field))
-      return unavailable(field, 'Expected a checked reveal field.');
-    const key = host.keyOf(field.name);
-    if (!key || fields.has(key) || !['kind', 'axis', 'family', 'part'].includes(key))
-      return unavailable(field, 'Unexpected reveal field.');
-    fields.set(key, ts.isPropertyAssignment(field) ? field.initializer : field.name);
-  }
-  const get = (name: string) => fields.get(name) ?? unavailable(arg, `Missing reveal ${name}.`);
-  const kind = get('kind'),
-    axis = get('axis');
-  if (
-    env.staticName(kind, 'producer/scroll-request', kind, 'Request kind must be static.') !==
-      'reveal' ||
-    env.staticName(axis, 'producer/scroll-request', axis, 'Request axis must be static.') !==
-      'vertical'
-  )
-    unavailable(arg, 'Only an inline vertical reveal request is portable here.');
-  const familyNode = get('family');
-  const family = host.familyOf(host.valueAt(comp, familyNode, bound), familyNode);
-  if (
-    !comp.capabilities.some(
-      (cap) =>
-        cap.kind === 'anatomy' &&
-        cap.meta?.family === family.id &&
-        typeof cap.meta?.role === 'string'
-    )
-  )
-    rejectAnatomy(
-      DIAGNOSTIC_CODES.anatomyScope,
-      familyNode,
-      'Scroll reveal requires the same-family anatomy owner.'
-    );
-  const partNode = get('part');
-  const part = lowerExpr(env, partNode);
-  const type = lookupDataType(host.types, part.type);
-  if (type?.kind !== 'part' || type.family !== family.id)
-    rejectAnatomy(
-      DIAGNOSTIC_CODES.anatomyScope,
-      partNode,
-      'Scroll reveal requires a current typed part of its declared family.'
-    );
-  return {
-    kind: 'call',
-    fn: 'scroll.reveal',
-    effect: 'cap',
-    cap: 'scroll',
-    op: 'reveal',
-    args: [env.text(family.id), part.expr],
-    source,
-  };
-}
-
 function lowerCallStmt(
   env: BehaviorEnv,
   callExpr: ts.CallExpression,
@@ -678,9 +606,6 @@ function lowerCallStmt(
         };
       }
     } else if (m === 'call' || m === 'focusSelf' || m === 'request') {
-      const request = m === 'request' && host.lookupHandle(comp, callExpr.expression, bound);
-      if (request && request.kind === 'scroll-request')
-        return lowerScrollRequest(env, callExpr, request, source);
       const base = lowerExpr(env, recv),
         dt = lookupDataType(host.types, base.type);
       if (dt?.kind === 'part') {
@@ -782,7 +707,6 @@ function lowerCallStmt(
   }
   const act = host.lookupHandle(comp, callExpr.expression, bound);
   if (act?.kind === 'sub-cancel') env.cancel(stmtNode);
-  if (act?.kind === 'scroll-request') return lowerScrollRequest(env, callExpr, act, source);
   if (act?.kind === 'scroll-command') {
     const params = SCROLL_COMMANDS[act.op];
     env.effectful(callExpr);

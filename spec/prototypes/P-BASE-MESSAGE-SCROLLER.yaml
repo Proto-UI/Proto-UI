@@ -6,7 +6,7 @@ since: 0.3.0-alpha.1
 lifecycleRationale:
   zh-CN: 'Draft 实现方向，稳定准入需要独立审查及浏览器/native 证据。'
   en: 'Draft implementation direction. Stable admission requires independent review and browser/native evidence.'
-summary: Base messageScroller composes shared end-follow and an opt-in finite-data stable-key reading owner within the same Scroll Surface lifecycle.
+summary: A scroll surface for messages that follows its end, stops when the reader leaves it, and returns with Jump.
 statement:
   zh-CN: 独立编写的 Proto UI 协议，复用 Base 共享能力和 L1 lifecycle。
   en: An independently authored Proto UI protocol reusing Base shared capabilities and L1 lifecycle.
@@ -15,10 +15,22 @@ criteria:
     text:
       zh-CN: Draft 准入需要精确 head 的浏览器/native 证据和独立审查。
       en: Draft admission requires exact-head browser/native evidence and independent review.
+  - id: P-BASE-MESSAGE-SCROLLER-FOLLOW
+    text:
+      zh-CN: Viewport 在挂载时到达末端，并在内容增长时保持在末端。读者离开末端或调用 pauseFollowing 后停止跟随；读者滚动到末端或调用 jumpToEnd 后恢复跟随。following 与 atEnd 是对外状态。
+      en: The Viewport goes to its end when it mounts and stays there while content grows. It stops following when the reader leaves the end or pauseFollowing is called, and follows again when the reader scrolls to the end or jumpToEnd is called. following and atEnd are public states.
+  - id: P-BASE-MESSAGE-SCROLLER-JUMP
+    text:
+      zh-CN: Jump 让 Viewport 回到末端，不把焦点移入 Viewport。newContentCount 由应用提供，负数、NaN 与无穷大视为 0，小数去掉小数部分。
+      en: Jump brings the Viewport to its end and does not move focus into it. The application gives newContentCount. A negative number, NaN and infinity count as 0, and a fraction is dropped.
+  - id: P-BASE-MESSAGE-SCROLLER-PLACE
+    text:
+      zh-CN: 不跟随末端时，Viewport 在内容于阅读位置之前增减后保持可见内容的位置。按应用的 key 恢复位置或选区由应用负责。
+      en: While it does not follow its end, the Viewport keeps what the reader sees in place when content before it grows or shrinks. To restore a place or a selection by the keys of an application is the work of that application.
   - id: P-BASE-MESSAGE-SCROLLER-KEYED-READING-OWNER
     text:
-      zh-CN: '`asMessageScrollerReading` 是 MessageScroller viewport 之后显式组合的公开 Hook。它关闭同一 Scroll Surface 的 preserve-visible 策略，拥有稳定 key 的阅读锚点和恢复 hint；不得同时启用另一个可见锚点 owner。应用仅提供 opaque key、相对 viewport 的 start/end、primary 分类、scrollOffset 和 viewportSize，不向原型传递 DOM、消息模型或存储。'
-      en: 'asMessageScrollerReading is a public Hook explicitly composed after the MessageScroller viewport. It disables preserve-visible on the same Scroll Surface and owns stable-key reading anchors and restoration hints; a second visible-anchor owner must not run concurrently. The application supplies only opaque keys, viewport-relative start/end, primary classification, scrollOffset and viewportSize, never DOM nodes, message models or storage.'
+      zh-CN: '调用公开的 `asMessageScrollerReading` Hook 单独创建带键的适配器视口。它关闭同一 Scroll Surface 的 preserve-visible 策略，拥有稳定 key 的阅读锚点和恢复 hint；不得同时启用另一个可见锚点 owner。应用仅提供 opaque key、相对 viewport 的 start/end、primary 分类、scrollOffset 和 viewportSize，不向原型传递 DOM、消息模型或存储。'
+      en: 'asMessageScrollerReading is a standalone adapter Hook for a keyed viewport. It disables preserve-visible on the same Scroll Surface and owns stable-key reading anchors and restoration hints; a second visible-anchor owner must not run concurrently. The application supplies only opaque keys, viewport-relative start/end, primary classification, scrollOffset and viewportSize, never DOM nodes, message models or storage.'
   - id: P-BASE-MESSAGE-SCROLLER-KEYED-CAPTURE
     text:
       zh-CN: 'first-crossing 按声明 inset 选择第一个 end 越线条目；visible-preferred 只看 viewport 内可见条目，优先第一个 primary，再回退第一个可见条目。精确 key 优先；启用 readingPredecessor 时再查 previousKey；两者缺失才使用已保存的绝对位置。index 不是替代身份。所有滚动由 Scroll.request(by) 发出，clamp 与实际执行时机仍归共享宿主。'
@@ -35,12 +47,20 @@ dependsOn:
   contracts:
     - C-PROPS-0001
     - C-LIFECYCLE-0008
+    - C-SCROLL-0001
+    - C-SCROLL-END-FOLLOW-0001
+    - { id: C-SCROLL-ANCHOR-0001, since: 0.3.0-alpha.2 }
 verifies:
   tests:
     - id: T-BASE-MESSAGE-SCROLLER-READING-0001
       since: 0.3.0-alpha.2
+    - id: T-BASE-MESSAGE-SCROLLER-0001
+      since: 0.4.0-alpha.0
 sources:
   - path: packages/prototypes/base/src/message-scroller/
+  - path: packages/prototypes/base/src/message-scroller/root.proto.ts
+  - path: packages/prototypes/base/src/message-scroller/viewport.proto.ts
+  - path: packages/prototypes/base/src/message-scroller/jump.proto.ts
   - path: packages/prototypes/base/src/message-scroller/reading.proto.ts
   - path: packages/prototypes/base/src/message-scroller/reading-plan.ts
 openQuestions:
@@ -51,6 +71,9 @@ openQuestions:
     blocks:
       - activation:P-BASE-MESSAGE-SCROLLER
 revisions:
+  - version: 0.4.0-alpha.0
+    change: revised
+    summary: Retained keyed reading as an optional single-owner adapter surface. Stated following, Jump and the kept place. following is a boolean and requestStatus is removed.
   - version: 0.3.0-alpha.2
     change: revised
     summary: Bound the existing draft reading Hook to its concrete declaration and criterion-level conformance tests without promoting family admission.

@@ -194,7 +194,6 @@ export function lowerLocalModule(
       hasEvents: Boolean(click || hasElementActivate(body)),
       hasOwner: hasOwnerLease,
       needsRetentionMarker: hasHandle || body.tasks.length > 0,
-      hasAuthoredRetirement: Boolean(body.unmounted?.length || body.beforeDispose?.length),
       hasFallback,
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),
@@ -333,12 +332,9 @@ function createBodyContext(input: LowerLocalBodyInput): LowerBodyContext {
     scroll &&
     scroll.mode !== 'both' &&
     (!scroll.mode ||
-      scroll.policies?.projection ||
       scroll.meta?.publish ||
       scroll.meta?.follow ||
-      [...info.behaviors.values()].some(
-        (facts) => facts.capOps.has('scroll.moveTo') || facts.capOps.has('scroll.reveal')
-      ))
+      [...info.behaviors.values()].some((facts) => facts.capOps.has('scroll.moveTo')))
   );
   const scrollGeometryName =
     scroll && scroll.mode !== 'both' && (!scrollSurface || capabilityOf(ir.capabilities, 'window'))

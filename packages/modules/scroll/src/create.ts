@@ -34,7 +34,7 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
             const both = options?.mode === 'both';
             const allowed = both
               ? ['mode', 'chrome', 'projection']
-              : ['mode', 'preserveAnchor', 'follow', 'projection'];
+              : ['mode', 'preserveAnchor', 'follow'];
             if (!options?.mode || Object.keys(options).some((name) => !allowed.includes(name)))
               throw new TypeError('[Authoring] invalid scroll options');
             const { follow } = options;
@@ -44,18 +44,10 @@ export function createScrollModule(ctx: ModuleFactoryArgs): ScrollModule {
             )
               throw new TypeError('[Authoring] scroll follow is end and needs a mode that stays');
             const { chrome, projection = 'auto' } = options;
-            if (projection !== 'auto' && projection !== 'system' && projection !== 'composed')
-              throw new TypeError('[Authoring] invalid scroll projection');
             const bars = chrome && scrollbarsOf(chrome.anatomy, chrome.scope);
             if (chrome && !bars) throw new TypeError('[Authoring] invalid scroll chrome');
             if (both) surface.configure({ axes: 'both', projection });
-            else
-              impl.declareAxis(
-                options.mode,
-                options.preserveAnchor === true,
-                follow === 'end',
-                options.projection
-              );
+            else impl.declareAxis(options.mode, options.preserveAnchor === true, follow === 'end');
             if (bars)
               surface.bindComposedChrome({
                 ...chrome,

@@ -5,7 +5,6 @@ import { createRuntimeSession } from '@proto.ui/runtime';
 import { EXPOSE_STATE_SET_EXPOSES_CAP } from '@proto.ui/module-expose-state';
 import {
   asMessageScrollerReading,
-  asMessageScrollerViewport,
   captureMessageReadingAnchor,
   messageScrollerRoot,
   messageSelectionRestoreEligible,
@@ -286,7 +285,7 @@ AdaptToWebComponent(
   definePrototype({
     name: 'reading-contract-viewport',
     setup() {
-      asMessageScrollerViewport();
+      // The optional keyed owner installs its own surface. Never attach two scroll owners.
       asMessageScrollerReading();
     },
   })

@@ -69,7 +69,6 @@ const CAP_OP_ARITY: Readonly<Record<string, number>> = {
   'anatomy.indexOfSelf': 1,
   'anatomy.idOfSelf': 1,
   'anatomy.tableCell': 7,
-  'anatomy.tableValidity': 6,
   'anatomy.length': 1,
   'anatomy.at': 2,
   'anatomy.indexOfId': 2,
@@ -127,18 +126,11 @@ export function checkCapOpExpr(
   const arity = overlayOp
     ? 0
     : Object.hasOwn(CAP_OP_ARITY, op)
-      ? op === 'anatomy.tableCell' && args.length === 8
-        ? 8
-        : CAP_OP_ARITY[op]!
+      ? CAP_OP_ARITY[op]!
       : state.fail('ir-shape', source, `Unknown capability operation ${op}.`);
-  const onFamily = [
-    'partsOf',
-    'descendantsOf',
-    'indexOfSelf',
-    'idOfSelf',
-    'tableCell',
-    'tableValidity',
-  ].includes(e.op);
+  const onFamily = ['partsOf', 'descendantsOf', 'indexOfSelf', 'idOfSelf', 'tableCell'].includes(
+    e.op
+  );
   // An operation on parts reports a wrong receiver before a wrong argument count.
   if (!overlayOp && (e.cap !== 'anatomy' || onFamily))
     checkArity(state, args.length, arity, source, op);
@@ -291,41 +283,6 @@ export function checkCapOpExpr(
     if (e.op === 'idOfSelf') return 'text';
     const roleAt = (index: number) =>
       roleOf(state, { family, role: text(index) }) ?? bad(`unknown anatomy role ${text(index)}.`);
-    if (e.op === 'tableValidity') {
-      if (
-        !state.body.capabilities.some(
-          (c) => c.kind === 'anatomy' && c.meta?.family === family && c.meta.role === 'root'
-        )
-      )
-        bad('tableValidity requires the claimed root.');
-      const roleNames = ['root', 'caption', 'row', 'headerCell', 'cell'];
-      const roles = state.context.families.get(family)?.roles;
-      if (
-        !roles ||
-        roles.length !== roleNames.length ||
-        roleNames.some((role) => !roles.some((r) => r.name === role))
-      )
-        bad('tableValidity requires the five Table roles.');
-      for (const [index, kind] of [
-        [1, 'text'],
-        [2, 'text'],
-        [3, 'data'],
-        [4, 'number'],
-        [5, 'number'],
-      ] as const) {
-        for (const role of index < 3 ? ['headerCell'] : ['headerCell', 'cell']) {
-          const stateType = roleOf(state, { family, role })?.states.find(
-            (s) => s.name === text(index)
-          )?.type;
-          if (
-            !stateType ||
-            (kind === 'data' ? dataTypeOf(state, stateType)?.kind !== 'plain' : stateType !== kind)
-          )
-            bad('invalid ' + kind + ' table state ' + text(index));
-        }
-      }
-      return 'bool';
-    }
     const role = roleAt(1).name;
     if (e.op === 'descendantsOf') {
       const ancestor = dataTypeOf(state, args[2]);
@@ -343,25 +300,16 @@ export function checkCapOpExpr(
         source,
         (type) => type.family === family && type.role === role
       );
-    const primaryCell = roleAt(2);
-    const additionalCell = args.length === 8 ? roleAt(7) : undefined;
-    if (
-      additionalCell &&
-      (additionalCell.name === primaryCell.name || additionalCell.name === role)
-    )
-      bad('additionalCellRole must differ from cellRole and rowRole.');
-    // The row id is required; an empty name leaves out a span. Both cell
-    // roles must expose the exact same coordinate inputs.
-    for (const { states } of additionalCell ? [primaryCell, additionalCell] : [primaryCell]) {
-      for (const [index, type] of [
-        [3, 'text'],
-        [4, 'number'],
-        [5, 'number'],
-      ] as const) {
-        const name = text(index);
-        if ((name || index === 3) && states.find((item) => item.name === name)?.type !== type)
-          bad(`invalid ${type} state ${name}.`);
-      }
+    const { states } = roleAt(2);
+    // The row id is required; an empty name leaves out a span.
+    for (const [index, type] of [
+      [3, 'text'],
+      [4, 'number'],
+      [5, 'number'],
+    ] as const) {
+      const name = text(index);
+      if ((name || index === 3) && states.find((item) => item.name === name)?.type !== type)
+        bad(`invalid ${type} state ${name}.`);
     }
     takes(6, 'number');
     return typeOfData(
@@ -674,33 +622,6 @@ export function checkCapCallStmt(
   }
   if (stmt.cap === 'scroll') {
     const scroll = state.body.capabilities.find((cap) => cap.kind === 'scroll');
-    if (stmt.op === 'reveal') {
-      if (state.behavior.phase !== 'action' || scroll?.mode !== 'vertical' || args.length !== 2)
-        return state.fail(
-          'ir-shape',
-          stmt.source,
-          'Reveal requires a vertical scroll surface and a typed family member.'
-        );
-      const family = literalText(state, stmt.args[0], stmt.source);
-      const part = dataTypeOf(state, args[1]);
-      if (
-        part?.kind !== 'part' ||
-        part.family !== family ||
-        !roleOf(state, part) ||
-        !state.body.capabilities.some(
-          (cap) =>
-            cap.kind === 'anatomy' &&
-            cap.meta?.family === family &&
-            typeof cap.meta?.role === 'string'
-        )
-      )
-        return state.fail(
-          'type-mismatch',
-          stmt.source,
-          'Scroll reveal requires a current part of the claimed family.'
-        );
-      return;
-    }
     const params = SCROLL_COMMANDS[stmt.op as keyof typeof SCROLL_COMMANDS];
     if (
       !scroll ||

@@ -71,10 +71,6 @@ Message Scroller 由 `Root`、`Viewport` 和 `Jump` 三个部件组成：
 - **无障碍命名**：通过 `Root` 的 `a11yLabel` 为可滚动区域设置无障碍名称，默认值为 `Messages`。
 - **风格预设（`styleProfile`）**：全部三个部件支持 `vega`、`nova`、`maia`、`lyra`、`mira`、`luma`、`sera`、`rhea` 与 `new-york-v4`；省略或设为 `inherit` 时优先继承最近的 [Style Scope](../style-scope/)。
 
-### 历史位置与选区恢复
-
-如果需要基于稳定 key 恢复历史阅读位置或文本选区，可在自定义组合中于 Shadcn `Viewport` 之后调用公开的 Base Hook `asMessageScrollerReading`。该 Hook 基于同一滚动容器管理锚点捕获、按 key 或前驱恢复位置以及选区恢复，同时应用继续负责内容标识、DOM/Range 操作与持久化存储。详细配置请参阅 [Base Message Scroller](/zh-cn/ui-libraries/base/message-scroller/)。
-
 ## 示例
 
 ### 实时追加与未读计数
@@ -137,18 +133,13 @@ Message Scroller 由 `Root`、`Viewport` 和 `Jump` 三个部件组成：
     { name: 'atEnd (expose)', type: 'ExposeState<boolean>', description: '当前视口是否位于底部' },
     {
       name: 'following (expose)',
-      type: 'ExposeState<ScrollEndFollowState>',
-      description: '末端自动跟随状态',
-    },
-    {
-      name: 'requestStatus (expose)',
-      type: 'ExposeState<ScrollEndFollowRequestStatus>',
-      description: '最近一次滚底请求状态',
+      type: 'ExposeState<boolean>',
+      description: '是否正在跟随末尾',
     },
     { name: 'jumpToEnd() (expose)', type: '() => void', description: '显式请求滚动至末尾' },
     {
       name: 'pauseFollowing() (expose)',
-      type: '() => ScrollSurfaceRequestOutcome',
+      type: '() => void',
       description: '暂停末端自动跟随',
     },
   ]}

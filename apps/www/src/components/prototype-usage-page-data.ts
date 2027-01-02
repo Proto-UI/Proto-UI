@@ -7897,10 +7897,14 @@ export const PROTOTYPE_USAGE_PAGE_DATA: Record<string, PrototypeUsagePageSpec> =
     'prototypeExport': 'messageScrollerRoot',
     'stylePreset': null,
     'primarySource': {
-      'fileName': 'message-scroller.proto.ts',
-      'sourcePath': 'packages/prototypes/base/src/message-scroller/message-scroller.proto.ts',
+      'fileName': 'root.proto.ts',
+      'sourcePath': 'packages/prototypes/base/src/message-scroller/root.proto.ts',
     },
     'extraSources': [
+      {
+        'fileName': 'viewport.proto.ts',
+        'sourcePath': 'packages/prototypes/base/src/message-scroller/viewport.proto.ts',
+      },
       {
         'fileName': 'jump.proto.ts',
         'sourcePath': 'packages/prototypes/base/src/message-scroller/jump.proto.ts',

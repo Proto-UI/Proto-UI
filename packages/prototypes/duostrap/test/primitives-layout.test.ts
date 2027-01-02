@@ -853,7 +853,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     viewport.scrollTop = 0;
     viewport.dispatchEvent(new Event('scroll'));
     await update(jump, { disabled: true });
-    expect(viewport.getExposes().following.get()).toBe('paused');
+    expect(viewport.getExposes().following.get()).toBe(false);
     expect(viewport.scrollTop).toBe(0);
     expect(jump.getExposes().disabled.get()).toBe(true);
     await click(jump);

@@ -14,17 +14,13 @@ afterEach(async () => {
   await flush();
 });
 let serial = 0;
-function consumer(
-  name: string,
-  use: () => AsHookResult<any, any>,
-  props: Record<string, unknown> = {}
-) {
+function consumer(name: string, use: () => object, props: Record<string, unknown> = {}) {
   let handle: AsHookResult<any, any> | undefined;
   const tag = `contract-${name}-${serial++}`;
   const proto = definePrototype({
     name: tag,
     setup() {
-      handle = use();
+      handle = use() as AsHookResult<any, any>;
       return handle.render;
     },
   });
@@ -60,7 +56,7 @@ it('inspects real authored hook frames and nested child handles', async () => {
   dr.element.append(dh.element, dw.element, dcap.element, dp.element, dn.element);
   document.body.append(mr.element, vr.element, dr.element);
   await flush();
-  type Domains<H extends AsHookResult<any, any>> = {
+  type Domains<H extends { readonly stateHandles?: object }> = {
     [K in keyof NonNullable<H['stateHandles']>]: NonNullable<H['stateHandles']>[K] extends {
       get(): infer V;
     }
@@ -75,12 +71,12 @@ it('inspects real authored hook frames and nested child handles', async () => {
   };
   // Exhaustive at compile time against each public contract; exact at runtime against each real frame.
   const expected = {
-    mr: {} satisfies Domains<ReturnType<typeof message.asMessageScrollerRoot>>,
+    mr: { atEnd: 'boolean', following: 'boolean' } satisfies Domains<
+      ReturnType<typeof message.asMessageScrollerRoot>
+    >,
     mv: {
-      '@scroll/endFollowRequestStatus': 'string',
-      '@scroll/endFollowState': 'string',
-      '@scroll/verticalAtEnd': 'boolean',
-      a11yLabel: 'string',
+      focused: 'boolean',
+      focusVisible: 'boolean',
     } satisfies Domains<ReturnType<typeof message.asMessageScrollerViewport>>,
     mj: { atEnd: 'boolean', newContentCount: 'number' } satisfies Domains<
       ReturnType<typeof message.asMessageScrollerJump>
@@ -134,7 +130,6 @@ it('inspects real authored hook frames and nested child handles', async () => {
       canScrollDown: true,
       atEnd: true,
       following: true,
-      requestStatus: true,
       jumpToEnd: true,
       pauseFollowing: true,
     } satisfies Record<keyof ProtoAdapterExposes<typeof message.messageScrollerViewport>, true>,
@@ -227,10 +222,14 @@ it('inspects real authored hook frames and nested child handles', async () => {
     const exposed = (
       c.element as unknown as { getExposes(): Record<string, unknown> }
     ).getExposes();
-    expect(Object.keys(exposed).sort(), `${name} public exposes`).toEqual(
-      Object.keys(exposeKeys[name]).sort()
+    // Parts of one family call each other by names with two underscores. They are not public.
+    const names = Object.keys(exposed).filter((key) => !key.startsWith('__'));
+    expect(names.sort(), `${name} public exposes`).toEqual(Object.keys(exposeKeys[name]).sort());
+    const facts = Object.keys(expected[name]);
+    // The frame of a surface also holds the States of its modules and its own ones.
+    expect(Object.keys(states).sort(), name).toEqual(
+      name === 'mv' ? expect.arrayContaining(facts) : facts.sort()
     );
-    expect(Object.keys(states).sort(), name).toEqual(Object.keys(expected[name]).sort());
     for (const [key, domain] of Object.entries(expected[name])) {
       const state = (states as Record<string, { get(): unknown }>)[key];
       expect(typeof state.get(), `${name}.${key}`).toBe(domain);
@@ -244,7 +243,7 @@ it('inspects real authored hook frames and nested child handles', async () => {
     expect(button?.stateHandles?.disabled.get()).toBe(false);
     expect(command.handle.stateHandles ?? {}).not.toHaveProperty('focusVisible');
   }
-  for (const viewport of [mv, vv]) {
+  for (const viewport of [vv]) {
     const scroll = viewport.handle.getAsHookHandle?.('as-scroll-area-viewport') as
       | ReturnType<typeof import('../src/scroll-area').asScrollAreaViewport>
       | undefined;
