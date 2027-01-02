@@ -205,6 +205,10 @@ const both = [
 const brutalistSelectParts = ['root', 'trigger', 'content', 'item'].map(
   (part) => `brutalist/select/${part}`
 );
+const retainedSelectContents = [
+  'base/select/content#webRetainedSelectContent',
+  'brutalist/select/content#webRetainedSelectContent',
+];
 const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
   ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
     (part) => `${library}/slider/values-${part}`
@@ -644,6 +648,7 @@ const targets = {
       ...resizableParts,
       ...carouselParts,
       ...brutalistSelectParts,
+      ...retainedSelectContents,
       ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
@@ -859,6 +864,9 @@ const targets = {
       'brutalist/select/content listbox',
       'brutalist/select/content portal',
       'brutalist/select/content target',
+      ...retainedSelectContents.flatMap((part) =>
+        ['id', 'orientation', 'listbox', 'portal', 'target'].map((fact) => `${part} ${fact}`)
+      ),
       'brutalist/select/item option',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
@@ -1080,11 +1088,8 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 // Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
-// 两个显式保留内容的 Select 入口仅供 Web 使用，默认入口仍参与共享 GPUI 编译。
-const sourceOnlyParts = [
-  'base/select/content#webRetainedSelectContent',
-  'brutalist/select/content#webRetainedSelectContent',
-];
+// Retained Select entries emit Web and Flutter source but still lack GPUI retained presence.
+const sourceOnlyParts = retainedSelectContents;
 
 const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');
 
