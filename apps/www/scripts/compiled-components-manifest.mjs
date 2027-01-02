@@ -32,6 +32,13 @@ export function isPreviewEntry(entry) {
   return !entry.id.startsWith('liquid-glass-progress-'); // Track 需要光学 provider。
 }
 
+/** Explicit virtual Previewer registration, independent of framework admission.
+ * @param {{ readonly id: string; readonly livePreviewWc?: boolean; readonly surface?: string }} entry
+ */
+export function isLiveVirtualPreviewWc(entry) {
+  return !('surface' in entry) && entry.livePreviewWc === true;
+}
+
 const readoutFamilies = ['base', 'brutalist', 'duostrap', 'shadcn'];
 const linkedResizable = familyEntries(
   ['duostrap', 'liquid-glass'],
@@ -1476,6 +1483,7 @@ const requiredLinks = Object.freeze(
   [
     ...linkedReadouts.map((entry) => entry.id),
     ...linkedResizable.map((entry) => entry.id),
+    ...VIRTUAL_PREVIEW_ENTRIES.filter(isLiveVirtualPreviewWc).map((entry) => entry.id),
     ...FAMILIES.flatMap((family) => [`${family}-checkbox-root`, `${family}-checkbox-indicator`]),
     ...['base', 'brutalist', 'duostrap', 'liquid-glass'].flatMap((family) => [
       `${family}-tabs-root`,
