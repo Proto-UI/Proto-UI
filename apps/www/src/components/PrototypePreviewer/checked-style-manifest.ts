@@ -24,6 +24,37 @@ export interface CheckedStyleSlotRegistration {
   readonly load: () => Promise<CheckedStyleSlotManifest>;
 }
 
+// This module has no runtime or generated constructor import. The real WC
+// renderer binds an element only after verifying its registered compiled host.
+const checkedWcSlots = new WeakMap<
+  HTMLElement,
+  {
+    prototypeId: string;
+    registration: CheckedStyleSlotRegistration;
+  }
+>();
+
+export function bindCheckedStyleSlotElement(
+  element: HTMLElement,
+  prototypeId: string,
+  registration?: CheckedStyleSlotRegistration
+): void {
+  if (registration) {
+    const current = checkedWcSlots.get(element);
+    if (current?.prototypeId !== prototypeId || current.registration !== registration)
+      checkedWcSlots.set(element, { prototypeId, registration });
+  } else checkedWcSlots.delete(element);
+}
+
+export function clearCheckedStyleSlotElement(element: HTMLElement): void {
+  checkedWcSlots.delete(element);
+}
+
+export function getCompiledPreviewWcStyleSlot(prototypeId: string, element: HTMLElement) {
+  const slot = checkedWcSlots.get(element);
+  return slot?.prototypeId === prototypeId ? slot.registration : undefined;
+}
+
 /** A visitor may choose a value, not substitute a manifest or edit IR paths. */
 export async function admitCheckedStyleManifest(
   prototypeId: string,

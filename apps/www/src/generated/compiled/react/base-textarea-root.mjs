@@ -6,13 +6,13 @@ import{bindReattachableViewEpoch}from"@proto.ui/compiler/support/elements";impor
 import{createFocusTarget}from"@proto.ui/compiler/support/traits";import{omittedInput,ownMember,presentInput,prevProp,readBool,readCallback,
 readEnum,readFallbackBool,readFallbackEnum,readFallbackFinite,readFallbackText,readNumber,readObject,readText}from"@proto.ui/compiler/support/values";
 import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,
-{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,
-useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind===
-"present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"n\
-one":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(ownMember(o,"value",$o),$o+".va\
-lue")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(ownMember(o,"direction",$o),$o+"\
-.direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),$o+".start")}))(readObject($v,
-$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze(
+{useCleanupState,useFallbackInputs,useInputPublication,useViewCleanup}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{useCreatedActions}=hooks,
+{createElement,forwardRef,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitt\
+ed":b.kind==="present"&&a.value===b.value}function readData3($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],
+$o)){case"none":return Object.freeze({kind:"none"});case"some":return Object.freeze({kind:"some",value:readText(ownMember(o,"value",
+$o),$o+".value")})}})(readObject($v,$o))}function readData6($v,$o){return(o=>Object.freeze({direction:readText(ownMember(o,"directio\
+n",$o),$o+".direction"),end:readNumber(ownMember(o,"end",$o),$o+".end"),start:readNumber(ownMember(o,"start",$o),$o+".start")}))(readObject(
+$v,$o))}function readData8($v,$o){return(o=>{switch(readEnum(ownMember(o,"kind",$o),["none","some"],$o)){case"none":return Object.freeze(
 {kind:"none"});case"some":return Object.freeze({kind:"some",value:readData6(ownMember(o,"value",$o),$o+".value")})}})(readObject($v,
 $o))}function readData9($v,$o){return(o=>Object.freeze({composing:readBool(ownMember(o,"composing",$o),$o+".composing"),data:readData3(
 ownMember(o,"data",$o),$o+".data"),inputType:readData3(ownMember(o,"inputType",$o),$o+".inputType"),selection:readData8(ownMember(o,
@@ -24,29 +24,29 @@ const controlled=value_3;return controlled.kind==="present"?controlled.value:def
 attach(_root,$signal,$facts=>{observeNativeAction(onEdit($facts))}),$partRelations.attach(void 0,_root,$signal),$labelParticipant.attach(
 _root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
 "pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(onLabelActivate())))})},
-()=>observeCallback(retireComposition(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
-$prev=>({rows:readFallbackFinite(Object.hasOwn(props,"rows"),props.rows,prevProp($prev,"rows"),2),wrap:readFallbackEnum(Object.hasOwn(
-props,"wrap"),props.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),value:props.value===void 0?omittedInput:presentInput(readText(
-props.value,"BaseTextareaRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp(
-$prev,"defaultValue"),""),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),props.placeholder,prevProp($prev,"placehol\
-der"),""),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(Object.
-hasOwn(props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),""),ariaLabel:readFallbackText(Object.hasOwn(props,"a\
-riaLabel"),props.ariaLabel,prevProp($prev,"ariaLabel"),""),disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,
-prevProp($prev,"disabled"),!1),readOnly:readFallbackBool(Object.hasOwn(props,"readOnly"),props.readOnly,prevProp($prev,"readOnly"),!1),
-required:readFallbackBool(Object.hasOwn(props,"required"),props.required,prevProp($prev,"required"),!1),minLength:readFallbackFinite(
-Object.hasOwn(props,"minLength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(Object.hasOwn(props,"m\
-axLength"),props.maxLength,prevProp($prev,"maxLength"),-1),labelledBy:readFallbackText(Object.hasOwn(props,"labelledBy"),props.labelledBy,
-prevProp($prev,"labelledBy"),""),describedBy:readFallbackText(Object.hasOwn(props,"describedBy"),props.describedBy,prevProp($prev,"d\
-escribedBy"),""),$signal_valueChange:readCallback(props.onValueChange,"BaseTextareaRoot.onValueChange"),$signal_change:readCallback(
-props.onChange,"BaseTextareaRoot.onChange"),$signal_compositionStart:readCallback(props.onCompositionStart,"BaseTextareaRoot.onCompo\
-sitionStart"),$signal_compositionUpdate:readCallback(props.onCompositionUpdate,"BaseTextareaRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(
-props.onCompositionEnd,"BaseTextareaRoot.onCompositionEnd")})),$owner=useRetainedInputs($published),[focused,set_focused]=useState(()=>!1),
-focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[__authoring_controlledMode]=useState(
-()=>init___authoring_controlledMode($published.value)),[value,set_value]=useState(()=>init_value($published.value,$published.defaultValue)),
-valueRef=useRef(value),[__authoring_initialValue,set___authoring_initialValue]=useState(()=>valueRef.current),__authoring_initialValueRef=useRef(
-__authoring_initialValue),[edits]=useState(()=>0),[editKind]=useState(()=>""),[disabled,set_disabled]=useState(()=>$published.disabled),
-disabledRef=useRef(disabled),[readOnly,set_readOnly]=useState(()=>$published.readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useState(
-()=>!1),composingRef=useRef(composing),[abandoned,set_abandoned]=useState(()=>!1),abandonedRef=useRef(abandoned),[$focusTarget]=useState(
+()=>observeCallback(retireComposition(dispatchViewCleanup))));useViewCleanup($bindView);const $published=useFallbackInputs($prev=>({
+rows:readFallbackFinite(Object.hasOwn(props,"rows"),props.rows,prevProp($prev,"rows"),2),wrap:readFallbackEnum(Object.hasOwn(props,"\
+wrap"),props.wrap,prevProp($prev,"wrap"),"soft",["soft","hard"]),value:props.value===void 0?omittedInput:presentInput(readText(props.
+value,"BaseTextareaRoot.value")),defaultValue:readFallbackText(Object.hasOwn(props,"defaultValue"),props.defaultValue,prevProp($prev,
+"defaultValue"),""),placeholder:readFallbackText(Object.hasOwn(props,"placeholder"),props.placeholder,prevProp($prev,"placeholder"),
+""),name:readFallbackText(Object.hasOwn(props,"name"),props.name,prevProp($prev,"name"),""),autoComplete:readFallbackText(Object.hasOwn(
+props,"autoComplete"),props.autoComplete,prevProp($prev,"autoComplete"),""),ariaLabel:readFallbackText(Object.hasOwn(props,"ariaLabe\
+l"),props.ariaLabel,prevProp($prev,"ariaLabel"),""),disabled:readFallbackBool(Object.hasOwn(props,"disabled"),props.disabled,prevProp(
+$prev,"disabled"),!1),readOnly:readFallbackBool(Object.hasOwn(props,"readOnly"),props.readOnly,prevProp($prev,"readOnly"),!1),required:readFallbackBool(
+Object.hasOwn(props,"required"),props.required,prevProp($prev,"required"),!1),minLength:readFallbackFinite(Object.hasOwn(props,"minL\
+ength"),props.minLength,prevProp($prev,"minLength"),-1),maxLength:readFallbackFinite(Object.hasOwn(props,"maxLength"),props.maxLength,
+prevProp($prev,"maxLength"),-1),labelledBy:readFallbackText(Object.hasOwn(props,"labelledBy"),props.labelledBy,prevProp($prev,"label\
+ledBy"),""),describedBy:readFallbackText(Object.hasOwn(props,"describedBy"),props.describedBy,prevProp($prev,"describedBy"),""),$signal_valueChange:readCallback(
+props.onValueChange,"BaseTextareaRoot.onValueChange"),$signal_change:readCallback(props.onChange,"BaseTextareaRoot.onChange"),$signal_compositionStart:readCallback(
+props.onCompositionStart,"BaseTextareaRoot.onCompositionStart"),$signal_compositionUpdate:readCallback(props.onCompositionUpdate,"Ba\
+seTextareaRoot.onCompositionUpdate"),$signal_compositionEnd:readCallback(props.onCompositionEnd,"BaseTextareaRoot.onCompositionEnd")})),
+$owner=useRetainedInputs($published),[focused,set_focused]=useCleanupState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useCleanupState(
+()=>!1),focusVisibleRef=useRef(focusVisible),[__authoring_controlledMode]=useState(()=>init___authoring_controlledMode($published.value)),
+[value,set_value]=useCleanupState(()=>init_value($published.value,$published.defaultValue)),valueRef=useRef(value),[__authoring_initialValue,
+set___authoring_initialValue]=useCleanupState(()=>valueRef.current),__authoring_initialValueRef=useRef(__authoring_initialValue),[edits]=useState(
+()=>0),[editKind]=useState(()=>""),[disabled,set_disabled]=useCleanupState(()=>$published.disabled),disabledRef=useRef(disabled),[readOnly,
+set_readOnly]=useCleanupState(()=>$published.readOnly),readOnlyRef=useRef(readOnly),[composing,set_composing]=useCleanupState(()=>!1),
+composingRef=useRef(composing),[abandoned,set_abandoned]=useCleanupState(()=>!1),abandonedRef=useRef(abandoned),[$focusTarget]=useState(
 ()=>createFocusTarget());useInputPublication({value:$published.value,disabled:$published.disabled,readOnly:$published.readOnly},($before,$after)=>observeCallback(
 dispatchAction($owner,()=>{const previous=$before.value,previous_2=$before.disabled,previous_3=$before.readOnly,changed=!sameData0(previous,
 $after.value),changed_2=previous_2!==$after.disabled,changed_3=previous_3!==$after.readOnly;(changed||changed_2||changed_3)&&observeCallback(

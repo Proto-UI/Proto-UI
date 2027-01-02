@@ -34,7 +34,11 @@ import { LiquidGlassTabsTrigger } from '../../generated/compiled/wc/liquid-glass
 import { LiquidGlassTabsContent } from 'virtual:proto-ui/wc/liquid-glass-tabs-content';
 import { LiquidGlassTabsIndicator } from '../../generated/compiled/wc/liquid-glass-tabs-indicator';
 
-import type { CheckedStyleSlotRegistration } from './checked-style-manifest';
+import {
+  bindCheckedStyleSlotElement,
+  clearCheckedStyleSlotElement,
+  type CheckedStyleSlotRegistration,
+} from './checked-style-manifest';
 
 type CompiledWcRegistration = {
   readonly tagName?: string;
@@ -186,20 +190,6 @@ export function getCompiledPreviewWcCtor(
   prototypeId: string
 ): CustomElementConstructor | undefined {
   return COMPILED_PREVIEW_WC[prototypeId]?.ctor ?? loadedCtors.get(prototypeId);
-}
-
-/** A renderer must already have mounted the genuine registered constructor. */
-export function getCompiledPreviewWcStyleSlot(prototypeId: string, element: HTMLElement) {
-  const entry = COMPILED_PREVIEW_WC[prototypeId];
-  const ctor = getCompiledPreviewWcCtor(prototypeId);
-  if (
-    !entry?.checkedStyleSlot ||
-    !entry.propKeys.includes('puiCheckedStyleToken') ||
-    !ctor ||
-    !(element instanceof ctor)
-  )
-    return undefined;
-  return entry.checkedStyleSlot;
 }
 
 export function isShadcnPreviewProvider(id: string): boolean {
@@ -500,6 +490,17 @@ export function applyCompiledPreviewWcProps(
   instanceAssociations?: unknown
 ): void {
   const entry = COMPILED_PREVIEW_WC[prototypeId];
+  // Keep the ordinary renderer graph independent from the checked editor.
+  // Only an actual registered constructor with the generated prop may own a slot.
+  const slot = entry?.checkedStyleSlot;
+  const ctor = slot && getCompiledPreviewWcCtor(prototypeId);
+  bindCheckedStyleSlotElement(
+    element,
+    prototypeId,
+    slot && entry?.propKeys.includes('puiCheckedStyleToken') && ctor && element instanceof ctor
+      ? slot
+      : undefined
+  );
   if (!entry) return;
 
   const target = element as unknown as Record<string, unknown>;
@@ -591,6 +592,7 @@ export function getCompiledPreviewWcExposes(
 }
 
 export function clearCompiledPreviewWcSurface(element: HTMLElement): void {
+  clearCheckedStyleSlotElement(element);
   appliedSurfaceClasses.delete(element);
   appliedSurfaceStyleKeys.delete(element);
 }
