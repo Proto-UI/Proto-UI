@@ -8,6 +8,7 @@ import { emitWebComponents } from '@proto.ui/compiler/targets/web-components';
 import { localCounter } from '../../../packages/compiler/test/fixtures/backend-programs';
 import { createWebsiteCheckedStylePlanner } from '../scripts/checked-style-slot-manifest.mjs';
 import { admitCheckedStyleManifest } from '../src/components/PrototypePreviewer/checked-style-manifest';
+import { mountCheckedStyleSlotControls } from '../src/components/PrototypePreviewer/checked-style-controls';
 import { chromeExecutable } from './helpers/browser-harness';
 
 const root = path.resolve('.');
@@ -161,6 +162,34 @@ it('plans one registered checked source batch without changing unrelated generat
   expect(() => outside.get(prototypeId)).toThrow('belong to the repository');
 });
 
+it('imports controls in an SSR process without pulling compiled WC hosts into any browser chunk', async () => {
+  // The import above runs in this node environment without an HTMLElement
+  // global. Test the actual data-only helper, rather than a mock entry point.
+  expect(typeof mountCheckedStyleSlotControls).toBe('function');
+  const isolated = await build({
+    entryPoints: ['apps/www/src/components/PrototypePreviewer/checked-style-controls.ts'],
+    bundle: true,
+    write: false,
+    splitting: true,
+    metafile: true,
+    outdir: 'checked-style-isolation-test',
+    format: 'esm',
+    platform: 'browser',
+    tsconfig: path.resolve('tsconfig.json'),
+  });
+  const inputs = Object.keys(isolated.metafile!.inputs);
+  expect(inputs.some((file) => /(?:wc-registry\.ts|generated\/compiled\/wc\/)/.test(file))).toBe(
+    false
+  );
+  const entries = Object.entries(isolated.metafile!.outputs);
+  const entry = entries.find(([, info]) => info.entryPoint?.endsWith('checked-style-controls.ts'));
+  expect(entry).toBeDefined();
+  expect(entry![1].imports.some((item) => item.kind === 'dynamic-import')).toBe(true);
+  expect(
+    Object.keys(entry![1].inputs).some((file) => file.includes('packages/compiler/src/'))
+  ).toBe(false);
+}, 60_000);
+
 it('mounts checked controls through the genuine WC renderer and owns its async data publication', async () => {
   const prepared = createWebsiteCheckedStylePlanner([config], entries, produce, root).get(
     prototypeId
@@ -178,6 +207,24 @@ it('mounts checked controls through the genuine WC renderer and owns its async d
         import { renderDemoWc } from '${site}/renderers/wc';
         import { claimHostMount } from '${site}/runtimes/host-mount';
         import { mountCheckedStyleSlotControls } from '${site}/checked-style-controls';
+        import { getCompiledPreviewWcStyleSlot } from '${site}/checked-style-manifest';
+        import { applyCompiledPreviewWcProps } from '${site}/wc-registry';
+        export const ownsSlot = (element, id='checked-counter') => !!getCompiledPreviewWcStyleSlot(id,element);
+        export function plainHostCannotEdit() {
+          const host=document.createElement('section');
+          const root=document.createElement('button');
+          const controls=document.createElement('div');
+          host.append(root,controls);
+          document.body.append(host);
+          try{
+            const api={getPublicInstance:()=>({getExposes:()=>({})}),setProps:()=>{throw Error('non-WC write')},call:()=>{},getExposes:()=>({})};
+            return !mountCheckedStyleSlotControls({host,refs:{root,controls},api},{prototypeId:'checked-counter',rootRef:'root',controlsRef:'controls'})&&!controls.childNodes.length;
+          }finally{host.remove()}
+        }
+        export function wrongHostCannotEdit(element) {
+          applyCompiledPreviewWcProps(element,'unregistered-checked-counter',{},{});
+          return !ownsSlot(element);
+        }
         export async function mount(editable = true) {
           const host = document.querySelector('main');
           return renderDemoWc({host, runtime:'wc', engine:'compiler', demo:{
@@ -323,6 +370,17 @@ it('mounts checked controls through the genuine WC renderer and owns its async d
           count: w.publicInstance.getExposes().count.get(),
         };
       });
+    expect(
+      await page.evaluate(() => {
+        const w = window as any;
+        return (
+          w.checkedControls.plainHostCannotEdit() &&
+          w.checkedControls.ownsSlot(w.counter) &&
+          !w.checkedControls.ownsSlot(w.counter, 'different') &&
+          w.checkedControls.wrongHostCannotEdit(document.createElement('div'))
+        );
+      })
+    ).toBe(true);
     expect(await page.evaluate(() => (window as any).manifestLoads ?? 0)).toBe(0);
     await button.click();
     expect(await count()).toBe(6);
@@ -377,7 +435,9 @@ it('mounts checked controls through the genuine WC renderer and owns its async d
     await page.evaluate(async () => {
       const w = window as any;
       w.waitManifest = true;
+      const retired = w.counter;
       await w.rendered.destroy();
+      if (w.checkedControls.ownsSlot(retired)) throw Error('retired slot remained registered');
       w.rendered = await w.checkedControls.mount();
       w.counter.puiCheckedStyleToken = 'font-sans';
     });
@@ -386,7 +446,9 @@ it('mounts checked controls through the genuine WC renderer and owns its async d
     await page.waitForFunction(() => Boolean((window as any).finishManifest));
     await page.evaluate(async () => {
       const w = window as any;
+      const retired = w.counter;
       await w.rendered.destroy();
+      if (w.checkedControls.ownsSlot(retired)) throw Error('retired lazy slot remained registered');
       w.rendered = await w.checkedControls.mount(false);
       await w.finishManifest();
       await new Promise(requestAnimationFrame);
@@ -396,6 +458,16 @@ it('mounts checked controls through the genuine WC renderer and owns its async d
     expect((await snapshot()).choice).toBeUndefined();
     expect((await snapshot()).token).toContain('font-sans');
     expect(await count()).toBe(5);
+    expect(
+      await page.evaluate(() => {
+        const w = window as any;
+        return (
+          w.checkedControls.ownsSlot(w.counter) &&
+          w.checkedControls.wrongHostCannotEdit(w.counter) &&
+          !w.checkedControls.ownsSlot(w.counter)
+        );
+      })
+    ).toBe(true);
     await page.evaluate(async () => {
       await (window as any).rendered.destroy();
     });

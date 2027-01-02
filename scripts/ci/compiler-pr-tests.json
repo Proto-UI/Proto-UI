@@ -164,6 +164,11 @@
       "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
     },
     {
+      "file": "packages/compiler/test/brutalist-select-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Select must resolve its native family and explicit Web retained entry."
+    },
+    {
       "file": "packages/compiler/test/brutalist-slider-package.node-test.mjs",
       "required": true,
       "reason": "The packed Brutalist Slider must resolve its proto entry and produce checked IR for all thirteen parts."
@@ -638,6 +643,10 @@
     {
       "file": "packages/compiler/test/root-motion-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
+    },
+    {
+      "file": "packages/compiler/test/table-mixed-grid-browser.node-test.mjs",
+      "reason": "Runs real Chromium/Playwright mixed-role anatomy grid queries on all four Web consumers. Strict SDK and invalid checked input remain required in collection-hit-semantics; browser exercise runs in full test:compiler-analysis and compiler-04-consumers."
     },
     {
       "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",

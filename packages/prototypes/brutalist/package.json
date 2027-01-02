@@ -113,6 +113,7 @@
       "default": "./dist/dropdown/index.js"
     },
     "./select": {
+      "proto": "./src/select/index.ts",
       "types": "./dist/select/index.d.ts",
       "import": "./dist/select/index.js",
       "default": "./dist/select/index.js"
@@ -405,6 +406,13 @@
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
     "src/resizable/resizable.proto.ts",
+    "src/select/content.proto.ts",
+    "src/select/index.ts",
+    "src/select/item.proto.ts",
+    "src/select/root.proto.ts",
+    "src/select/trigger.proto.ts",
+    "src/select/types.ts",
+    "src/select/value.proto.ts",
     "src/slider/field-thumb.proto.ts",
     "src/slider/index.ts",
     "src/slider/indicator.proto.ts",

@@ -1,9 +1,9 @@
 import type { DemoSetupContext } from './demo-types';
 import {
   admitCheckedStyleManifest,
+  getCompiledPreviewWcStyleSlot,
   type CheckedStyleSlotRegistration,
 } from './checked-style-manifest';
-import { getCompiledPreviewWcStyleSlot } from './wc-registry';
 import type { createCheckedStyleSlotPreview } from './checked-style-slot';
 
 /** A demo explicitly opts in by providing its own reserved controls box and root ref.

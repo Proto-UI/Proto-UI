@@ -582,6 +582,7 @@ export function createAnatomyOrder({
       options: {
         rowRole: RowRole;
         cellRole: CellRole;
+        additionalCellRole?: keyof R & string;
         rowIdState: string;
         rowSpanState?: string;
         columnSpanState?: string;
@@ -596,7 +597,18 @@ export function createAnatomyOrder({
         throw new TypeError(`[Authoring] unknown anatomy rowRole ${String(options?.rowRole)}`);
       if (!Object.hasOwn(roles, options.cellRole))
         throw new TypeError(`[Authoring] unknown anatomy cellRole ${String(options?.cellRole)}`);
-      const cellStates = roles[options.cellRole]?.states;
+      const additionalRole = options.additionalCellRole;
+      if (
+        additionalRole !== undefined &&
+        (!Object.hasOwn(roles, additionalRole) ||
+          additionalRole === options.cellRole ||
+          additionalRole === options.rowRole)
+      )
+        throw new TypeError(
+          `[Authoring] invalid additional anatomy cell role ${String(additionalRole)}`
+        );
+      const cellStates = [roles[options.cellRole]?.states];
+      if (additionalRole !== undefined) cellStates.push(roles[additionalRole]?.states);
       for (const [field, expected] of [
         ['rowIdState', 'string'],
         ['rowSpanState', 'number'],
@@ -604,13 +616,30 @@ export function createAnatomyOrder({
       ] as const) {
         const name = options[field];
         if (name === undefined && field !== 'rowIdState') continue;
-        if (!cellStates || cellStates[name!] !== expected)
+        if (cellStates.some((states) => states?.[name!] !== expected))
           throw new TypeError(
             `[Authoring] anatomy.order.tableCell ${field} ${String(name)} must be a ${expected} state`
           );
       }
-      const rawRows = getOrder()?.partsOf(family, options.rowRole) ?? [];
-      const rawCells = getOrder()?.partsOf(family, options.cellRole) ?? [];
+      const order = getOrder();
+      const rawRows = order?.partsOf(family, options.rowRole) ?? [];
+      const primaryCells = order?.partsOf(family, options.cellRole) ?? [];
+      let rawCells = primaryCells;
+      let selectedIndex = cellIndex;
+      if (additionalRole !== undefined) {
+        const selected = primaryCells[cellIndex];
+        if (!Number.isInteger(cellIndex) || cellIndex < 0 || selected === undefined)
+          throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+        const selectedId = partIdOf(selected);
+        rawCells = (order?.parts(family) ?? []).filter(
+          (cell) => cell.role === options.cellRole || cell.role === additionalRole
+        );
+        selectedIndex = rawCells.findIndex(
+          (cell) => cell.role === options.cellRole && partIdOf(cell) === selectedId
+        );
+        if (selectedIndex < 0)
+          throw new RangeError(`[Authoring] table cell index out of bounds: ${cellIndex}`);
+      }
       return computeTableCellCoordinates(
         rawRows.map((row) => ({ id: partIdOf(row) })),
         rawCells.map((cell) => ({
@@ -620,7 +649,7 @@ export function createAnatomyOrder({
             ? Number(readExpose(cell, options.columnSpanState))
             : 1,
         })),
-        cellIndex
+        selectedIndex
       );
     },
   });
