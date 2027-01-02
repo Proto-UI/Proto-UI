@@ -24,6 +24,9 @@ import {
   SEARCH_SPEC,
   type SearchContext,
   type SearchChipContext,
+  type SearchFamilyEnv,
+  type SearchFamilyMode,
+  type SearchItem,
 } from './authoring';
 import { setupSearchChip } from './chips-setup';
 import { setupSearchContent } from './content-setup';
@@ -38,35 +41,13 @@ export {
   type ResolvedCompletionTarget,
 } from './completion';
 
-export type { SearchContext, SearchChipContext } from './authoring';
-export type SearchItem = {
-  id: string;
-  value: string;
-  text: string;
-  completion: string;
-  keywords: string;
-  disabled: boolean;
-};
-
-export type SearchFamilyMode = 'autocomplete' | 'combobox' | 'command';
-
-export type SearchFamilyEnv = Readonly<{
-  slug: string;
-  mode: SearchFamilyMode;
-  inline: boolean;
-  isAutocomplete: boolean;
-  isCombobox: boolean;
-  isCommand: boolean;
-  family: SearchFamily;
-  groupScopeFamily: SearchGroupScopeFamily;
-  context: ReturnType<typeof createContextKey<SearchContext>>;
-  chipContext: ReturnType<typeof createContextKey<SearchChipContext>>;
-  nextSequence: () => number;
-  invoke: (run: ActionContext, method: string, ...args: unknown[]) => unknown;
-  itemsOf: (run: ActionContext) => SearchItem[];
-  inputFocus: (run: ActionContext) => void;
-}>;
-
+export type {
+  SearchContext,
+  SearchChipContext,
+  SearchFamilyEnv,
+  SearchFamilyMode,
+  SearchItem,
+} from './authoring';
 type ModeRootProps<M extends SearchFamilyMode> = M extends 'autocomplete'
   ? T.AutocompleteRootProps
   : M extends 'combobox'
