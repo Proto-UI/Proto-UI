@@ -656,6 +656,7 @@ const targets = {
       ...['slider/thumb', 'switch/thumb', 'tabs/indicator', 'toggle-group/indicator'].map(
         (part) => `liquid-glass/${part}`
       ),
+      'liquid-glass/slider/track',
       ...radioParts,
       'base/select/item',
       'base/select/trigger',
