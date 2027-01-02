@@ -393,6 +393,11 @@ const gpuiOwners = [
 const menus = ['base/context-menu', 'base/dropdown'];
 const menuRows = ['item', 'checkbox-item', 'radio-item', 'sub-trigger'];
 const menuPanels = ['content', 'sub-content'];
+const shadcnMenuFamilies = ['shadcn/context-menu', 'shadcn/dropdown'];
+const shadcnMenuParts = [
+  ...shadcnMenuFamilies.flatMap((family) => [`${family}/root`, `${family}/content`]),
+  'shadcn/context-menu/trigger',
+];
 const menuParts = menus
   .flatMap((menu) =>
     ['root', 'radio-group', 'sub', ...menuPanels, ...menuRows].map((part) => `${menu}/${part}`)
@@ -418,6 +423,11 @@ const gpuiRelationWarnings = libraries
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
     'base/context-menu/trigger controls',
+    'shadcn/context-menu/trigger controls',
+    ...shadcnMenuFamilies.flatMap((family) => [
+      `${family}/content id`,
+      `${family}/content excludeAnchorTranslation`,
+    ]),
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
       ...menuPanels.flatMap((part) => [
@@ -497,6 +507,7 @@ const targets = {
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
       ...menuParts,
+      ...shadcnMenuParts,
       ...calendarOwners,
       ...radioParts,
       'base/select/content',
@@ -645,6 +656,7 @@ const targets = {
       ]),
       ...flutterOverlays,
       ...menuParts,
+      ...shadcnMenuParts,
       'base/toast/viewport',
       ...searchGroups,
       ...partsThatCallOnTheWayOut,
@@ -845,6 +857,12 @@ const targets = {
         `${menu}/sub-trigger hasPopup`,
       ]),
       'base/context-menu/trigger hasPopup',
+      'shadcn/context-menu/trigger hasPopup',
+      ...shadcnMenuFamilies.flatMap((family) =>
+        ['id', 'orientation', 'portal', 'excludeAnchorTranslation'].map(
+          (fact) => `${family}/content ${fact}`
+        )
+      ),
       'base/context-menu/group labelledBy',
       'base/context-menu/separator orientation',
       'base/context-menu/separator separator',
