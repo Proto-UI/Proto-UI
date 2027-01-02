@@ -40,12 +40,14 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
     : null;
   const metadata = (run: ActionContext) => {
     const value = run.get(props.value);
-    const text = run.get(props.textValue) || value;
+    const textValue = run.get(props.textValue);
+    const text = textValue !== '' ? textValue : value;
+    const completion = completionText !== null ? run.get(completionText) : '';
     return {
       id,
       value,
       text,
-      completion: (completionText && run.get(completionText)) || text,
+      completion: completion !== '' ? completion : text,
       keywords: run.get(props.keywords),
       disabled: run.get(props.disabled),
     };
@@ -131,14 +133,14 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
     props.textValue,
     props.keywords,
     props.disabled,
-    ...(completionText ? [completionText] : []),
+    ...(completionText !== null ? [completionText] : []),
   ] as const;
   def.observe(fields, sync);
   const refresh = def.action('refreshItems', (run) => {
     // A final prop notification can arrive after the logical Root has retired.
     if (run.anatomy.order.indexOfSelf(family) < 0) return;
     const roots = run.anatomy.order.partsOf(family, 'root');
-    if (roots.length) roots.at(0).call('__refresh');
+    if (roots.length > 0) roots.at(0).call('__refresh');
   });
   def.observe(fields, refresh);
   def.lifecycle.onMounted(
