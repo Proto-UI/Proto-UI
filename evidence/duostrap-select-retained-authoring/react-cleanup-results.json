@@ -1,0 +1,384 @@
+{
+  "main": "a8d6540e88fff3f729bac0a01d00efaa22916ba3",
+  "baseCandidate": "72098346d6e0c408abf0b48a37f50b77f2587e70",
+  "skinCandidate": "b80402b6c805a65fc03a67c5933f24d5e05d9b9d",
+  "verifiedMainFiles": 422,
+  "overrides": [
+    {
+      "path": "packages/compiler/prelude/authoring.d.ts",
+      "backup": "stage-0/packages/compiler/prelude/authoring.d.ts",
+      "old": "981a705b64a3237c81d8db8d5b2ce13c0f6d2f20",
+      "new": "fea6feb14b065264530d0830ae48d0675bbf06aa"
+    },
+    {
+      "path": "packages/compiler/src/capabilities.ts",
+      "backup": "stage-1/packages/compiler/src/capabilities.ts",
+      "old": "2c4eebbe5e72c0771c94b1ad472af53f2ca8b826",
+      "new": "c785622b8faa3ef3615b8136ff8a25e867a1c1dd"
+    },
+    {
+      "path": "packages/compiler/src/domains.ts",
+      "backup": "stage-2/packages/compiler/src/domains.ts",
+      "old": "ed4bf4fde4880ead1111f91a2946d65e9ae7fc43",
+      "new": "a4e087b9c1dd312a3d896cdc568c4e98a7b954d4"
+    },
+    {
+      "path": "packages/compiler/src/emit/typescript-local/capabilities-overlay-material.ts",
+      "backup": "stage-3/packages/compiler/src/emit/typescript-local/capabilities-overlay-material.ts",
+      "old": "06a81a28ca0c60df243837ade1ae22e64747a729",
+      "new": "13f6bc0a1fdd50f6893579aba49c4f015a52e3e3"
+    },
+    {
+      "path": "packages/compiler/src/emit/typescript-local/types.ts",
+      "backup": "stage-4/packages/compiler/src/emit/typescript-local/types.ts",
+      "old": "764e33a74e644d1c978c78e8a1315300e1c57faa",
+      "new": "465bea639a8824d5c98635c025082bc8cc9c8b6d"
+    },
+    {
+      "path": "packages/compiler/src/emit/typescript-local/views.ts",
+      "backup": "stage-5/packages/compiler/src/emit/typescript-local/views.ts",
+      "old": "712f8a7f71edbb5c686e3cc84b3edc203353a907",
+      "new": "fed771028983dc725911159322cecec2502ed8de"
+    },
+    {
+      "path": "packages/compiler/src/hosts/flutter/view-render.ts",
+      "backup": "stage-6/packages/compiler/src/hosts/flutter/view-render.ts",
+      "old": "18f127f4a9220107927e1ab3a5f1895b89b5c9ae",
+      "new": "2b1ef37aa939acb5c39491ad4b4dd8d3ad448d89"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/view.ts",
+      "backup": "stage-7/packages/compiler/src/hosts/react/view.ts",
+      "old": "6c775f98249ab3b843a3e414a72500b392dbeee7",
+      "new": "426f81e927ba2c22b194fa9a91670016b02703ee"
+    },
+    {
+      "path": "packages/compiler/src/hosts/vue.ts",
+      "backup": "stage-8/packages/compiler/src/hosts/vue.ts",
+      "old": "4628b39a1a33efb285613024a6ebc7f32d82a6d5",
+      "new": "ceb698bdbe77ac118a562d5bcf49a2be93edd219"
+    },
+    {
+      "path": "packages/compiler/src/hosts/vue/context-and-parts.ts",
+      "backup": "stage-9/packages/compiler/src/hosts/vue/context-and-parts.ts",
+      "old": "bd304679d44ec347d6dd9d11f0b2fefcced640ed",
+      "new": "c905ed81416764719430a414daec4e4307a492db"
+    },
+    {
+      "path": "packages/compiler/src/hosts/web-components.ts",
+      "backup": "stage-10/packages/compiler/src/hosts/web-components.ts",
+      "old": "f048c8b5b94b7fe814b0d8dd7aae73a38d31ade7",
+      "new": "02113e2341607e0ea2e0a28aee0a1adc295e8aac"
+    },
+    {
+      "path": "packages/compiler/src/hosts/web-components/bindings.ts",
+      "backup": "stage-11/packages/compiler/src/hosts/web-components/bindings.ts",
+      "old": "9a5bfc1639dea4ca6599efc4f32ff0dfc6031794",
+      "new": "ded42a8bdf250e02aa971e47c14c2b147a0544cc"
+    },
+    {
+      "path": "packages/compiler/src/ir.ts",
+      "backup": "stage-12/packages/compiler/src/ir.ts",
+      "old": "1ca15447c4466c8731b17a7e2f14fafc3e702880",
+      "new": "862dc3788f45362dd8b2088a6b8eb65e3f1f0154"
+    },
+    {
+      "path": "packages/compiler/src/middle/style-rules.ts",
+      "backup": "stage-13/packages/compiler/src/middle/style-rules.ts",
+      "old": "6b7b2d6996bf994a97bb942629d24fe176b620f1",
+      "new": "67eded90724b78533f9fb7b26a70b3448cd435d4"
+    },
+    {
+      "path": "packages/compiler/src/support/content-slot.ts",
+      "backup": "stage-14/packages/compiler/src/support/content-slot.ts",
+      "old": null,
+      "new": "0f4c70943cf24f379cc49f1cfb1389f83105e06b"
+    },
+    {
+      "path": "packages/compiler/src/support/elements.ts",
+      "backup": "stage-15/packages/compiler/src/support/elements.ts",
+      "old": "e66e7e443ab1c3a285459d51d66a35ce4d4ce4c0",
+      "new": "2e785c559758292f93c36ac8d5d4b2a145aa25a4"
+    },
+    {
+      "path": "packages/compiler/src/support/overlay.ts",
+      "backup": "stage-16/packages/compiler/src/support/overlay.ts",
+      "old": "66eda119ce4ba19f258ea1dbb5c9940f8cb4068b",
+      "new": "8637f60356af13bf92aa4ae99d34c336cdded5ae"
+    },
+    {
+      "path": "packages/compiler/src/support/react/earlier.ts",
+      "backup": "stage-17/packages/compiler/src/support/react/earlier.ts",
+      "old": "7978f7296b0f7483fe50d4b8977bb581479ddc8d",
+      "new": "3c60f3f0d53ad791e0bf9682fd06cceb8d5b7a5c"
+    },
+    {
+      "path": "packages/compiler/src/target-description.ts",
+      "backup": "stage-18/packages/compiler/src/target-description.ts",
+      "old": "e2896b69f7febb842573c60e853d4f85f9edca4b",
+      "new": "cd76ac17c314e798ce5f08e9418c90e7db0414b1"
+    },
+    {
+      "path": "packages/compiler/src/targets/validation/capabilities.ts",
+      "backup": "stage-19/packages/compiler/src/targets/validation/capabilities.ts",
+      "old": "1b429e1d2c4b285017749918153b75ff58be62c9",
+      "new": "692975abb7c297f86c31b1e4d4a5c225c3940fdd"
+    },
+    {
+      "path": "packages/core/src/adapter-window-leaf.ts",
+      "backup": "stage-20/packages/core/src/adapter-window-leaf.ts",
+      "old": null,
+      "new": "67ff820ba7eb1c6b466386dcecfff675d2986498"
+    },
+    {
+      "path": "packages/core/src/authoring-capabilities.ts",
+      "backup": "stage-21/packages/core/src/authoring-capabilities.ts",
+      "old": "19aa738fe1255cee175df732d4211235c60b2f9b",
+      "new": "d833aee304f88fdc8a3a06a081f4904b044c348b"
+    },
+    {
+      "path": "packages/core/src/authoring-presence-view.ts",
+      "backup": "stage-22/packages/core/src/authoring-presence-view.ts",
+      "old": "3ec76eb5e40b55a5e7f3dc397fcc6d4d832bfbb6",
+      "new": "8ac25caa2488b8de27d419a12005f9a1581cd752"
+    },
+    {
+      "path": "packages/core/src/authoring-types.ts",
+      "backup": "stage-23/packages/core/src/authoring-types.ts",
+      "old": "fc0509b10cdcea47c4e172a228a02216765ef2a6",
+      "new": "ab22bf90023d245e7228654a2e455045bfe79078"
+    },
+    {
+      "path": "packages/core/src/authoring.ts",
+      "backup": "stage-24/packages/core/src/authoring.ts",
+      "old": "75e666d9baf4784a4285f3f418de6f45a58f3c53",
+      "new": "637f48e11cb76e7a54dae0d596f94e1414f431e8"
+    },
+    {
+      "path": "packages/core/src/internal.ts",
+      "backup": "stage-25/packages/core/src/internal.ts",
+      "old": "e8391f0920fe7ec8b029e5e90933e6fb86dd5d8f",
+      "new": "4d31322f058fd2a9330ba619bad24016f40ce6a8"
+    },
+    {
+      "path": "packages/core/src/table-grid.ts",
+      "backup": "stage-26/packages/core/src/table-grid.ts",
+      "old": null,
+      "new": "ff751e7421e5bd9c40d05213203476faefe39e04"
+    },
+    {
+      "path": "packages/core/src/window-range.ts",
+      "backup": "stage-27/packages/core/src/window-range.ts",
+      "old": null,
+      "new": "8b04c91a30c367b3b4df4b8bd3e999f9805c38d0"
+    },
+    {
+      "path": "packages/modules/anatomy/src/web/index.ts",
+      "backup": "stage-28/packages/modules/anatomy/src/web/index.ts",
+      "old": "92ab4c46faf6b08d589bcbda874b4e38f1ef2bcb",
+      "new": "0703a6ad0b49c0bd3bd54d4e199cd3d416817511"
+    },
+    {
+      "path": "packages/modules/overlay/src/web/index.ts",
+      "backup": "stage-29/packages/modules/overlay/src/web/index.ts",
+      "old": "d9bd3cd89afb55220f3bc27cccf8656a1ac0b46e",
+      "new": "2e4227c51074ffa3c56f8a6f88b02f1fa60acfdb"
+    },
+    {
+      "path": "packages/prototypes/base/package.json",
+      "backup": "stage-30/packages/prototypes/base/package.json",
+      "old": "fd8377013b57d0720457629fa5cc3b1b6f5dcaa8",
+      "new": "7549c5c2d78db4cc532dcad9108a6cb5d1a69710"
+    },
+    {
+      "path": "packages/prototypes/base/src/select/item.proto.ts",
+      "backup": "stage-31/packages/prototypes/base/src/select/item.proto.ts",
+      "old": "233b64bd334858eb93fe3fc85e6fdcfeed7bc6b2",
+      "new": "f066003614bf23883c86bda9b077cb473f0c6d9c"
+    },
+    {
+      "path": "tsconfig.json",
+      "backup": "stage-32/tsconfig.json",
+      "old": "bb88fa8f0551e010f6f14cca623b5e18bc04f6fc",
+      "new": "9ef16550b37ddcb2214696b080cf06a609275d17"
+    },
+    {
+      "path": "packages/prototypes/base/src/select/content.proto.ts",
+      "backup": "stage-33/packages/prototypes/base/src/select/content.proto.ts",
+      "old": "28f13654254054105939a5104afb14d86881a8f0",
+      "new": "72098346d6e0c408abf0b48a37f50b77f2587e70"
+    },
+    {
+      "path": "packages/prototypes/duostrap/src/select/content.proto.ts",
+      "backup": "stage-34/packages/prototypes/duostrap/src/select/content.proto.ts",
+      "old": "fa665ca99d72cbf12d756b4be3014209179a8c38",
+      "new": "b80402b6c805a65fc03a67c5933f24d5e05d9b9d"
+    },
+    {
+      "path": "packages/compiler/src/emit/typescript-local.ts",
+      "backup": "stage-35/packages/compiler/src/emit/typescript-local.ts",
+      "old": "723b37625f76dd9189dfbc7fa6f75f74c56663bf",
+      "new": "5f39b1f057930f11a5d94be17fe8147ca9e09110"
+    },
+    {
+      "path": "packages/compiler/src/emit/typescript-local/types.ts",
+      "backup": "stage-36/packages/compiler/src/emit/typescript-local/types.ts",
+      "old": "465bea639a8824d5c98635c025082bc8cc9c8b6d",
+      "new": "e66d921544af79d71b7e1c68e655cae0d4c74cba"
+    },
+    {
+      "path": "packages/compiler/src/support/react/index.ts",
+      "backup": "stage-37/packages/compiler/src/support/react/index.ts",
+      "old": "664ea757eebea8c088f00b5b59c2feaf06eda90d",
+      "new": "5c268c659cf7b181ada662eaac735049dfd32de9"
+    },
+    {
+      "path": "packages/compiler/src/support/react/retained.ts",
+      "backup": "stage-38/packages/compiler/src/support/react/retained.ts",
+      "old": "5545a9cd5c84c83591535010fd0d5960f78f948c",
+      "new": "d7cbf48348e86eee3964e1ced320da0f753eb8c1"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react.ts",
+      "backup": "stage-39/packages/compiler/src/hosts/react.ts",
+      "old": "1742cdca9b1c68b65b8bb53c364e8c71b9bd040f",
+      "new": "eb15708934c31b8cdc3b0b2ca7f8ac2a31be125e"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/module.ts",
+      "backup": "stage-40/packages/compiler/src/hosts/react/module.ts",
+      "old": "bcb7fc780da02004da79802933e83e04d3570584",
+      "new": "e59896dd8b37f229c3fb0f46311e854f4026f90c"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/context.ts",
+      "backup": "stage-41/packages/compiler/src/hosts/react/context.ts",
+      "old": "3614b27ffd61d523a709ce364f40b8e0152fd637",
+      "new": "c9945ac7c105576915ed02a4f93f460b89461c34"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/inputs-and-storage.ts",
+      "backup": "stage-42/packages/compiler/src/hosts/react/inputs-and-storage.ts",
+      "old": "3d6072bceb555d5014523fcd2d2e503c730c6825",
+      "new": "80cc2323f24adfd65d05468291941f12119867f6"
+    }
+  ],
+  "sourcePins": {
+    "root": "9b8a61427cb52b33906204274c482f3ebcf7abb2",
+    "trigger": "fe8e147624bdbcca3d32e0c9939b68a6d5e7bc51",
+    "content": "fa665ca99d72cbf12d756b4be3014209179a8c38",
+    "item": "18565b052e4f6952c624a45102877a9bad2d94bd",
+    "value": "8692f0f8929da2719b89a3c06e2187c95615de88"
+  },
+  "cleanupInputs": [
+    {
+      "path": "packages/compiler/src/emit/typescript-local.ts",
+      "old": "723b37625f76dd9189dfbc7fa6f75f74c56663bf",
+      "sha": "5f39b1f057930f11a5d94be17fe8147ca9e09110"
+    },
+    {
+      "path": "packages/compiler/src/emit/typescript-local/types.ts",
+      "old": "465bea639a8824d5c98635c025082bc8cc9c8b6d",
+      "sha": "e66d921544af79d71b7e1c68e655cae0d4c74cba"
+    },
+    {
+      "path": "packages/compiler/src/support/react/index.ts",
+      "old": "664ea757eebea8c088f00b5b59c2feaf06eda90d",
+      "sha": "5c268c659cf7b181ada662eaac735049dfd32de9"
+    },
+    {
+      "path": "packages/compiler/src/support/react/retained.ts",
+      "old": "5545a9cd5c84c83591535010fd0d5960f78f948c",
+      "sha": "d7cbf48348e86eee3964e1ced320da0f753eb8c1"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react.ts",
+      "old": "1742cdca9b1c68b65b8bb53c364e8c71b9bd040f",
+      "sha": "eb15708934c31b8cdc3b0b2ca7f8ac2a31be125e"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/module.ts",
+      "old": "bcb7fc780da02004da79802933e83e04d3570584",
+      "sha": "e59896dd8b37f229c3fb0f46311e854f4026f90c"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/context.ts",
+      "old": "3614b27ffd61d523a709ce364f40b8e0152fd637",
+      "sha": "c9945ac7c105576915ed02a4f93f460b89461c34"
+    },
+    {
+      "path": "packages/compiler/src/hosts/react/inputs-and-storage.ts",
+      "old": "3d6072bceb555d5014523fcd2d2e503c730c6825",
+      "sha": "80cc2323f24adfd65d05468291941f12119867f6"
+    }
+  ],
+  "backupRoot": ".duo-react-cleanup-backup-Cwrnxm",
+  "restored": true,
+  "traceExit": {
+    "default": 0,
+    "retain": 0
+  },
+  "observations": [
+    {
+      "mode": "default",
+      "warningCount": 0,
+      "strictConsoleClean": true,
+      "functionalPass": true,
+      "external": 0,
+      "otherRuntimeErrors": 0
+    },
+    {
+      "mode": "retain",
+      "warningCount": 0,
+      "strictConsoleClean": true,
+      "functionalPass": true,
+      "external": 0,
+      "otherRuntimeErrors": 0
+    }
+  ],
+  "proofExit": 0,
+  "default": {
+    "mode": "default",
+    "target": "react",
+    "generatedLines": 37867,
+    "functionalPass": true,
+    "initial": "apple",
+    "warningCount": 0,
+    "counts": {},
+    "first": null,
+    "firstByPhase": {},
+    "consoleFirst": null,
+    "otherRuntimeErrors": 0,
+    "external": 0,
+    "strictConsoleClean": true,
+    "generatedBundleSha256": "1dc0b3ca3a0f4869a15f8cf32aac005f8e6fbbfb45a0efb9fdbf518d56bcc857"
+  },
+  "retain": {
+    "mode": "retain",
+    "target": "react",
+    "generatedLines": 37868,
+    "functionalPass": true,
+    "initial": "Apple",
+    "warningCount": 0,
+    "counts": {},
+    "first": null,
+    "firstByPhase": {},
+    "consoleFirst": null,
+    "otherRuntimeErrors": 0,
+    "external": 0,
+    "strictConsoleClean": true,
+    "generatedBundleSha256": "0a2a47ee74c51fea1a6ff22796175851e7abec31109919409554a362dfde35b5"
+  },
+  "previousEvidence": "ee90c0f932789579205f65536dc789ae4ca805a0",
+  "comparison": {
+    "default": {
+      "beforeWarnings": 46,
+      "afterWarnings": 0
+    },
+    "retain": {
+      "beforeWarnings": 46,
+      "afterWarnings": 0
+    }
+  }
+}
+
