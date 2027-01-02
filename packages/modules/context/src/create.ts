@@ -18,20 +18,20 @@ export function createContextModule(ctx: ModuleFactoryArgs): ContextModule {
 
       return {
         facade: {
-          provide: (key, value) => impl.provide(key as any, value as any),
-          subscribe: (key, cb) => impl.subscribe(key as any, cb as any),
-          trySubscribe: (key, cb) => impl.trySubscribe(key as any, cb as any),
+          provide: (key, value) => impl.provide(key, value),
+          subscribe: (key, cb) => impl.subscribe(key, cb),
+          trySubscribe: (key, cb) => impl.trySubscribe(key, cb),
           trySubscribeAncestor: (key, cb) => impl.trySubscribeAncestor(key, cb),
 
-          read: (key) => impl.read(key as any),
-          tryRead: (key) => impl.tryRead(key as any),
+          read: (key) => impl.read(key),
+          tryRead: (key) => impl.tryRead(key),
           tryReadAncestor: (key) => impl.tryReadAncestor(key),
-          readProvider: (key) => impl.readProvider(key as any),
-          tryReadProvider: (key) => impl.tryReadProvider(key as any),
-          update: (key, next) => impl.update(key as any, next as any),
-          tryUpdate: (key, next) => impl.tryUpdate(key as any, next as any),
-          updateProvider: (key, next) => impl.updateProvider(key as any, next as any),
-          tryUpdateProvider: (key, next) => impl.tryUpdateProvider(key as any, next as any),
+          readProvider: (key) => impl.readProvider(key),
+          tryReadProvider: (key) => impl.tryReadProvider(key),
+          update: (key, next) => impl.update(key, next),
+          tryUpdate: (key, next) => impl.tryUpdate(key, next),
+          updateProvider: (key, next) => impl.updateProvider(key, next),
+          tryUpdateProvider: (key, next) => impl.tryUpdateProvider(key, next),
         },
         hooks: {
           onProtoPhase: (p) => impl.onProtoPhase(p),
