@@ -891,6 +891,10 @@
       "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
     },
     {
+      "file": "packages/compiler/test/scroll-follow-detail.node-test.mjs",
+      "reason": "Chromium verifies exact scroll-follow state and request receipts across all four Web hosts in the full compiler and consumer suites."
+    },
+    {
       "file": "packages/compiler/test/scroll-move.node-test.mjs",
       "reason": "Chromium moves a surface with one axis on all four Web hosts in the full compiler suite."
     },
