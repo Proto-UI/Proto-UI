@@ -1,0 +1,69 @@
+{
+  "candidate": "b36d57f817c785fc01b496b32e8f5c33616f39db",
+  "tree": "c25cf092bb86e539886dbc081e978a40c76a73cd",
+  "base": "f886797609f9f6a666b5f14a415a606c58c5d2f8",
+  "actualRoute": "/en/ui-libraries/duostrap/resizable/",
+  "demoId": "demo-duostrap-resizable-vertical",
+  "verifiedSourceFiles": 9339,
+  "officialWC": {
+    "elapsedMs": 48526,
+    "outputs": 275,
+    "unchanged": 272,
+    "removed": [],
+    "changed": [
+      {
+        "path": "apps/www/src/generated/compiled/wc/checked-style-duostrap-resizable-root.generated.ts",
+        "blob": "949465c12ca13cbb86065190b79d1c9c22f39130"
+      },
+      {
+        "path": "apps/www/src/generated/compiled/wc/duostrap-resizable-root.ts",
+        "blob": "094efc1eda30e4b51a8311d8c66dc020febf2162"
+      },
+      {
+        "path": "apps/www/src/generated/compiled/wc/previewer-registry.generated.ts",
+        "blob": "487dadd2ccebbbe05fdd72195f0b489015c92a18"
+      }
+    ]
+  },
+  "browser": {
+    "runner": "actual website Astro development and sandboxed Chromium",
+    "testBlob": "388a1f7e46d08da41b7b8b642e054a73cc79f576",
+    "passed": 1,
+    "skippedExistingCase": 1,
+    "elapsedMs": 40211,
+    "pageErrors": 0,
+    "consoleErrors": 0,
+    "externalRequests": 0,
+    "sequence": [
+      "initial 25",
+      "keyboard 26",
+      "physical Compile & apply font-mono, same root/panels/handle/separator/labels, Apply focus and value 26 persist; Helvetica becomes Monaco/Menlo/Consolas",
+      "keyboard 27 same nodes",
+      "invalid option denied, same last-good emitted text and state",
+      "Reset font-sans same state 27 and Reset focus",
+      "switch Adapter: original component disconnected and editor removed",
+      "new Compiler mount starts 25; detached old Apply cannot change current mount"
+    ],
+    "retiredSourceTreeRestored": true
+  },
+  "screenshots": [
+    {
+      "file": "vertical-before-26.png",
+      "blob": "606af5876f76168c2e66e4f9d4dfadc045197dfb",
+      "sha256": "14c7b93da08abfa6ccee3912924833e15aecd3d9f590d695431f1fbd412a44d5",
+      "bytes": 13928
+    },
+    {
+      "file": "vertical-mono-27.png",
+      "blob": "61bce706506dff7c9d3a79a89ff4f01207b80f8e",
+      "sha256": "3aed6af9f6f8c41fb24c0c458c97c99f088fde7d1593932c5374405547eb7313",
+      "bytes": 16183
+    },
+    {
+      "file": "vertical-reset-27.png",
+      "blob": "249107568521c82494e8d633b8a734e7e4f46a66",
+      "sha256": "3335a58b14d3e0f4574040bdd2111b2aa19b82319afd57908c40cfc52440af15",
+      "bytes": 15639
+    }
+  ]
+}
