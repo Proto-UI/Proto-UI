@@ -16,7 +16,7 @@ import type {
   DropdownTriggerExposes,
   DropdownTriggerProps,
 } from '@proto.ui/prototypes-base/dropdown';
-import type { ShadcnStyleProps } from '../style-scope';
+import type { ShadcnStyleProps } from '../style-scope/context';
 
 export type ShadcnDropdownTriggerIndicatorIcon = 'chevron-down' | 'chevrons-up-down';
 
