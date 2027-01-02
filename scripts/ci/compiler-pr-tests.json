@@ -159,6 +159,11 @@
       "reason": "A fixed and the dynamic Lucide icon render like the React and Web Components Adapters."
     },
     {
+      "file": "packages/compiler/test/brutalist-number-field.node-test.mjs",
+      "required": true,
+      "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
+    },
+    {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
@@ -1184,6 +1189,10 @@
     {
       "file": "packages/compiler/test/vue-keyed-composition.node-test.mjs",
       "reason": "Full CLI/happy-dom host regression suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck bounded."
+    },
+    {
+      "file": "packages/compiler/test/vue-publication-cell-noop.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/vue-root-view-lifecycle.node-test.mjs",

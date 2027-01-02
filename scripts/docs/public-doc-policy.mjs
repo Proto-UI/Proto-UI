@@ -395,10 +395,20 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base MeterValue and asMeterValue used by closed-world compiler consumers; the component family is documented at ./meter (P-BASE-METER).',
         },
+        './select/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectContent and asSelectContent used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/group/proto': {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SelectGroup and asSelectGroup used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectItem and asSelectItem used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
         './select/item-text/proto': {
           kind: 'non-component',
@@ -410,6 +420,11 @@ export const publicDocPolicy = {
           reason:
             'Pure 0.4 authoring entry for Base SelectLabel and asSelectLabel used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
+        './select/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectRoot and asSelectRoot used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
         './select/separator/proto': {
           kind: 'non-component',
           reason:
@@ -419,6 +434,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base SelectSurface and asSelectSurface used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
+        },
+        './select/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base SelectTrigger and asSelectTrigger used by closed-world compiler consumers; the component family is documented at ./select (P-BASE-SELECT).',
         },
         './select/value/proto': {
           kind: 'non-component',
@@ -454,6 +474,41 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base DropdownTrigger and asDropdownTrigger used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './context-menu/trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuTrigger and asContextMenuTrigger used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuRoot and asContextMenuRoot used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuContent and asContextMenuContent used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './context-menu/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base ContextMenuItem and asContextMenuItem used by closed-world compiler consumers; the component family is documented at ./context-menu (P-BASE-CONTEXT-MENU).',
+        },
+        './dropdown/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownRoot and asDropdownRoot used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/content/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownContent and asDropdownContent used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
+        },
+        './dropdown/item/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base DropdownItem and asDropdownItem used by closed-world compiler consumers; the component family is documented at ./dropdown (P-BASE-DROPDOWN-MENU).',
         },
         './autocomplete/empty/proto': {
           kind: 'non-component',
@@ -580,6 +635,11 @@ export const publicDocPolicy = {
           reason:
             'Atomic 0.4 authoring subpath for Base FieldSwitch. The family is documented at ./field (P-BASE-FIELD).',
         },
+        './field/select-trigger/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base FieldSelectTrigger. The family is documented at ./field (P-BASE-FIELD).',
+        },
         './field/radio-group/proto': {
           kind: 'non-component',
           reason:
@@ -644,6 +704,16 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Atomic 0.4 authoring subpath for Base NumberFieldControl. The family is documented at ./number-field (P-BASE-NUMBER-FIELD).',
+        },
+        './toast/root/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ToastRoot. The family is documented at ./toast (P-BASE-TOAST).',
+        },
+        './toast/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Atomic 0.4 authoring subpath for Base ToastViewport. The family is documented at ./toast (P-BASE-TOAST).',
         },
         './field/description/proto': {
           kind: 'non-component',
@@ -804,6 +874,11 @@ export const publicDocPolicy = {
           kind: 'non-component',
           reason:
             'Pure 0.4 authoring entry for Base VirtualListContent and asVirtualListContent used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
+        },
+        './virtual-list/viewport/proto': {
+          kind: 'non-component',
+          reason:
+            'Pure 0.4 authoring entry for Base VirtualListViewport and asVirtualListViewport used by closed-world compiler consumers; the component family is documented at ./virtual-list (P-BASE-VIRTUAL-LIST).',
         },
         './dialog/authoring': {
           kind: 'non-component',

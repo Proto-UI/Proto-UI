@@ -1,12 +1,11 @@
-import type { SliderValuesPartExposes } from '@proto.ui/prototypes-base/slider';
-import type { SliderValuesPartProps } from '@proto.ui/prototypes-base/slider';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asSliderValuesLabel } from '@proto.ui/prototypes-base/slider';
-export default definePrototype<SliderValuesPartProps, SliderValuesPartExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesLabel } from '@proto.ui/prototypes-base/slider/values-label/proto';
+
+export default definePrototype({
   name: 'brutalist-slider-values-label',
   setup(def) {
-    const inherited = asSliderValuesLabel();
-    def.feedback.style.use(tw('block w-full text-sm font-bold'));
-    return inherited.render;
+    asSliderValuesLabel();
+    def.rule({ when: () => true, style: tw('block w-full text-sm font-bold') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

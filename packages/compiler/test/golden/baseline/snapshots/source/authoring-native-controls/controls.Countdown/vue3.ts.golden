@@ -1,6 +1,6 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, committed, dispatchAction, disposed, observeCallback, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, observeNativeTask, ownedDelay } from "@proto.ui/compiler/support/owned-tasks";
-import { readCallback, readNumber } from "@proto.ui/compiler/support/values";
+import { readCallback, readNumber, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type PropType, defineComponent, h, onBeforeUnmount, shallowRef } from "vue";
 type timerView = {
     "st_deadline:3": number;
@@ -46,13 +46,13 @@ const Countdown = defineComponent({
             $view["st_status:7"] = "waiting";
             const operand = duration;
             deadline.value = $view["st_deadline:3"];
-            stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] });
+            stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] }));
             const arg: number = operand;
             return $task.await($signal_2 => ownedDelay(arg, $signal_2), ($view, $task, result) => {
                 switch (result.kind) {
                     case "err": {
                         $view["st_status:7"] = result.error;
-                        stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] });
+                        stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": $view["st_status:7"] }));
                         return $task.complete(undefined);
                     }
                     case "ok": {
@@ -62,7 +62,7 @@ const Countdown = defineComponent({
                 $view["st_fired:5"] = result.value;
                 $view["st_status:7"] = "finished";
                 const previous = stateCell.value["st_fired:5"];
-                stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": $view["st_fired:5"], "st_status:7": $view["st_status:7"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": $view["st_fired:5"], "st_status:7": $view["st_status:7"] }));
                 const changed = !Object.is(previous, stateCell.value["st_fired:5"]);
                 if (changed)
                     observeCallback(report());
@@ -104,7 +104,7 @@ const Countdown = defineComponent({
                 let status_2: string = stateCell.value["st_status:7"];
                 remaining_2 = deadline.value - performance.now();
                 status_2 = "paused";
-                stateCell.value = Object.freeze({ "st_remaining:1": remaining_2, "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": status_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_remaining:1": remaining_2, "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": status_2 }));
                 return sendSignals($owner, () => {
                     $timerTasks.cancel($afterCommit => $afterCommit());
                 });
@@ -122,7 +122,7 @@ const Countdown = defineComponent({
             return dispatchAction($owner, () => {
                 let status_2: string = stateCell.value["st_status:7"];
                 status_2 = "stopped";
-                stateCell.value = Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": status_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_remaining:1": stateCell.value["st_remaining:1"], "st_fired:5": stateCell.value["st_fired:5"], "st_status:7": status_2 }));
                 return sendSignals($owner, () => {
                     $timerTasks.cancel($afterCommit => $afterCommit());
                 });

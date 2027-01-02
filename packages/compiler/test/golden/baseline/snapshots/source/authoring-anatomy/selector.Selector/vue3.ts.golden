@@ -3,7 +3,7 @@ import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/
 import { requireContextReader } from "@proto.ui/compiler/support/context";
 import { bindViewEpoch, keyFacts } from "@proto.ui/compiler/support/elements";
 import { type FocusRequestOptions, createFocusTarget } from "@proto.ui/compiler/support/traits";
-import { ownMember, readBool, readCallback, readObject, readText } from "@proto.ui/compiler/support/values";
+import { ownMember, readBool, readCallback, readObject, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import { type CSSProperties, type InjectionKey, type PropType, defineComponent, h, inject, onActivated, onBeforeUnmount, onDeactivated, onMounted, provide, shallowRef, watch, watchEffect } from "vue";
 interface SelectorParts {
     readonly root: {
@@ -85,13 +85,13 @@ const Group = defineComponent({
                 const choices = $part_fam_0.partsOf("choice").filter($p => $p().disabled() === false);
                 if (choices.length === 0) {
                     active_2 = "";
-                    stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                    stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] }));
                     return;
                 }
                 if (choices.findIndex($p => $p().label() === active_2) === -1) {
                     active_2 = choices[0]!().label();
                 }
-                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] }));
                 return;
             });
         }
@@ -112,7 +112,7 @@ const Group = defineComponent({
                     pendingEffect = [$part_fam_0.partsOf("root")[0]!];
                 }
                 const sourceView = $part_fam_0.viewGeneration;
-                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": orderChanges_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": orderChanges_2 }));
                 return sendSignals($owner_2, pendingEffect === undefined ? undefined : () => {
                     sourceView === $part_fam_0.viewGeneration && pendingEffect![0]().reconcile();
                 });
@@ -136,7 +136,7 @@ const Group = defineComponent({
                 const operand = target;
                 const operand_2 = focusValue(target, Object.freeze({}));
                 const sourceView = $part_fam_0.viewGeneration;
-                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] }));
                 return sendSignals($owner_2, () => {
                     sourceView === $part_fam_0.viewGeneration && operand().mark();
                 }, () => {
@@ -152,7 +152,7 @@ const Group = defineComponent({
                 const operand = target;
                 const operand_2 = target;
                 const sourceView = $part_fam_0.viewGeneration;
-                stateCell.value = Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_active:1": active_2, "st_orderChanges:3": stateCell.value["st_orderChanges:3"] }));
                 return sendSignals($owner_2, () => {
                     sourceView === $part_fam_0.viewGeneration && operand().mark();
                 }, () => {

@@ -1,7 +1,7 @@
 import { fixtureTransitionTimer as waitTransitionTimer } from "./externs";
 import { type ActionDispatch, LiveInputs, dispatchAction, disposed, finishAction, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { OwnedTaskGroup, type TaskControl, type TaskExit, checkTaskResult, observeNativeTask } from "@proto.ui/compiler/support/owned-tasks";
-import { readBool, readCallback, readNumber, readText } from "@proto.ui/compiler/support/values";
+import { readBool, readCallback, readNumber, readText, reusePublicationCell } from "@proto.ui/compiler/support/values";
 import Vue, { type CreateElement, type PropType, type VNode } from "vue";
 type Data0 = {
     readonly generation: number;
@@ -78,7 +78,7 @@ const AuthoringTransition = Vue.extend({
                     if ($view["st_phase:1"] === "entering") {
                         $view["st_phase:1"] = "entered";
                     }
-                    stateCell.value = Object.freeze({ "st_phase:1": $view["st_phase:1"], "st_generation:3": stateCell.value["st_generation:3"] });
+                    stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_phase:1": $view["st_phase:1"], "st_generation:3": stateCell.value["st_generation:3"] }));
                     return $task.complete(undefined);
                 }
                 if (kind === "leave") {
@@ -86,7 +86,7 @@ const AuthoringTransition = Vue.extend({
                         $view["st_phase:1"] = "closed";
                     }
                 }
-                stateCell.value = Object.freeze({ "st_phase:1": $view["st_phase:1"], "st_generation:3": stateCell.value["st_generation:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_phase:1": $view["st_phase:1"], "st_generation:3": stateCell.value["st_generation:3"] }));
                 return $task.complete(undefined);
             });
         }
@@ -122,7 +122,7 @@ const AuthoringTransition = Vue.extend({
                 phase_2 = "entering";
                 const operand = Object.freeze({ generation: next });
                 const operand_2 = next;
-                stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 }));
                 return sendSignals($owner, () => {
                     $vm.$emit("before-enter", operand);
                 }, () => {
@@ -142,7 +142,7 @@ const AuthoringTransition = Vue.extend({
                 phase_2 = "leaving";
                 const operand = Object.freeze({ generation: next });
                 const operand_2 = next;
-                stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_phase:1": phase_2, "st_generation:3": generation_2 }));
                 return sendSignals($owner, () => {
                     $vm.$emit("before-leave", operand);
                 }, () => {
@@ -174,7 +174,7 @@ const AuthoringTransition = Vue.extend({
                     pendingEffect = [];
                     phase_2 = "entered";
                     pendingEffect_2 = [Object.freeze({ generation: token })];
-                    stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] });
+                    stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] }));
                     return sendSignals($owner, pendingEffect === undefined ? undefined : () => {
                         $timerTasks.cancel($afterCommit => $afterCommit());
                     }, pendingEffect_2 === undefined ? undefined : () => {
@@ -186,7 +186,7 @@ const AuthoringTransition = Vue.extend({
                     phase_2 = "closed";
                     pendingEffect_4 = [Object.freeze({ generation: token })];
                 }
-                stateCell.value = Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] });
+                stateCell.value = reusePublicationCell(stateCell.value, Object.freeze({ "st_phase:1": phase_2, "st_generation:3": stateCell.value["st_generation:3"] }));
                 return sendSignals($owner, pendingEffect_3 === undefined ? undefined : () => {
                     $timerTasks.cancel($afterCommit => $afterCommit());
                 }, pendingEffect_4 === undefined ? undefined : () => {

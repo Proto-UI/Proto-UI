@@ -1189,27 +1189,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/base/src/virtual-list/virtual-list.proto.ts",
-      "entries": [
-        {
-          "kind": "asHook",
-          "name": "as-virtual-list-root"
-        },
-        {
-          "kind": "asHook",
-          "name": "as-virtual-list-viewport"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-virtual-list-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "base-virtual-list-viewport"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/brutalist/src/alert-dialog/action.proto.ts",
       "entries": [
         {
@@ -3223,16 +3202,26 @@
       ]
     },
     {
-      "file": "packages/prototypes/duostrap/src/resizable/resizable.proto.ts",
+      "file": "packages/prototypes/duostrap/src/resizable/handle.proto.ts",
       "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-resizable-handle"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/panel.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-resizable-panel"
-        },
+        }
+      ]
+    },
+    {
+      "file": "packages/prototypes/duostrap/src/resizable/root.proto.ts",
+      "entries": [
         {
           "kind": "prototype",
           "name": "duostrap-resizable-root"
@@ -4632,41 +4621,6 @@
       ]
     },
     {
-      "file": "packages/prototypes/shadcn/src/carousel/carousel.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "shadcn-carousel-root"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-carousel-slide"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-carousel-viewport"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/carousel/next.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "shadcn-carousel-next"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/carousel/previous.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "shadcn-carousel-previous"
-        }
-      ]
-    },
-    {
       "file": "packages/prototypes/shadcn/src/checkbox-group/all.proto.ts",
       "entries": [
         {
@@ -5307,23 +5261,6 @@
         {
           "kind": "prototype",
           "name": "shadcn-progress-value"
-        }
-      ]
-    },
-    {
-      "file": "packages/prototypes/shadcn/src/resizable/resizable.proto.ts",
-      "entries": [
-        {
-          "kind": "prototype",
-          "name": "shadcn-resizable-handle"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-resizable-panel"
-        },
-        {
-          "kind": "prototype",
-          "name": "shadcn-resizable-root"
         }
       ]
     },

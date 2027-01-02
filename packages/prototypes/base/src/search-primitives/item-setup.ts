@@ -4,8 +4,10 @@ import {
   tw,
   type ActionContext,
   type Definition,
+  type OrderedParts,
   type PointerFacts,
 } from '@proto.ui/core/authoring';
+import type { SEARCH_SPEC } from './authoring';
 import type { SearchFamilyEnv } from './family';
 import { searchIncludes } from './membership';
 
@@ -48,8 +50,9 @@ export function setupSearchItem(def: Definition, env: SearchFamilyEnv) {
       disabled: run.get(props.disabled),
     };
   };
-  const position = (run: ActionContext, items = run.anatomy.order.partsOf(family, 'item')) => {
+  const position = (run: ActionContext, notified?: OrderedParts<typeof SEARCH_SPEC.roles.item>) => {
     try {
+      const items = notified ?? run.anatomy.order.partsOf(family, 'item');
       const index = items.indexOfId(run.anatomy.order.idOfSelf(family));
       const total = items.length;
       return { index, total, first: index === 0, last: index >= 0 && index === total - 1 };

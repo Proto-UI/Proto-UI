@@ -1,58 +1,52 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import { asToastViewport, type ToastViewportExposes } from '@proto.ui/prototypes-base/toast';
-import type { ToastViewportProps } from './types';
-import { setupShadcnStyleScope } from '../style-scope';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asToastViewport } from '@proto.ui/prototypes-base/toast/viewport/proto';
+import { setupShadcnStyleScope04 } from '../style-scope/authoring';
 
-const VIEWPORT_PLACEMENTS = [
-  ['top-left', tw('top-6 left-6')],
-  ['top-center', tw('top-6 left-1/2 -translate-x-1/2')],
-  ['top-right', tw('top-6 right-6')],
-  ['bottom-left', tw('bottom-6 left-6')],
-  ['bottom-center', tw('bottom-6 left-1/2 -translate-x-1/2')],
-  ['bottom-right', tw('bottom-6 right-6')],
+const PLACES = [
+  ['top-left', 'top-6 left-6'],
+  ['top-center', 'top-6 left-1/2 -translate-x-1/2'],
+  ['top-right', 'top-6 right-6'],
+  ['bottom-left', 'bottom-6 left-6'],
+  ['bottom-center', 'bottom-6 left-1/2 -translate-x-1/2'],
+  ['bottom-right', 'bottom-6 right-6'],
 ] as const;
 
-export default definePrototype<ToastViewportProps, ToastViewportExposes>({
+export default definePrototype({
   name: 'shadcn-toast-viewport',
   setup(def) {
-    const behavior = asToastViewport();
-    const state = behavior.stateHandles!;
-    setupShadcnStyleScope(def);
-    def.feedback.style.use(
-      tw(
+    const { expanded, hasOpen, position, stackHeight } = asToastViewport();
+    setupShadcnStyleScope04(def);
+    const reducedMotion = def.meta.preference('preference.reducedMotion');
+    def.rule({
+      when: () => true,
+      style: tw(
         'fixed z-50 block w-[356px] max-w-[calc(100vw_-_2rem)] transition-[height] duration-350 ease-[cubic-bezier(0.22,1,0.36,1)]'
-      )
-    );
-    def.rule({
-      when: (w) => w.meta('preference.reducedMotion').eq('reduce'),
-      intent: (i) => i.feedback.style.use(tw('transition-none')),
-    });
-    // While collapsed or empty, keep the viewport click-through so only open
-    // cards receive pointer hits. Once expanded with open messages, switch the
-    // viewport itself to pointer-events-auto so the full stackHeight box
-    // (including inter-card gaps) stays inside the hover region without jitter.
-    def.rule({
-      when: (w) => w.state(state.hasOpen).eq(false),
-      intent: (i) => i.feedback.style.use(tw('h-0')),
+      ),
     });
     def.rule({
-      when: (w) => w.any(w.state(state.hasOpen).eq(false), w.state(state.expanded).eq(false)),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-none')),
+      when: (read) => read.get(reducedMotion) === 'reduce',
+      style: tw('transition-none'),
+    });
+    def.rule({ when: (read) => !read.get(hasOpen), style: tw('h-0') });
+    // Only the cards take the pointer while the pile is closed. The open pile takes it as a whole,
+    // with the gaps between its cards, so that the hover does not flicker.
+    def.rule({
+      when: (read) => !read.get(hasOpen) || !read.get(expanded),
+      style: tw('pointer-events-none'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.expanded).eq(true)),
-      intent: (i) => i.feedback.style.use(tw('pointer-events-auto')),
+      when: (read) => read.get(hasOpen) && read.get(expanded),
+      style: tw('pointer-events-auto'),
     });
     def.rule({
-      when: (w) => w.all(w.state(state.hasOpen).eq(true), w.state(state.stackHeight).gte(1)),
-      intent: (i) => i.feedback.style.use(tw('h-[calc(var(--pui-stack-height)*1px)]')),
+      when: (read) => read.get(hasOpen) && read.get(stackHeight) >= 1,
+      style: tw('h-[calc(var(--pui-stack-height)*1px)]'),
     });
-    for (const [position, placement] of VIEWPORT_PLACEMENTS) {
-      def.rule({
-        when: (w) => w.state(state.position).eq(position),
-        intent: (i) => i.feedback.style.use(placement),
-      });
+    for (let index = 0; index < PLACES.length; index++) {
+      const place = PLACES[index]![0];
+      const tokens = PLACES[index]![1];
+      def.rule({ when: (read) => read.get(position) === place, style: tw(tokens) });
     }
-    return behavior.render;
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
