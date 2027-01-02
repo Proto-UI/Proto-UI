@@ -112,7 +112,7 @@ describe('OverlaySurface capture scroll rAF coalescing', () => {
 
   function setupPositionedOverlay(
     options: Partial<OverlayLayerInputs> = {},
-    root = document.createElement('div'),
+    root: HTMLElement = document.createElement('div'),
     beforeCommit?: (surface: OverlaySurface, controller: AbortController) => void
   ) {
     const win = document.defaultView!;
