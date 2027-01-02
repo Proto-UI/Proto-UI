@@ -315,6 +315,7 @@
       "default": "./dist/input-otp/index.js"
     },
     "./tree": {
+      "proto": "./src/tree/index.ts",
       "types": "./dist/tree/index.d.ts",
       "import": "./dist/tree/index.js",
       "default": "./dist/tree/index.js"
@@ -408,7 +409,14 @@
     "src/tabs/list.proto.ts",
     "src/tabs/root.proto.ts",
     "src/tabs/trigger.proto.ts",
-    "src/tabs/variant-context.ts"
+    "src/tabs/variant-context.ts",
+    "src/tree/arrow.ts",
+    "src/tree/group.proto.ts",
+    "src/tree/index.ts",
+    "src/tree/item.proto.ts",
+    "src/tree/root.proto.ts",
+    "src/tree/toggle.proto.ts",
+    "src/tree/types.ts"
   ],
   "scripts": {
     "build": "node ../../../scripts/build/public-packages.mjs --package @proto.ui/prototypes-brutalist",
