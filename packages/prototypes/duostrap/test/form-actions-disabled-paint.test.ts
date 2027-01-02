@@ -17,7 +17,7 @@ const TEXT_BORDER = {
     text: 'text-paint-[#333_0_1px_1px_rgb(255_255_255/75%)]',
     border: 'border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_#b3b3b3_rgb(0_0_0/10%)]',
   },
-  inverse: {
+  colored: {
     text: 'text-paint-[#fff_0_-1px_0_rgb(0_0_0/25%)]',
     border: 'border-[rgb(0_0_0/10%)_rgb(0_0_0/10%)_rgb(0_0_0/25%)_rgb(0_0_0/10%)]',
   },
@@ -29,7 +29,15 @@ afterEach(async () => {
 });
 
 for (const action of ['submit', 'reset'] as const)
-  for (const variant of ['default', 'inverse'] as const)
+  for (const variant of [
+    'default',
+    'primary',
+    'danger',
+    'success',
+    'info',
+    'warning',
+    'inverse',
+  ] as const)
     it(`Duostrap ${variant} Form ${action} keeps variant paint while disabled`, async () => {
       const root = document.createElement('duostrap-form-root') as any;
       const control = document.createElement(`duostrap-form-${action}`) as any;
@@ -40,9 +48,10 @@ for (const action of ['submit', 'reset'] as const)
       document.body.append(root);
       await flush();
 
+      const textBorder = variant === 'default' ? TEXT_BORDER.default : TEXT_BORDER.colored;
       const disabled = tokens(control);
-      expect(disabled).toContain(TEXT_BORDER[variant].text);
-      expect(disabled).toContain(TEXT_BORDER[variant].border);
+      expect(disabled).toContain(textBorder.text);
+      expect(disabled).toContain(textBorder.border);
       expect(disabled).toContain(duostrapButtonFlatFill[variant]);
       expect(disabled).not.toContain(duostrapButtonRestFill[variant]);
       expect(disabled).toContain('shadow-none');
@@ -52,8 +61,8 @@ for (const action of ['submit', 'reset'] as const)
       setElementProps(root, { disabled: false });
       await flush();
       const enabled = tokens(control);
-      expect(enabled).toContain(TEXT_BORDER[variant].text);
-      expect(enabled).toContain(TEXT_BORDER[variant].border);
+      expect(enabled).toContain(textBorder.text);
+      expect(enabled).toContain(textBorder.border);
       expect(enabled).toContain(duostrapButtonRestFill[variant]);
       expect(enabled).not.toContain(duostrapButtonFlatFill[variant]);
       expect(enabled).not.toContain('shadow-none');

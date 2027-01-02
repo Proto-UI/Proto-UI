@@ -1,41 +1,35 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asFieldRoot,
-  type FieldRootProps,
-  type FieldRootExposes,
-} from '@proto.ui/prototypes-base/field';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asFieldRoot } from '@proto.ui/prototypes-base/field/root/proto';
+import type { FieldRootProps } from '@proto.ui/prototypes-base/field';
 
 export type DuostrapFieldOrientation = 'vertical' | 'horizontal';
 export type DuostrapFieldRootProps = FieldRootProps & {
   orientation?: DuostrapFieldOrientation;
 };
 
-export default definePrototype<DuostrapFieldRootProps, FieldRootExposes>({
+export default definePrototype({
   name: 'duostrap-field-root',
-  modules: asFieldRoot.modules,
   setup(def) {
-    const inherited = asFieldRoot();
-    def.props.define({
-      orientation: { type: 'enum', empty: 'fallback', options: ['vertical', 'horizontal'] },
-    });
-    def.props.setDefaults({ orientation: 'vertical' });
-    def.feedback.style.use(tw('min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]'));
-    def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('block')),
-    });
-    def.rule({
-      when: (w) => w.prop('orientation').eq('horizontal'),
-      intent: (i) => i.feedback.style.use(tw('flex flex-row items-center justify-between gap-3')),
+    const { invalid, disabled } = asFieldRoot();
+    const { orientation } = def.props.define({
+      orientation: {
+        type: 'enum',
+        options: ['vertical', 'horizontal'],
+        default: 'vertical',
+        empty: 'fallback',
+      },
     });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.invalid).eq(true),
-      intent: (i) => i.feedback.style.use(tw('text-destructive')),
+      when: () => true,
+      style: tw('min-w-0 mb-[10px] text-foreground text-[14px] leading-[20px]'),
     });
+    def.rule({ when: (read) => read.get(orientation) === 'vertical', style: tw('block') });
     def.rule({
-      when: (w) => w.state(inherited.stateHandles!.disabled).eq(true),
-      intent: (i) => i.feedback.style.use(tw('opacity-65')),
+      when: (read) => read.get(orientation) === 'horizontal',
+      style: tw('flex flex-row items-center justify-between gap-3'),
     });
-    return inherited.render;
+    def.rule({ when: (read) => read.get(invalid), style: tw('text-destructive') });
+    def.rule({ when: (read) => read.get(disabled), style: tw('opacity-65') });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });

@@ -1,7 +1,18 @@
+import fieldRootProto, { type DuostrapFieldRootProps } from './root.proto';
 import fieldLabelProto from './label.proto';
 import fieldErrorProto from './error.proto';
 import fieldValidityProto from './validity.proto';
+import fieldControlProto from './control.proto';
+import fieldTextareaProto from './textarea.proto';
+import fieldSwitchProto from './switch.proto';
 import type {
+  FieldRootExposes,
+  FieldControlProps,
+  FieldControlExposes,
+  FieldTextareaProps,
+  FieldTextareaExposes,
+  FieldSwitchProps,
+  FieldSwitchExposes,
   FieldLabelExposes,
   FieldDescriptionExposes,
   FieldLabelProps,
@@ -14,11 +25,13 @@ import type {
 import type { Prototype } from '@proto.ui/core';
 import fieldDescriptionProto from './description.proto';
 
-export { default as fieldRoot, default as duostrapFieldRoot } from './root.proto';
+export const fieldRoot = fieldRootProto as Prototype<DuostrapFieldRootProps, FieldRootExposes>;
+export { fieldRoot as duostrapFieldRoot };
 export const fieldLabel: Prototype<FieldLabelProps, FieldLabelExposes> =
   fieldLabelProto as Prototype<FieldLabelProps, FieldLabelExposes>;
 export { fieldLabel as duostrapFieldLabel };
-export { default as fieldControl, default as duostrapFieldControl } from './control.proto';
+export const fieldControl = fieldControlProto as Prototype<FieldControlProps, FieldControlExposes>;
+export { fieldControl as duostrapFieldControl };
 export const fieldDescription: Prototype<FieldDescriptionProps, FieldDescriptionExposes> =
   fieldDescriptionProto as Prototype<FieldDescriptionProps, FieldDescriptionExposes>;
 export { fieldDescription as duostrapFieldDescription };
@@ -52,7 +65,11 @@ export type {
   FieldSwitchAsHookContract,
 } from '@proto.ui/prototypes-base/field';
 
-export { default as fieldTextarea, default as duostrapFieldTextarea } from './textarea.proto';
+export const fieldTextarea = fieldTextareaProto as Prototype<
+  FieldTextareaProps,
+  FieldTextareaExposes
+>;
+export { fieldTextarea as duostrapFieldTextarea };
 export {
   default as fieldSelectTrigger,
   default as duostrapFieldSelectTrigger,
@@ -62,4 +79,5 @@ export type {
   DuostrapFieldSelectTriggerExposes,
   DuostrapFieldSelectTriggerAsHookContract,
 } from './select-trigger.proto';
-export { default as fieldSwitch, default as duostrapFieldSwitch } from './switch.proto';
+export const fieldSwitch = fieldSwitchProto as Prototype<FieldSwitchProps, FieldSwitchExposes>;
+export { fieldSwitch as duostrapFieldSwitch };

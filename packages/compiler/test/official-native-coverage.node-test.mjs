@@ -66,14 +66,18 @@ const calendarCurrent = [
   'base/date-picker/date-picker#datePickerDay current',
 ];
 /** They hear a control, and have no relation of their own. */
-const fieldRoots = ['base', 'shadcn'].flatMap((library) =>
+const fieldRoots = ['base', 'duostrap', 'shadcn'].flatMap((library) =>
   ['field/root', 'form/field', 'form/root'].map((part) => `${library}/${part}`)
 );
-const radioParts = ['base', 'shadcn'].flatMap((library) =>
+const radioParts = ['base', 'duostrap', 'shadcn'].flatMap((library) =>
   ['item', 'root'].map((part) => `${library}/radio-group/${part}`)
 );
 const fieldControls = [
+  'duostrap/field/control',
+  'duostrap/field/switch',
+  'duostrap/field/textarea',
   'base/checkbox-group/root',
+  'duostrap/checkbox-group/root',
   'shadcn/checkbox-group/root',
   ...['base', 'shadcn'].flatMap((library) =>
     ['checkbox', 'control', 'radio-group', 'textarea'].map((part) => `${library}/field/${part}`)
@@ -81,8 +85,10 @@ const fieldControls = [
   'base/field/select-trigger',
   'base/field/switch',
 ];
-const numberFields = ['base', 'brutalist', 'shadcn'].map((library) => `${library}/number-field`);
-const codeFamilies = ['base/input-otp', 'shadcn/input-otp', ...numberFields];
+const numberFields = ['base', 'brutalist', 'duostrap', 'shadcn'].map(
+  (library) => `${library}/number-field`
+);
+const codeFamilies = ['base/input-otp', 'duostrap/input-otp', 'shadcn/input-otp', ...numberFields];
 const codeParts = [
   ...numberFields.map((family) => `${family}/label`),
   ...codeFamilies.flatMap((family) =>
@@ -263,6 +269,7 @@ const gpui = [
   'base/selectable-row/root',
   'base/separator/root',
   'base/input-otp/slot',
+  'duostrap/input-otp/slot',
   'shadcn/input-otp/slot',
   'base/switch/root',
   'base/switch/thumb',
@@ -636,6 +643,7 @@ const targets = {
       'base/select/item',
       'base/select/trigger',
       'base/input-otp/slot',
+      'duostrap/input-otp/slot',
       'shadcn/input-otp/slot',
       ...['base', 'brutalist', 'duostrap', 'liquid-glass', 'shadcn'].flatMap((library) => [
         `${library}/tree/group`,
@@ -820,6 +828,7 @@ const targets = {
     ],
     warns: [
       'base/form/root busy',
+      'duostrap/form/root busy',
       'shadcn/form/root busy',
       ...calendarCurrent,
       'base/calendar/calendar#calendarGrid multiSelectable',
@@ -834,6 +843,7 @@ const targets = {
       ...libraries5.map((library) => `${library}/hover-card/content portal`),
       'base/toast/viewport portal',
       'base/radio-group/item focusSelf',
+      'duostrap/radio-group/item focusSelf',
       'shadcn/radio-group/item focusSelf',
       ...menus.flatMap((menu) => [
         ...menuPanels.flatMap((part) =>
@@ -905,7 +915,7 @@ const targets = {
         `${family}/input spinbutton`,
         `${family}/input labelledBy`,
       ]),
-      ...['base', 'shadcn'].flatMap((library) => [
+      ...['base', 'duostrap', 'shadcn'].flatMap((library) => [
         `${library}/field/control minLength`,
         `${library}/field/textarea minLength`,
         `${library}/field/textarea wrap`,
@@ -1096,7 +1106,6 @@ const withoutIR = [
   'shadcn/switch/root',
 ].sort();
 const withUnresolvedNames = [
-  'duostrap/src/form/action-visual.ts',
   'liquid-glass/src/content-action.ts',
   'shadcn/src/form/action-visual.ts',
   'shadcn/src/number-field/step-visual.ts',

@@ -2,9 +2,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { AdaptToWebComponent, setElementProps } from '@proto.ui/adapter-web-component';
 import { radioGroupRoot, radioGroupItem, radioGroupIndicator } from '../src/radio-group';
 import { switchThumb } from '../src/switch';
-import { fieldRoot, fieldLabel, fieldDescription, fieldError } from '../src/field';
+import { fieldRoot, fieldLabel, fieldDescription, fieldError, fieldSwitch } from '../src/field';
 import fieldTextarea from '../src/field/textarea.proto';
-import fieldSwitch from '../src/field/switch.proto';
 
 type ReadState<T> = { get(): T };
 type HostExposes = {
@@ -223,10 +222,26 @@ describe('duostrap: Field compositions (simulated WC host)', () => {
     expect(m.control.getAttribute('aria-invalid')).toBe('true');
     expect(m.control.getAttribute('aria-errormessage')).toBe(m.error.id);
 
-    await click(m.control);
+    const changes: boolean[] = [];
+    m.control.addEventListener('checkedChange', (e) => {
+      changes.push((e as CustomEvent<{ checked: boolean }>).detail.checked);
+    });
+    for (const type of ['pointerdown', 'pointerup']) {
+      m.label.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, composed: true, pointerId: 1, button: 0 })
+      );
+    }
+    m.label.dispatchEvent(
+      new MouseEvent('click', { bubbles: true, composed: true, button: 0, detail: 1 })
+    );
+    await settle();
     expect(m.control.getExposes().checked.get()).toBe(true);
     expect(thumb.getExposes().checked.get()).toBe(true);
     expect(m.field.getExposes().getValidity().filled).toBe(true);
+    await click(m.control);
+    expect(m.control.getExposes().checked.get()).toBe(false);
+    expect(thumb.getExposes().checked.get()).toBe(false);
+    expect(changes).toEqual([true, false]);
   });
 
   it('inherits Field disabled/readOnly policy on FieldSwitch and restores it', async () => {

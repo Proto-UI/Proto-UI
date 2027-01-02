@@ -33,10 +33,18 @@ import {
   accordionContent,
 } from '../src/accordion';
 import { collapsibleRoot, collapsibleTrigger, collapsibleContent } from '../src/collapsible';
-import { fieldRoot, fieldControl, fieldLabel, fieldDescription, fieldError } from '../src/field';
+import {
+  fieldRoot,
+  fieldControl,
+  fieldTextarea,
+  fieldLabel,
+  fieldDescription,
+  fieldError,
+} from '../src/field';
 import { fieldsetRoot, fieldsetLegend, fieldsetDescription } from '../src/fieldset';
 import { formRoot, formField, formSubmit, formReset } from '../src/form';
 import { inputRoot } from '../src/input';
+import { inputOtpRoot as baseCodeRoot } from '@proto.ui/prototypes-base/input-otp';
 import {
   inputOtpRoot,
   inputOtpInput,
@@ -47,6 +55,7 @@ import {
 import {
   numberFieldRoot,
   numberFieldInput,
+  numberFieldLabel,
   numberFieldControl,
   numberFieldIncrement,
   numberFieldDecrement,
@@ -97,6 +106,7 @@ const protos = [
   collapsibleContent,
   fieldRoot,
   fieldControl,
+  fieldTextarea,
   fieldLabel,
   fieldDescription,
   fieldError,
@@ -109,12 +119,14 @@ const protos = [
   formReset,
   inputRoot,
   inputOtpRoot,
+  baseCodeRoot,
   inputOtpInput,
   inputOtpControl,
   inputOtpSlot,
   inputOtpSeparator,
   numberFieldRoot,
   numberFieldInput,
+  numberFieldLabel,
   numberFieldControl,
   numberFieldIncrement,
   numberFieldDecrement,
@@ -507,6 +519,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     document.body.append(root);
     await settle();
     const input = editor(control);
+    expect(root.getAttribute('data-pui-style')?.split(/\s+/)).toContain('block');
     expect(root.hasAttribute('data-invalid')).toBe(false);
     expect(input.getAttribute('aria-labelledby')).toBe(label.id);
     expect(input.getAttribute('aria-describedby')).toBe(help.id);
@@ -518,11 +531,15 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(input.getAttribute('aria-invalid')).not.toBe('true');
     await update(root, {
       invalid: true,
+      orientation: 'horizontal',
       errors: ['Owner rejected the account'],
       required: true,
       readOnly: true,
     });
     expect(root.getExposes().invalid.get()).toBe(true);
+    expect(root.getAttribute('data-pui-style')?.split(/\s+/)).toContain('flex-row');
+    expect(input.getAttribute('aria-labelledby')).toBe(label.id);
+    expect(editor(control)).toBe(input);
     expect(root.hasAttribute('data-invalid')).toBe(true);
 
     expect(input.getAttribute('aria-errormessage')).toBe(error.id);
@@ -533,6 +550,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(input.hasAttribute('aria-describedby')).toBe(false);
     await update(root, { invalid: false, required: true, readOnly: false });
     expect(editor(control)).toBe(input);
+    expect(root.getAttribute('data-pui-style')?.split(/\s+/)).toContain('block');
     expect(root.hasAttribute('data-invalid')).toBe(false);
     expect(input.hasAttribute('aria-errormessage')).toBe(false);
     expect(input.readOnly).toBe(false);
@@ -567,7 +585,7 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(group.getAttribute('aria-describedby')).toBe(description.id);
     expect(form.getExposes().getValues()).toEqual({ name: 'Ada' });
     await click(submit);
-    expect(submitted).toHaveLength(1);
+    expect(submitted).toEqual([{ submissionId: 1, values: { name: 'Ada' } }]);
     await update(group, { disabled: true });
     expect(editor(control).disabled).toBe(true);
     // Fieldset controls descendants; Form action policy remains independently owned.
@@ -583,6 +601,86 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(resets).toHaveLength(1);
     expect(editor(control).value).toBe('Ada');
     expect(form.getExposes().submitted.get()).toBe(false);
+  });
+
+  it('submits from the single-line editor but keeps Enter in the multiline editor', async () => {
+    const form = part(formRoot);
+    const name = part(formField, { name: 'name' });
+    const notes = part(formField, { name: 'notes' });
+    const single = part(fieldControl, { defaultValue: 'Lin' });
+    const multi = part(fieldTextarea, { defaultValue: 'first' });
+    name.append(single);
+    notes.append(multi);
+    form.append(name, notes);
+    document.body.append(form);
+    await settle();
+    const values: unknown[] = [];
+    form.addEventListener('submit', (e) => {
+      if (e instanceof CustomEvent) values.push(e.detail.values);
+    });
+    const input = editor(single);
+    const area = multi.querySelector('textarea')!;
+    const enter = (el: HTMLElement) =>
+      el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, composed: true })
+      );
+    area.focus();
+    await settle();
+    enter(area);
+    await settle();
+    expect(values).toEqual([]);
+    // Supply the native edit explicitly in the simulated host; Chromium covers the default action.
+    area.value = 'first\nsecond';
+    area.dispatchEvent(
+      new InputEvent('input', { bubbles: true, composed: true, inputType: 'insertLineBreak' })
+    );
+    await settle();
+    input.focus();
+    await settle();
+    enter(input);
+    await settle();
+    expect(values).toEqual([{ name: 'Lin', notes: 'first\nsecond' }]);
+    expect(editor(single)).toBe(input);
+    expect(multi.querySelector('textarea')).toBe(area);
+  });
+
+  it('keeps the same code editor and reads Field invalid across Base and Duostrap roots', async () => {
+    const red = (node: Element) =>
+      [node, ...node.querySelectorAll('[data-pui-style]')].some((el) =>
+        (el.getAttribute('data-pui-style') ?? '').split(/\s+/).includes('text-[#953b39]')
+      );
+    for (const owner of [baseCodeRoot, inputOtpRoot]) {
+      const field = part(fieldRoot),
+        code = part(owner, { defaultValue: '07', length: 2 });
+      const input = part(inputOtpInput),
+        first = part(inputOtpSlot, { index: 0 }),
+        second = part(inputOtpSlot, { index: 1 });
+      code.append(input, first, second);
+      field.append(code);
+      document.body.append(field);
+      await settle();
+      const host = editor(input);
+      expect(host.value).toBe('07');
+      await update(field, { invalid: true });
+      expect([red(input), red(first), red(second)]).toEqual([true, true, true]);
+      await update(field, { invalid: false });
+      expect([red(input), red(first), red(second)]).toEqual([false, false, false]);
+      if (owner === inputOtpRoot) {
+        await update(code, { invalid: true, defaultValue: '07', length: 2 });
+        expect([red(input), red(first), red(second)]).toEqual([true, true, true]);
+        await update(code, { invalid: false, defaultValue: '07', length: 2 });
+      }
+      await update(second, { index: 1, invalid: true });
+      expect([red(input), red(first), red(second)]).toEqual([false, false, true]);
+      await type(input, '09');
+      expect([first.getExposes().character.get(), second.getExposes().character.get()]).toEqual([
+        '0',
+        '9',
+      ]);
+      expect(editor(input)).toBe(host);
+      field.remove();
+      await settle();
+    }
   });
 
   it('keeps Number and OTP modules, Field reports and typed Form values together', async () => {
@@ -601,7 +699,12 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     otp.append(otpControl, slot, separator);
     numberField.append(number);
     otpField.append(otp);
-    form.append(numberField, otpField);
+    const submit = part(formSubmit);
+    const submissions: unknown[] = [];
+    form.addEventListener('submit', (event) =>
+      submissions.push((event as unknown as CustomEvent<unknown>).detail)
+    );
+    form.append(numberField, otpField, submit);
     document.body.append(form);
     await settle();
     expect(form.getExposes().getValues()).toEqual({ quantity: 2, code: '12' });
@@ -610,19 +713,49 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     expect(numberControl.querySelectorAll('input')).toHaveLength(1);
     expect(otpControl.querySelectorAll('input')).toHaveLength(1);
     await click(increment);
-    await type(otpControl, '3456');
-    expect(form.getExposes().getValues()).toEqual({ quantity: 3, code: '3456' });
-    expect(slot.getExposes().character.get()).toBe('3');
+    await type(otpControl, '0072');
+    expect(form.getExposes().getValues()).toEqual({ quantity: 3, code: '0072' });
+    expect(slot.getExposes().character.get()).toBe('0');
     expect(otp.getExposes().complete.get()).toBe(true);
+    await click(submit);
+    expect(submissions).toEqual([{ submissionId: 1, values: { quantity: 3, code: '0072' } }]);
+    const native = editor(numberControl);
     form.getExposes().requestReset();
     await settle();
     expect(form.getExposes().getValues()).toEqual({ quantity: 2, code: '12' });
-    expect(editor(numberControl).value).toBe('2');
+    expect(editor(numberControl)).toBe(native);
+    expect(native.value).toBe('2');
     expect(editor(otpControl).value).toBe('12');
     await update(number, { value: 10, min: 0, max: 10, readOnly: true });
     await click(decrement);
     expect(number.getExposes().value.get()).toBe(10);
     expect(editor(numberControl).readOnly).toBe(true);
+  });
+
+  it('keeps the same Number Field editor when a bounded owner changes or becomes read-only', async () => {
+    const root = part(numberFieldRoot, { defaultValue: 2, min: 0, max: 3, step: 1 });
+    const label = part(numberFieldLabel);
+    label.textContent = 'Quantity';
+    const control = part(numberFieldInput);
+    const increment = part(numberFieldIncrement);
+    root.append(label, control, increment);
+    document.body.append(root);
+    await settle();
+    const native = editor(control);
+    expect(native.value).toBe('2');
+    expect(label.textContent).toContain('Quantity');
+    expect(native.getAttribute('data-pui-style')).toContain('tabular-nums');
+    await click(increment);
+    await click(increment);
+    expect(root.getExposes().value.get()).toBe(3);
+    expect(native.value).toBe('3');
+    await update(root, { value: 1, readOnly: true });
+    expect(editor(control)).toBe(native);
+    expect(native.readOnly).toBe(true);
+    expect(native.getAttribute('data-pui-style')).toContain('cursor-not-allowed');
+    await click(increment);
+    expect(root.getExposes().value.get()).toBe(1);
+    expect(native.value).toBe('1');
   });
 
   it('does not let OTP composition or its paint become a second controlled value owner', async () => {
@@ -672,6 +805,13 @@ describe('Duostrap primitives/layout: real WC runtime, not native paint acceptan
     );
     document.body.append(root);
     await settle();
+    const layout = () => (root.getAttribute('data-pui-style') ?? '').split(/\s+/);
+    expect(layout()).toContain('flex-col');
+    await update(root, { value: ['a'], orientation: 'horizontal' });
+    expect(layout()).toEqual(expect.arrayContaining(['flex-row', 'flex-wrap']));
+    await update(root, { value: ['a'], orientation: 'vertical' });
+    expect(layout()).toContain('flex-col');
+    expect(layout()).not.toContain('flex-row');
     const glyph = () => all.querySelector('svg path')?.getAttribute('d');
     expect(all.getAttribute('aria-checked')).toBe('mixed');
     expect(glyph()).toBe('M5 12H19');

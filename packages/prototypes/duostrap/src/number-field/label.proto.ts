@@ -1,17 +1,14 @@
-import type {
-  NumberFieldLabelExposes,
-  NumberFieldPartProps,
-} from '@proto.ui/prototypes-base/number-field';
-import { definePrototype, tw } from '@proto.ui/core';
-import { asNumberFieldLabel } from '@proto.ui/prototypes-base/number-field';
-export default definePrototype<NumberFieldPartProps, NumberFieldLabelExposes>({
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asNumberFieldLabel } from '@proto.ui/prototypes-base/number-field/label/proto';
+
+export default definePrototype({
   name: 'duostrap-number-field-label',
-  modules: asNumberFieldLabel.modules,
   setup(def) {
-    const inherited = asNumberFieldLabel();
-    def.feedback.style.use(
-      tw('block w-full mb-[5px] font-sans text-[14px] font-normal leading-[20px]')
-    );
-    return inherited.render;
+    asNumberFieldLabel();
+    def.rule({
+      when: () => true,
+      style: tw('block w-full mb-[5px] font-sans text-[14px] font-normal leading-[20px]'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
