@@ -66,6 +66,7 @@ type WebProjectorRecord = {
   dependencyRefs: Set<A11ySemanticObjectRef>;
   projections: Map<string, RelationProjection>;
   relationClearRevision: number;
+  relationReconcileRevision: number;
   updateRevision: number;
   // Released before record.target changes, including an A -> null -> A transition.
   scalarAttributes: ScalarAttributes;
@@ -667,7 +668,8 @@ export function createWebA11yProjectionRegistry(
     attr: string,
     append: boolean,
     tokens: readonly string[] | null,
-    value?: string
+    value?: string,
+    isCurrent?: () => boolean
   ) => {
     const current = record.projections.get(key);
     if (
@@ -684,6 +686,7 @@ export function createWebA11yProjectionRegistry(
     const superseded = clearProjection(record, key);
     if (
       superseded === true ||
+      isCurrent?.() === false ||
       record.snapshot !== snapshot ||
       record.detached ||
       !record.target ||
@@ -726,7 +729,10 @@ export function createWebA11yProjectionRegistry(
   };
 
   const reconcileSource = (record: WebProjectorRecord) => {
+    const revision = ++record.relationReconcileRevision;
     const dependencyRefs = record.dependencyRefs;
+    const current = () =>
+      record.relationReconcileRevision === revision && record.dependencyRefs === dependencyRefs;
     const active = new Set<string>();
     if (record.target && record.snapshot) {
       for (const [key, attr] of ARIA_RELATION_ATTRS) {
@@ -735,20 +741,27 @@ export function createWebA11yProjectionRegistry(
         active.add(key);
         const refs = relation.filter(isA11ySemanticObjectRef);
         const tokens = refs.length === relation.length ? resolveTargets(record, refs, key) : null;
-        // Reentry can replace the source's dependencies while generating an ID.
-        if (record.dependencyRefs !== dependencyRefs) return;
+        // A later ID assignment can retire or replace an already-resolved target. A
+        // nested reconciliation can then invalidate this whole ordered group without
+        // changing the source's dependency refs.
+        if (!current()) return;
         applyRelationProjection(
           record,
           key,
           attr,
           record.snapshot.relationModes?.[key] === 'append',
-          tokens
+          tokens,
+          undefined,
+          current
         );
-        if (record.dependencyRefs !== dependencyRefs) return;
+        if (!current()) return;
       }
     }
     for (const [key, projection] of record.projections) {
-      if (projection.value === undefined && !active.has(key)) clearProjection(record, key);
+      if (projection.value === undefined && !active.has(key)) {
+        clearProjection(record, key);
+        if (!current()) return;
+      }
     }
   };
 
@@ -1010,6 +1023,7 @@ export function createWebA11yProjectionRegistry(
         dependencyRefs: new Set(),
         projections: new Map(),
         relationClearRevision: 0,
+        relationReconcileRevision: 0,
         updateRevision: 0,
         detached: false,
         disposed: false,
