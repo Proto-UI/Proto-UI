@@ -19,6 +19,7 @@ import {
   ISOLATED_PREVIEW_ENTRIES,
   VIRTUAL_PREVIEW_ENTRIES,
   REQUIRED_WC_LINKS,
+  GLASS_RESIZABLE_WC_ONLY_IDS,
   isPreviewEntry,
   previewId,
 } from './compiled-components-manifest.mjs';
@@ -76,6 +77,17 @@ function printHeader(entry) {
   ]);
 }
 
+/** A Vite-only WC module never has a sibling file to statically import. */
+export function shouldDeferWcModule(id, hasDiskModule, extension) {
+  return (
+    !hasDiskModule ||
+    extension ||
+    /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
+    id.startsWith('duostrap-resizable-') ||
+    id.startsWith('liquid-glass-')
+  );
+}
+
 /** @returns {Promise<Map<string, string>>} Standalone, byte-for-byte checked-in products. */
 export async function compileExpectedOutputs() {
   const entries = [
@@ -105,9 +117,13 @@ export async function compileExpectedOutputs() {
     const disk = 'surface' in entry;
     if (disk) outputs.set(`${entry.id}.ts`, printHeader(entry) + emitted);
     // 已有的 Tabs Content 和光学 Surface 由消费方连同完整的展示策略注册。
-    if (IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) || (!disk && REQUIRED_WC_LINKS.has(entry)))
+    const liveVirtual = GLASS_RESIZABLE_WC_ONLY_IDS.has(entry.id);
+    if (
+      IR_ONLY_PROTOTYPE_ENTRIES.includes(entry) ||
+      (!disk && !liveVirtual && REQUIRED_WC_LINKS.has(entry))
+    )
       continue;
-    const extension = !disk || !isPreviewEntry(entry);
+    const extension = (!disk && !liveVirtual) || !isPreviewEntry(entry);
     const specifier = disk ? `./${entry.id}` : `virtual:proto-ui/wc/${entry.id}`;
     if (!disk)
       virtualTypes.push(
@@ -138,19 +154,14 @@ export async function compileExpectedOutputs() {
     const propKeys = ir.props.map((p) => p.name);
     // This host callback is deliberately public only on these existing interactive products.
     if (
-      (extension && emitted.includes('set styleProjection(')) ||
+      ((extension || liveVirtual) && emitted.includes('set styleProjection(')) ||
       /-(button|toggle|checkbox-root|checkbox-indicator|input-root|textarea-root|(?:progress|meter)-(?:root|track|label|indicator|value))$/.test(
         id
       )
     )
       propKeys.push('styleProjection');
-    // 大型联编族、编辑器与 Liquid Glass 部件只在第一次实际挂载前加载。注册仍同步完成。
-    const lazy =
-      extension ||
-      /-(?:progress|meter)-|-(?:input|textarea)-root$/.test(id) ||
-      id.startsWith('duostrap-resizable-') ||
-      id.startsWith('liquid-glass-');
-    if (!lazy) imports.push(`import { ${componentName} } from './${entry.id}';`);
+    const lazy = shouldDeferWcModule(id, disk, extension);
+    if (!lazy) imports.push(`import { ${componentName} } from '${specifier}';`);
     const fields = [
       `tagName: '${tagName}'`,
       lazy

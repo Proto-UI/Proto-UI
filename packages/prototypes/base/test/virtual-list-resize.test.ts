@@ -294,3 +294,85 @@ it('checks only the live request stamp without expanding commit authority', () =
   expect(collection.isRequestCurrent?.(request)).toBe(false);
   expect(collection.commit(request, request.keys)).toBe(false);
 });
+
+it.each(['snapshot', 'offset'] as const)(
+  'never scrolls a replaced materializer after reentrant %s',
+  async (when) => {
+    const f = fixture(),
+      snapshot = f.collection.snapshot;
+    await flush();
+    const original = f.rows();
+    let replacement: ReturnType<typeof attachWebVirtualList> | undefined;
+    let armed = true;
+    let offset = f.viewport.scrollTop;
+    const replace = () => {
+      if (!armed) return;
+      armed = false;
+      f.collection.retireMaterializer();
+      replacement = attachWebVirtualList({
+        viewport: f.viewport,
+        content: f.content,
+        collection: f.collection,
+        estimateSize: 20,
+        renderItem(key) {
+          const row = document.createElement('div');
+          row.textContent = key;
+          row.getBoundingClientRect = () => ({ height: 20 }) as DOMRect;
+          return row;
+        },
+      });
+      active.push(replacement);
+      expect(replacement.ensureVisible('row-2', 'start')).toBe(true);
+      expect(f.viewport.scrollTop).toBe(40);
+    };
+    if (when === 'snapshot') {
+      f.collection.snapshot = () => {
+        const prior = snapshot();
+        replace();
+        return prior;
+      };
+    } else {
+      Object.defineProperty(f.viewport, 'scrollTop', {
+        configurable: true,
+        get() {
+          replace();
+          return offset;
+        },
+        set(value: number) {
+          offset = value;
+        },
+      });
+    }
+    expect(f.host.ensureVisible('row-12', when === 'snapshot' ? 'start' : 'nearest')).toBe(false);
+    expect(replacement).toBeDefined();
+    console.log('RETIRED_ENSURE_VISIBLE', when, f.viewport.scrollTop);
+    expect(f.viewport.scrollTop).toBe(40);
+    expect(f.collection.snapshot().materializedKeys).toEqual(['row-2', 'row-3', 'row-4']);
+    expect(f.rows().every((row) => !original.includes(row))).toBe(true);
+    expect(replacement!.ensureVisible('row-4', 'start')).toBe(true);
+    expect(f.viewport.scrollTop).toBe(80);
+    expect(f.rows().map((row) => row.textContent)).toEqual(['row-4', 'row-5', 'row-6']);
+  }
+);
+
+it('does not use obsolete geometry when the collection generation changes during snapshot', async () => {
+  const f = fixture(),
+    snapshot = f.collection.snapshot;
+  await flush();
+  let replace = true;
+  f.collection.snapshot = () => {
+    const prior = snapshot();
+    if (replace) {
+      replace = false;
+      f.collection.setItems(Array.from({ length: 20 }, (_, i) => `new-${i}`));
+    }
+    return prior;
+  };
+  expect(f.host.ensureVisible('row-12', 'start')).toBe(false);
+  console.log('SUPERSEDED_ENSURE_VISIBLE', f.viewport.scrollTop);
+  expect(f.viewport.scrollTop).toBe(0);
+  expect(f.rows().map((row) => row.textContent)).toEqual(['new-0', 'new-1', 'new-2']);
+  expect(f.host.ensureVisible('new-2', 'start')).toBe(true);
+  expect(f.viewport.scrollTop).toBe(40);
+  expect(f.rows().map((row) => row.textContent)).toEqual(['new-2', 'new-3', 'new-4']);
+});

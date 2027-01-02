@@ -34,7 +34,7 @@ export interface WindowedCollection {
 /** Complete logical identity is independent of physical Anatomy membership. No host units enter this model. */
 export function createWindowedCollection(
   policy: { overscanItems?: number; maxMaterializedItems?: number } = {}
-): WindowedCollection {
+): WindowedCollection & { readonly getLogicalCount: () => number } {
   let keys: string[] = [],
     revision = 0,
     generation = 0,
@@ -89,6 +89,8 @@ export function createWindowedCollection(
   return {
     configure,
     snapshot,
+    // Read the existing owned identity without constructing a WindowSnapshot.
+    getLogicalCount: () => keys.length,
     invalidate,
     acquireMaterializer(onRetired) {
       if (materializer) throw new Error('Windowed Collection already has an active materializer');
@@ -174,6 +176,7 @@ export function createWindowedCollection(
     },
     reject(request) {
       if (
+        status !== 'requesting' ||
         request.generation !== generation ||
         !requested ||
         request.start !== requested.start ||
