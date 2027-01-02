@@ -4,7 +4,8 @@
 import { type ActionDispatch, type ActionResult, LiveInputs, actionValue, committed as committed_2, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { ElementProvider, HostRoot, bindViewEpoch, createElementContext, upgradeProperties, withMountConfirmation } from "@proto.ui/compiler/support/elements";
-import { checkConstrainedNumberList, listAt, listSum, listWith, omittedInput, presentInput, prevProp, readBool, readCallback, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackFiniteList, readNumber, readNumberList, retainInputs } from "@proto.ui/compiler/support/values";
+import { mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
+import { checkConstrainedNumberList, listAt, listSum, listWith, omittedInput, presentInput, prevProp, readBool, readCallback, readEnum, readFallbackBool, readFallbackEnum, readFallbackFinite, readFallbackFiniteList, readNumber, readNumberList, retainInputs } from "@proto.ui/compiler/support/values";
 interface Base_resizableParts {
     readonly root: {
         readonly __limitPanel: (a0: number, a1: number, a2: number, a3: number) => void;
@@ -18,6 +19,7 @@ const RESIZABLE_CONTEXT = createElementContext<Data4>("base-resizable");
 const Base_resizableDomain = createElementContext<PartScope<Base_resizableParts>>("Base_resizableDomain");
 type DuostrapResizableRootOrientation = ("horizontal" | "vertical");
 type DuostrapResizableRootDirection = ("ltr" | "rtl");
+type DuostrapResizableRootPuiCheckedStyleToken = ("font-sans" | "font-mono");
 interface DuostrapResizableRootEvents {
     readonly sizesChange: globalThis.CustomEvent<Data5>;
     readonly sizesCommit: globalThis.CustomEvent<Data5>;
@@ -313,8 +315,6 @@ export interface DuostrapResizableRootHandle extends DuostrapResizableRootProjec
     requestSizes(next: Data0, commit?: boolean): ActionDispatch<boolean>;
     cancelResize(): ActionDispatch<boolean>;
 }
-const $tokens = ["flex", "min-w-0", "min-h-0", "flex-col", "direction-ltr", "direction-rtl", "h-full", "w-full", "max-w-full", "font-sans", "text-foreground", "text-[14px]", "leading-[20px]"];
-const $groups = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 type DuostrapResizableRootView = {
     readonly root: HTMLElement;
     readonly owner: LiveInputs<unknown>;
@@ -333,7 +333,7 @@ class DuostrapResizableRoot extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["sizes", "defaultSizes", "step", "disabled", "readOnly", "orientation", "direction", "styleProjection"]);
+        upgradeProperties(this, ["sizes", "defaultSizes", "step", "disabled", "readOnly", "orientation", "direction", "puiCheckedStyleToken", "styleProjection"]);
     }
     #invalidate: (() => void) | undefined;
     #in_sizes: Data0 | undefined;
@@ -413,6 +413,15 @@ class DuostrapResizableRoot extends HTMLElement {
         this.#provider0.publish();
         this.#view?.observe();
     }
+    #in_puiCheckedStyleToken: DuostrapResizableRootPuiCheckedStyleToken | undefined;
+    get puiCheckedStyleToken(): DuostrapResizableRootPuiCheckedStyleToken | undefined {
+        return this.#in_puiCheckedStyleToken;
+    }
+    set puiCheckedStyleToken(value: DuostrapResizableRootPuiCheckedStyleToken | undefined) {
+        this.#in_puiCheckedStyleToken = value;
+        this.#invalidate?.();
+        this.#view?.observe();
+    }
     #in_styleProjection: ((projection: DuostrapResizableRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     get styleProjection(): ((projection: DuostrapResizableRootProjection) => Partial<CSSStyleDeclaration>) | undefined {
         return this.#in_styleProjection;
@@ -429,6 +438,7 @@ class DuostrapResizableRoot extends HTMLElement {
         readOnly: boolean | undefined;
         orientation: DuostrapResizableRootOrientation | undefined;
         direction: DuostrapResizableRootDirection | undefined;
+        puiCheckedStyleToken: DuostrapResizableRootPuiCheckedStyleToken | undefined;
         styleProjection: ((projection: DuostrapResizableRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "sizes"))
@@ -491,6 +501,13 @@ class DuostrapResizableRoot extends HTMLElement {
             this.#provider0.publish();
             this.#view?.observe();
         }
+        if (Object.hasOwn($nextProps, "puiCheckedStyleToken"))
+            this.puiCheckedStyleToken = $nextProps["puiCheckedStyleToken"] as DuostrapResizableRootPuiCheckedStyleToken | undefined;
+        else if (this.#in_puiCheckedStyleToken !== undefined) {
+            this.#in_puiCheckedStyleToken = undefined;
+            this.#invalidate?.();
+            this.#view?.observe();
+        }
         if (Object.hasOwn($nextProps, "styleProjection"))
             this.styleProjection = $nextProps["styleProjection"] as ((projection: DuostrapResizableRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         else if (this.#in_styleProjection !== undefined) {
@@ -516,7 +533,8 @@ class DuostrapResizableRoot extends HTMLElement {
             disabled: readFallbackBool(this.#has_disabled, this.#in_disabled, prevProp($prev, "disabled"), false),
             readOnly: readFallbackBool(this.#has_readOnly, this.#in_readOnly, prevProp($prev, "readOnly"), false),
             orientation: readFallbackEnum(this.#has_orientation, this.#in_orientation, prevProp($prev, "orientation"), "horizontal", ["horizontal", "vertical"]),
-            direction: readFallbackEnum(this.#has_direction, this.#in_direction, prevProp($prev, "direction"), "ltr", ["ltr", "rtl"])
+            direction: readFallbackEnum(this.#has_direction, this.#in_direction, prevProp($prev, "direction"), "ltr", ["ltr", "rtl"]),
+            puiCheckedStyleToken: this.#in_puiCheckedStyleToken as unknown === undefined ? "font-sans" : readEnum(this.#in_puiCheckedStyleToken, ["font-sans", "font-mono"], "DuostrapResizableRoot.puiCheckedStyleToken")
         }));
         const $owner = new LiveInputs($readInputs);
         const $initialInputs = $readInputs();
@@ -1199,19 +1217,16 @@ class DuostrapResizableRoot extends HTMLElement {
         this.#invalidate = $invalidate;
         const $render = () => {
             const $renderInputs = $owner.read();
-            const $t: number[] = [];
-            $t.push(0, 1, 2);
+            const $t: string[] = [];
+            $t.push("flex", "min-w-0", "min-h-0");
             if (orientation === "vertical")
-                $t.push(3);
+                $t.push("flex-col");
             if (direction === "rtl")
-                $t.push(5);
+                $t.push("direction-rtl");
             else if (direction === "ltr")
-                $t.push(4);
-            $t.push(6, 7, 1, 2, 8, 9, 10, 11, 12);
-            const $merged = new Map<number, string>();
-            for (const $i of $t)
-                $merged.set($groups[$i]!, $tokens[$i]!);
-            this.#hostRoot.attribute("data-pui-style", [...$merged.values()].join(" "));
+                $t.push("direction-ltr");
+            $t.push(...$renderInputs.puiCheckedStyleToken === "font-mono" ? Object.freeze(["h-full", "w-full", "min-w-0", "min-h-0", "max-w-full", "font-mono", "text-foreground", "text-[14px]", "leading-[20px]"]) : Object.freeze(["h-full", "w-full", "min-w-0", "min-h-0", "max-w-full", "font-sans", "text-foreground", "text-[14px]", "leading-[20px]"]));
+            this.#hostRoot.attribute("data-pui-style", mergeTwTokensV0($t).tokens.join(" "));
             this.#hostRoot.styles(readCallback(this.#in_styleProjection, "DuostrapResizableRoot.styleProjection")?.(Object.freeze({
                 sizes: sizes
             })));
