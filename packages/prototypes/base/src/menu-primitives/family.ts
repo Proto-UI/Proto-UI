@@ -481,7 +481,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
       initialize: (read) => {
         const ctx = read.get(parent);
         return (
-          ctx.kind === 'some' && !!ctx.value.value && ctx.value.value === read.get(props.value)
+          ctx.kind === 'some' && ctx.value.value !== '' && ctx.value.value === read.get(props.value)
         );
       },
     });
@@ -494,7 +494,12 @@ export function createMenuFamily(slug: string, navigation: boolean) {
         return ctx.kind === 'some' ? contentId(ctx.value.id, read.get(props.value)) : '';
       })
     );
-    a11y.name(def.derive('label', (read) => read.get(props.a11yLabel) || read.get(props.value)));
+    a11y.name(
+      def.derive('label', (read) => {
+        const label = read.get(props.a11yLabel);
+        return label === '' ? read.get(props.value) : label;
+      })
+    );
     def.context.provide(contentContext, (read) => ({
       value: read.get(props.value),
       open: read.get(open),
@@ -561,7 +566,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
     };
     const sync = def.action('syncContent', (run) => {
       const ctx = run.context.tryRead(context);
-      const next = !!ctx?.value && ctx.value === run.get(props.value);
+      const next = ctx !== null && ctx.value !== '' && ctx.value === run.get(props.value);
       if (!next && run.get(open)) retire();
       run.set(open, next);
     });
@@ -611,7 +616,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
             operation.isCurrent() &&
             token === epoch &&
             current?.() === ticket &&
-            (!keyboard || hasFocus?.get());
+            (!keyboard || hasFocus?.get() === true);
           if (!valid()) return;
           const deliver = () => {
             if (valid())
@@ -645,7 +650,7 @@ export function createMenuFamily(slug: string, navigation: boolean) {
           }
           if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
           const enterSub = (row as MenuPart).getExpose<() => void>('__enterSubmenu');
-          if (event.key === 'ArrowRight' && enterSub) {
+          if (event.key === 'ArrowRight' && enterSub !== undefined) {
             if (!row.get('disabled')) enterSub();
             return;
           }
