@@ -267,3 +267,224 @@ test('a surface with one axis moves, waits and follows its axis', async (t) => {
       assert.deepEqual(result.box.slice(1), ['system', 0, 0]);
     });
 });
+
+test('a Web scroll surface reveals only a current nearest-role logical descendant', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.PUI_CHROMIUM_EXECUTABLE });
+  t.after(() => browser.close());
+  const { support } = await inputTraces(
+    browser,
+    'web-components',
+    ['PartParticipant', 'ScrollSurface'],
+    {
+      support: `
+        export { PartParticipant } from '@proto.ui/compiler/support/anatomy';
+        export { ScrollSurface } from '@proto.ui/compiler/support/viewport';
+      `,
+    },
+    async () => {
+      const { PartParticipant, ScrollSurface } = window.consumer;
+      const add = (parent, tag, style) => {
+        const element = document.createElement(tag);
+        element.style.cssText = style;
+        parent.append(element);
+        return element;
+      };
+      const root = add(document.body, 'main', 'height: 180px; width: 250px; overflow: auto;');
+      const input = add(document.body, 'input', '');
+      add(root, 'div', 'height: 60px;');
+      const surfaceNode = add(
+        root,
+        'section',
+        'height: 100px; width: 120px; overflow: auto; scroll-padding: 5px;'
+      );
+      add(root, 'div', 'height: 300px;');
+      const rootPart = new PartParticipant('root', true);
+      const rootLife = new AbortController();
+      rootPart.attach(root, rootLife.signal, {});
+      const makePart = (role, parent, node, resolveTarget) => {
+        const part = new PartParticipant(role, false);
+        part.bind(parent);
+        let life = new AbortController();
+        const attach = () => part.attach(node, life.signal, {}, undefined, resolveTarget);
+        const read = () => part.domain.partsOf(role)[part.indexOfSelf()];
+        attach();
+        return {
+          part,
+          read,
+          retire: () => life.abort(),
+          replace: () => {
+            life.abort();
+            life = new AbortController();
+            attach();
+          },
+        };
+      };
+      const owner = makePart('content', rootPart, surfaceNode);
+      const scroll = new ScrollSurface(() => ['vertical', false]);
+      const outcomes = {};
+      const read = () => ({
+        inner: surfaceNode.scrollTop,
+        horizontal: surfaceNode.scrollLeft,
+        ancestor: root.scrollTop,
+        focus: document.activeElement === input,
+      });
+      add(surfaceNode, 'div', 'height: 240px; width: 200px;');
+      const row = () => add(surfaceNode, 'div', 'height: 30px; width: 180px; scroll-margin: 7px;');
+      const directNode = row();
+      let direct = makePart('item', owner.part, directNode);
+      const originalDirect = direct.read();
+      input.focus();
+      root.scrollTop = 25;
+      const unmounted = scroll.reveal(owner.part, originalDirect);
+      const noReplayBefore = read();
+      let scrollLife = new AbortController();
+      scroll.attach(surfaceNode, scrollLife.signal);
+      const noReplayAfter = read();
+      surfaceNode.scrollLeft = 15;
+      const before = read();
+      const accepted = scroll.reveal(owner.part, originalDirect);
+      const after = read();
+      const visible =
+        directNode.getBoundingClientRect().bottom <=
+        surfaceNode.getBoundingClientRect().top + surfaceNode.clientHeight;
+      const checked = (label, partOwner, lease) => {
+        surfaceNode.scrollTop = 0;
+        const prior = read();
+        outcomes[label] = { result: scroll.reveal(partOwner, lease), prior, next: read() };
+      };
+      checked('self', owner.part, owner.read());
+      const sibling = makePart('item', rootPart, row());
+      checked('sibling', owner.part, sibling.read());
+      const foreignRoot = new PartParticipant('root', true);
+      const foreignLife = new AbortController();
+      foreignRoot.attach(root, foreignLife.signal, {});
+      const foreign = makePart('item', foreignRoot, row());
+      checked('foreign', owner.part, foreign.read());
+      checked(
+        'fabricated',
+        owner.part,
+        Object.assign(() => ({}), { id: originalDirect.id })
+      );
+      const lowLevel = Object.assign(() => ({}), { id: 'register-without-participant' });
+      const unowned = owner.part.domain.join('item', row(), lowLevel, undefined, () => true);
+      checked('unownedRegistration', owner.part, lowLevel);
+      unowned();
+
+      const nestedNode = add(surfaceNode, 'section', 'height: 50px; width: 180px;');
+      const nestedOwner = makePart('content', owner.part, nestedNode);
+      const nestedItem = makePart(
+        'item',
+        nestedOwner.part,
+        add(nestedNode, 'div', 'height: 30px;')
+      );
+      checked('nested', owner.part, nestedItem.read());
+      checked('wrongSurface', nestedOwner.part, nestedItem.read());
+      const priorNestedLease = nestedItem.read();
+      nestedOwner.retire();
+      const nestedMemberStillCurrent = nestedItem.read() === priorNestedLease;
+      checked('nestedUnmounted', owner.part, priorNestedLease);
+
+      direct.replace();
+      checked('staleSameNode', owner.part, originalDirect);
+      checked('currentReplacement', owner.part, direct.read());
+
+      let retireOnRead = false;
+      const reentrantNode = row();
+      const reentrant = makePart('item', owner.part, reentrantNode, () => {
+        if (retireOnRead) {
+          retireOnRead = false;
+          reentrant.replace();
+        }
+        return reentrantNode;
+      });
+      const oldReentrant = reentrant.read();
+      retireOnRead = true;
+      checked('replacementDuringResolution', owner.part, oldReentrant);
+      checked('replacementAfterResolution', owner.part, reentrant.read());
+
+      const viewReplacement = add(root, 'section', 'height: 80px; overflow: auto;');
+      add(viewReplacement, 'div', 'height: 300px;');
+      const rect = directNode.getBoundingClientRect.bind(directNode);
+      const oldScrollLife = scrollLife;
+      let replacedView = false;
+      directNode.getBoundingClientRect = () => {
+        if (!replacedView) {
+          replacedView = true;
+          oldScrollLife.abort();
+          scrollLife = new AbortController();
+          scroll.attach(viewReplacement, scrollLife.signal);
+        }
+        return rect();
+      };
+      checked('viewReplacementDuringMeasure', owner.part, direct.read());
+      const replacementTop = viewReplacement.scrollTop;
+      directNode.getBoundingClientRect = rect;
+      scrollLife.abort();
+      const retired = scroll.reveal(owner.part, direct.read());
+      const horizontal = new ScrollSurface(() => ['horizontal', false]);
+      const horizontalLife = new AbortController();
+      horizontal.attach(surfaceNode, horizontalLife.signal);
+      surfaceNode.scrollTop = 0;
+      const horizontalBefore = read();
+      const wrongAxis = horizontal.reveal(owner.part, direct.read());
+      const horizontalAfter = read();
+      horizontalLife.abort();
+
+      rootLife.abort();
+      foreignLife.abort();
+      owner.retire();
+      direct.retire();
+      sibling.retire();
+      foreign.retire();
+      nestedItem.retire();
+      reentrant.retire();
+      return {
+        unmounted,
+        noReplayBefore,
+        noReplayAfter,
+        accepted,
+        before,
+        after,
+        visible,
+        outcomes,
+        replacedView,
+        replacementTop,
+        retired,
+        nestedMemberStillCurrent,
+        horizontalBefore,
+        horizontalAfter,
+        wrongAxis,
+      };
+    }
+  );
+  assert.deepEqual(support.unmounted, { kind: 'rejected', reason: 'not-mounted' });
+  assert.equal(support.noReplayBefore.inner, support.noReplayAfter.inner);
+  assert.deepEqual(support.accepted, { kind: 'dispatched' });
+  assert.equal(support.visible, true);
+  assert.ok(support.after.inner > support.before.inner);
+  assert.ok(support.before.horizontal > 0);
+  assert.ok(support.before.ancestor > 0);
+  assert.equal(support.after.horizontal, support.before.horizontal);
+  assert.equal(support.after.ancestor, support.before.ancestor);
+  assert.equal(support.after.focus, true);
+  const accepted = new Set(['currentReplacement', 'replacementAfterResolution']);
+  for (const [label, { result, prior, next }] of Object.entries(support.outcomes)) {
+    assert.equal(next.ancestor, prior.ancestor, label);
+    assert.equal(next.horizontal, prior.horizontal, label);
+    assert.equal(next.focus, true, label);
+    if (accepted.has(label)) {
+      assert.deepEqual(result, { kind: 'dispatched' }, label);
+      assert.ok(next.inner > prior.inner, label);
+    } else {
+      assert.deepEqual(result, { kind: 'rejected', reason: 'unavailable' }, label);
+      assert.equal(next.inner, prior.inner, label);
+    }
+  }
+  assert.equal(support.replacedView, true);
+  assert.equal(support.replacementTop, 0);
+  assert.deepEqual(support.retired, { kind: 'rejected', reason: 'not-mounted' });
+  assert.equal(support.nestedMemberStillCurrent, true);
+  assert.deepEqual(support.wrongAxis, { kind: 'rejected', reason: 'unavailable' });
+  assert.deepEqual(support.horizontalAfter, support.horizontalBefore);
+  t.diagnostic(JSON.stringify(support));
+});

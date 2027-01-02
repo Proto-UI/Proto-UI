@@ -14,6 +14,7 @@ import { emitGpui } from '../src/targets/gpui.ts';
 import { emitFlutter } from '../src/targets/flutter.ts';
 import { typecheckNativeModule } from './fixtures/typecheck-native.mjs';
 import { loadGenerated as loadModule } from './fixtures/load-generated.mjs';
+import { MIXED_TABLE_SOURCE } from './fixtures/mixed-table-grid.mjs';
 
 const require = createRequire(import.meta.url);
 const repoRoot = path.resolve(import.meta.dirname, '../../..');
@@ -821,6 +822,100 @@ test('FR-4 Data Table: tableCell 2D coordinates with rowSpan/colSpan project to 
       root.unmount();
     });
   });
+});
+
+test('FR-4 mixed grid: checked source typechecks in all four Web SDKs', () => {
+  const ir = produce(MIXED_TABLE_SOURCE, 'default', 'MixedGridShell');
+  for (const [target, emit] of [
+    ['react', emitReact],
+    ['vue3', emitVue3],
+    ['vue2', emitVue2],
+    ['web-components', emitWebComponents],
+  ]) {
+    typecheckNativeModule(emit(ir, { componentName: 'MixedGridShell' }), target);
+  }
+  // Probe the operation without the fixture's accessible rowIndex, itself
+  // an existing native-target limitation, so unsupported coordinates cannot
+  // accidentally be presumed available there.
+  const nativeProbe = produce(
+    `
+      import { createAnatomyFamily, definePrototype } from '@proto.ui/core/authoring';
+      const family = createAnatomyFamily('native-mixed-query', { roles: {
+        root: {}, row: {},
+        cell: { states: { rowId: 'string' } },
+        headerCell: { states: { rowId: 'string' } },
+      } });
+      export default definePrototype({
+        name: 'native-mixed-query',
+        setup(def) {
+          def.anatomy.claim(family, { role: 'root' });
+          const count = def.state.define<number>('count', { initialize: () => 0 });
+          def.expose.action('inspect', def.action('inspect', (run) => {
+            const coordinates = run.anatomy.order.tableCell(family, {
+              rowRole: 'row', cellRole: 'cell', additionalCellRole: 'headerCell', rowIdState: 'rowId'
+            }, 0);
+            run.set(count, coordinates.columnCount);
+          }));
+          def.expose.state('count', count);
+          return (r) => r.el('div');
+        },
+      });
+    `,
+    'default',
+    'NativeMixedQuery'
+  );
+  for (const emit of [emitFlutter, emitGpui]) {
+    assert.throws(() => emit(nativeProbe), /tableCell/);
+  }
+});
+
+test('FR-4 mixed grid: invalid additional role, state, or checked shape is rejected', () => {
+  for (const role of ['cell', 'row', 'unknown', 'wrong']) {
+    const result = produce(
+      MIXED_TABLE_SOURCE.replace(
+        "additionalCellRole: 'headerCell'",
+        `additionalCellRole: '${role}'`
+      ),
+      'default',
+      'BadMixedGrid',
+      { expectProduced: false }
+    );
+    assert.equal(result.status, 'unavailable', role);
+    assert.ok(
+      result.diagnostics.some(
+        (d) => d.code.startsWith('PUI_ANATOMY_') || d.code.startsWith('PUI_TYPESCRIPT_')
+      ),
+      JSON.stringify(result.diagnostics)
+    );
+  }
+  const ir = produce(MIXED_TABLE_SOURCE, 'default', 'MixedGridChecked');
+  const visitTableOp = (value) => {
+    if (value && typeof value === 'object') {
+      if (value.kind === 'capOp' && value.cap === 'anatomy' && value.op === 'tableCell')
+        return value;
+      for (const child of Object.values(value)) {
+        const found = visitTableOp(child);
+        if (found) return found;
+      }
+    }
+  };
+  const operation = visitTableOp(ir);
+  assert.equal(operation.args.length, 8);
+  for (const alter of [
+    (op) => {
+      op.args[7].value.value = 'cell';
+    },
+    (op) => {
+      op.args[7].value.value = 'wrong';
+    },
+    (op) => {
+      op.args.push(op.args[7]);
+    },
+  ]) {
+    const invalid = structuredClone(ir);
+    alter(visitTableOp(invalid));
+    assert.throws(() => validateComponent(invalid), /tableCell/);
+  }
 });
 
 test('FR-4 Overlay + HitParticipation composition works across React, Vue 3, Vue 2, and Web Components', async () => {

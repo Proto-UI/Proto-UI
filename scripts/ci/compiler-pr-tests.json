@@ -164,6 +164,16 @@
       "reason": "Brutalist Number Field shares Base hooks across all six targets and type-checks the four Web outputs."
     },
     {
+      "file": "packages/compiler/test/brutalist-select-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Select must resolve its native family and explicit Web retained entry."
+    },
+    {
+      "file": "packages/compiler/test/brutalist-slider-package.node-test.mjs",
+      "required": true,
+      "reason": "The packed Brutalist Slider must resolve its proto entry and produce checked IR for all thirteen parts."
+    },
+    {
       "file": "packages/compiler/test/official-native-coverage.node-test.mjs",
       "required": true,
       "reason": "Every official part compiles to each target or carries a source-bound diagnostic. Web modules type-check."
@@ -635,6 +645,10 @@
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
+      "file": "packages/compiler/test/table-mixed-grid-browser.node-test.mjs",
+      "reason": "Runs real Chromium/Playwright mixed-role anatomy grid queries on all four Web consumers. Strict SDK and invalid checked input remain required in collection-hit-semantics; browser exercise runs in full test:compiler-analysis and compiler-04-consumers."
+    },
+    {
       "file": "packages/compiler/test/undrawn-view-inputs-hosts.node-test.mjs",
       "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
@@ -895,6 +909,10 @@
       "reason": "Runs a Carousel of compiled Flutter parts in the SDK, which the pull request runners do not have."
     },
     {
+      "file": "packages/compiler/test/scroll-follow-detail.node-test.mjs",
+      "reason": "Chromium verifies exact scroll-follow state and request receipts across all four Web hosts in the full compiler and consumer suites."
+    },
+    {
       "file": "packages/compiler/test/scroll-move.node-test.mjs",
       "reason": "Chromium moves a surface with one axis on all four Web hosts in the full compiler suite."
     },
@@ -1049,6 +1067,10 @@
     {
       "file": "packages/compiler/test/reference-turn.node-test.mjs",
       "reason": "Full compiler unit, IR, and target-emission suite deferred to test:compiler-analysis in test-governance and compiler-04-consumers to keep pr-typecheck focused."
+    },
+    {
+      "file": "packages/compiler/test/retained-overlay-children.node-test.mjs",
+      "reason": "Runs Chromium/Playwright consumer host verification; deferred to full test:compiler-analysis and compiler-04-consumers to keep pr-typecheck lightweight."
     },
     {
       "file": "packages/compiler/test/retirement.node-test.mjs",

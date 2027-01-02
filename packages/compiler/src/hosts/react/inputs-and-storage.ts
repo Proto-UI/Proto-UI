@@ -103,7 +103,13 @@ export function createReactStorageBindings(
           return [
             variable(
               f.createArrayBindingPattern(bindings),
-              f.createCallExpression(react('useState'), [type], [arrow(value)])
+              f.createCallExpression(
+                writable && env.hasAuthoredRetirement
+                  ? id(imports.add('@proto.ui/compiler/support/react', 'useCleanupState'))
+                  : react('useState'),
+                [type],
+                [arrow(value)]
+              )
             ),
             ...(ref ? [variable(ref, call(react('useRef'), [id(name)]))] : []),
           ];

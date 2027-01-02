@@ -176,6 +176,7 @@ export function createWindowedCollection(
     },
     reject(request) {
       if (
+        status !== 'requesting' ||
         request.generation !== generation ||
         !requested ||
         request.start !== requested.start ||

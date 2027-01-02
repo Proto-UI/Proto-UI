@@ -18,6 +18,7 @@ import {
   LIVE_NUMBER_FIELD_VIRTUAL_IDS,
   REQUIRED_WC_LINKS,
   isPreviewEntry,
+  isLiveVirtualPreviewWc,
   previewId,
 } from '../../../scripts/compiled-components-manifest.mjs';
 import {
@@ -47,10 +48,14 @@ afterEach(() => document.body.replaceChildren());
 
 describe('generated Previewer WC registry', () => {
   it('admits only preview-safe tags and IR inputs and keeps site definitions independent', async () => {
+    const explicitVirtual = new Set(
+      VIRTUAL_PREVIEW_ENTRIES.filter(isLiveVirtualPreviewWc).map(previewId)
+    );
     const ids = [
       ...COMPILED_WC_ENTRIES.filter(isPreviewEntry).map(previewId),
       ...GLASS_RESIZABLE_WC_ONLY_IDS,
       ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,
+      ...explicitVirtual,
     ];
     const entries = { ...compiledPreviewWc, ...deferredPreviewWc };
     expect(Object.keys(entries).sort()).toEqual(ids.sort());
@@ -62,7 +67,11 @@ describe('generated Previewer WC registry', () => {
       const { tagName, propKeys } = entry;
       await prepareCompiledPreviewWc(id);
       const ctor = 'load' in entry ? await entry.load() : entry.ctor;
-      expect(tagName).toBe(getPreviewWcName(isShadcnPreviewProvider(id) ? `compiled-${id}` : id));
+      expect(tagName).toBe(
+        getPreviewWcName(
+          isShadcnPreviewProvider(id) || explicitVirtual.has(id) ? `compiled-${id}` : id
+        )
+      );
       expect(tagName.startsWith('wc-site-')).toBe(false);
       expect(getCompiledPreviewWcCtor(id)).toBe(ctor);
       expect(new Set<string>(propKeys).size).toBe(propKeys.length);
@@ -77,6 +86,7 @@ describe('generated Previewer WC registry', () => {
     }
     const virtual = new Set([
       ...GLASS_RESIZABLE_WC_ONLY_IDS,
+      ...explicitVirtual,
       ...[...REQUIRED_WC_LINKS].map(({ id }) => id).filter((id) => id.endsWith('-tabs-content')),
       'liquid-glass-surface-root',
       ...LIVE_NUMBER_FIELD_VIRTUAL_IDS,

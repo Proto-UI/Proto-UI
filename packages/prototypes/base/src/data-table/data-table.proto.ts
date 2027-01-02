@@ -29,6 +29,7 @@ import {
   tw,
   type AsHookCaller,
   type DefHandle,
+  type ExposeMethod,
   type Prototype,
   type RunHandle,
 } from '@proto.ui/core';
@@ -46,8 +47,8 @@ import dataTablePreviousProto, {
   asDataTablePrevious as asDataTablePreviousProto,
 } from './previous.proto';
 import dataTableNextProto, { asDataTableNext as asDataTableNextProto } from './next.proto';
-import { dataView, type DataRecord, type SortDirection } from './model';
-export * from './model';
+import { dataView, dataViewWithPageIndex, type DataRecord, type SortDirection } from './model';
+export { dataView, type DataRecord, type SortDirection } from './model';
 export { DATA_TABLE_FAMILY };
 // These hooks inherit the actual passive Table setups; data operations do not change Table ownership.
 const tableRootBehavior = defineAsHook({
@@ -84,7 +85,11 @@ export const DATA_TABLE_CONTEXT = AUTHORING_DATA_TABLE_CONTEXT as unknown as Ret
   }>
 >;
 export const DATA_TABLE_ROW_CONTEXT = createContextKey<{ rowKey: string }>('base-data-table-row');
-function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
+type DataTableOwnedRootExposes = DataTableRootExposes & {
+  __collectionRowKeyAt: ExposeMethod<(index: number) => string | null>;
+  __collectionRecordForRow: ExposeMethod<(id: string) => DataRecord | null>;
+};
+function setupRoot(def: DefHandle<DataTableRootProps, DataTableOwnedRootExposes>) {
   tableRootBehavior();
   def.anatomy.claim(DATA_TABLE_FAMILY, { role: 'root' });
   asCollection().configure({ family: DATA_TABLE_FAMILY, itemRole: 'row' });
@@ -152,6 +157,12 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
     page = 0,
     selected: string[] = [],
     view = dataView([]);
+  let viewSource: readonly DataRecord[] | undefined;
+  let pageIndex = new Map<string, number>();
+  const retirePageIndex = () => {
+    viewSource = undefined;
+    pageIndex.clear();
+  };
   const rowCount = def.state.numberDiscrete('filteredCount', 0);
   const pageSelection = def.state.string('pageSelection', 'none');
   let viewEpoch = 0;
@@ -164,7 +175,7 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
     const epoch = viewEpoch;
     const publication = ++publicationId;
     const p = run.props.get();
-    view = dataView(p.rows ?? [], {
+    const projected = dataViewWithPageIndex(p.rows ?? [], {
       sortKey,
       sortDirection,
       filter: p.filter,
@@ -172,6 +183,9 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
       page,
       pageSize: p.pageSize,
     });
+    view = projected.view;
+    pageIndex = projected.pageIndex;
+    viewSource = p.rows;
     page = view.page;
     rowCount.set(view.filteredCount, 'data table filtered rows');
     if (owner !== run || viewEpoch !== epoch || publication !== publicationId) return;
@@ -195,11 +209,23 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
     });
   };
   def.expose.method('getRows', () => view.rows.map((row) => ({ ...row })));
+  // Row consumers need only the current page identity, not an app-owned snapshot.
+  def.expose.method('__collectionRowKeyAt', (index: number) => view.rows[index]?.id ?? null);
   def.expose.method('getSelectedKeys', () => [...selected]);
-  def.expose.method(
-    'getRecord',
-    (id: string) => owner?.props.get().rows?.find((row) => row.id === id) ?? null
-  );
+  const getRecord = (id: string) => owner?.props.get().rows?.find((row) => row.id === id) ?? null;
+  def.expose.method('getRecord', getRecord);
+  def.expose.method('__collectionRecordForRow', (id: string) => {
+    const rows = owner?.props.get().rows;
+    const index = pageIndex.get(id);
+    // The page index records source ordinals, not copied row objects. A same-key
+    // in-place replacement reads the actual current record; reordered data,
+    // unpublished props and still-notifying old-page rows use the old lookup.
+    if (rows && rows === viewSource && index !== undefined) {
+      const record = rows[index];
+      if (record?.id === id) return record;
+    }
+    return getRecord(id);
+  });
   def.expose.method('requestSort', (key: string) => {
     if (!owner || owner.props.get().disabled || !key) return false;
     const current = owner,
@@ -287,9 +313,11 @@ function setupRoot(def: DefHandle<DataTableRootProps, DataTableRootExposes>) {
   def.lifecycle.onUnmounted(() => {
     viewEpoch++;
     owner = null;
+    retirePageIndex();
   });
   def.lifecycle.onBeforeDispose(() => {
     owner = null;
+    retirePageIndex();
   });
 }
 export const asDataTableRoot = defineAsHook<
@@ -297,7 +325,10 @@ export const asDataTableRoot = defineAsHook<
   DataTableRootExposes,
   DataTableRootAsHookContract
 >({ name: 'as-data-table-root', setup: setupRoot });
-export const dataTableRoot = definePrototype({ name: 'base-data-table-root', setup: setupRoot });
+export const dataTableRoot = definePrototype<DataTableRootProps, DataTableRootExposes>({
+  name: 'base-data-table-root',
+  setup: setupRoot,
+});
 function setupRow(def: DefHandle<DataTableRowProps, DataTableRowExposes>) {
   tableRowBehavior();
   asCollectionItem().configure({
@@ -342,13 +373,21 @@ function setupRow(def: DefHandle<DataTableRowProps, DataTableRowExposes>) {
   asTrigger();
   const sync = (run: RunHandle<DataTableRowProps>) => {
     const c = run.context.read(DATA_TABLE_CONTEXT),
-      p = run.props.get(),
-      rows = callOwner(run, DATA_TABLE_FAMILY, 'getRows') as DataRecord[];
-    const row = rows[Math.trunc(p.index ?? 0)],
-      id = p.header ? '' : (row?.id ?? '');
+      p = run.props.get();
+    const index = Math.trunc(p.index ?? 0);
+    const rowKey = callOwner(run, DATA_TABLE_FAMILY, '__collectionRowKeyAt', index);
+    // Preserve the existing snapshot protocol for application-defined owners.
+    const fallback =
+      rowKey === false
+        ? (callOwner(run, DATA_TABLE_FAMILY, 'getRows') as DataRecord[])[index]
+        : undefined;
+    const present = rowKey === false ? !!fallback : rowKey !== null;
+    const id = p.header
+      ? ''
+      : ((rowKey === false ? fallback?.id : (rowKey as string | null)) ?? '');
     key.set(id, 'data row slot identity');
     selected.set(!!id && c.selectedKeys.includes(id), 'data row selection');
-    hidden.set(!p.header && !row, 'data row empty slot');
+    hidden.set(!p.header && !present, 'data row empty slot');
     focus.setDisabled(!!p.header || c.disabled || hidden.get());
     run.context.update(DATA_TABLE_ROW_CONTEXT, { rowKey: id });
   };
@@ -384,7 +423,11 @@ function setupCell(def: DefHandle<DataTableCellProps, DataTableCellExposes>) {
   let mounted = false;
   const sync = (run: RunHandle<DataTableCellProps>) => {
     const id = run.context.read(DATA_TABLE_ROW_CONTEXT).rowKey;
-    const row = callOwner(run, DATA_TABLE_FAMILY, 'getRecord', id) as DataRecord | null;
+    const known = callOwner(run, DATA_TABLE_FAMILY, '__collectionRecordForRow', id);
+    // Keep application-defined Root owners on the original getRecord protocol.
+    const row = (
+      known === false ? callOwner(run, DATA_TABLE_FAMILY, 'getRecord', id) : known
+    ) as DataRecord | null;
     const props = run.props.get();
     const next = String(row?.[props.columnKey ?? ''] ?? '');
     const visible =

@@ -291,6 +291,15 @@ export function lowerBodyExpression(
         if (!part) reject('ir-shape', expr.source ?? ir.source, 'Unknown anatomy family.');
         const rowRole = lit(expr.args[1]);
         const cellRole = lit(expr.args[2]);
+        const additionalCellRole = expr.args.length === 8 ? lit(expr.args[7]) : undefined;
+        const primaryCells = call(member(part, 'partsOf'), [f.createStringLiteral(cellRole)]);
+        const cells =
+          additionalCellRole === undefined
+            ? primaryCells
+            : call(member(part, 'partsOfRoles'), [
+                f.createStringLiteral(cellRole),
+                f.createStringLiteral(additionalCellRole),
+              ]);
         const rowIdState = lit(expr.args[3]);
         const rowSpanState = lit(expr.args[4]);
         const colSpanState = lit(expr.args[5]);
@@ -299,11 +308,12 @@ export function lowerBodyExpression(
           functionArrow([param(cellParam)], call(member(id(cellParam), name)));
         return call(id(imports.add('@proto.ui/compiler/support/anatomy', 'computeTableCell')), [
           call(member(part, 'partsOf'), [f.createStringLiteral(rowRole)]),
-          call(member(part, 'partsOf'), [f.createStringLiteral(cellRole)]),
+          cells,
           readCellState(rowIdState),
           rowSpanState ? readCellState(rowSpanState) : id('undefined'),
           colSpanState ? readCellState(colSpanState) : id('undefined'),
           args[6]!,
+          ...(additionalCellRole === undefined ? [] : [primaryCells]),
         ]);
       }
       if (expr.op === 'where' || expr.op === 'indexOfState') {

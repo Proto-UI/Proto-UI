@@ -4,8 +4,8 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{prevProp,readBool,readCallback,readFallbackBool,
 readFallbackEnum}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(
-runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,
-{useCreatedActions}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function preventDefault(focused_2,disabled_3,event){
+runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useCleanupState,useFallbackInputs,useInputPublication,useViewCleanup}=hooks,{useRetainedHandle,
+useRetainedInputs}=hooks,{useCreatedActions}=hooks,{createElement,forwardRef,useLayoutEffect,useRef,useState}=runtime;function preventDefault(focused_2,disabled_3,event){
 return!disabled_3&&focused_2&&event.key===" "}const $tw=new Map([["default",[17,18,19,20]],["large",[21,22,23,24]],["small",[25,26,27,
 28]],["mini",[29,30,31,28]]]),$tokens=["select-none","inline-flex","shrink-0","items-center","justify-center","border","font-normal",
 "leading-[20px]","cursor-pointer","transition-none","transition-[background-position]","duration-100","ease-linear","h-auto","min-h-\
@@ -40,16 +40,16 @@ own",()=>{observeNativeAction(pointerDown())},{signal:$signal}),_root.addEventLi
 cancel:[()=>{observeNativeAction(clearTransientInteraction())}]},()=>!disabledRef.current),$labelParticipant.attach(_root,$signal,{naming:!1,
 activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src==="pointer"?"pointer":
 "programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},()=>observeCallback(
-clearTransientInteraction(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
-$prev=>({disabled:Object.hasOwn(props,"disabled")?readBool(props.disabled,"DuostrapButton.disabled"):!1,variant:readFallbackEnum(Object.
-hasOwn(props,"variant"),props.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","success","info","\
-inverse"]),size:readFallbackEnum(Object.hasOwn(props,"size"),props.size,prevProp($prev,"size"),"default",["default","large","small",
-"mini"]),colorContext:readFallbackEnum(Object.hasOwn(props,"colorContext"),props.colorContext,prevProp($prev,"colorContext"),"defaul\
-t",["default","navbar"]),wrap:readFallbackBool(Object.hasOwn(props,"wrap"),props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.
-puiTriggerParent,$signal_click:readCallback(props.onClick,"DuostrapButton.onClick")})),$owner=useRetainedInputs($published),[focused,
-set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),
-[disabled,set_disabled]=useState(()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(
-hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
+clearTransientInteraction(dispatchViewCleanup))));useViewCleanup($bindView);const $published=useFallbackInputs($prev=>({disabled:Object.
+hasOwn(props,"disabled")?readBool(props.disabled,"DuostrapButton.disabled"):!1,variant:readFallbackEnum(Object.hasOwn(props,"variant"),
+props.variant,prevProp($prev,"variant"),"default",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(
+Object.hasOwn(props,"size"),props.size,prevProp($prev,"size"),"default",["default","large","small","mini"]),colorContext:readFallbackEnum(
+Object.hasOwn(props,"colorContext"),props.colorContext,prevProp($prev,"colorContext"),"default",["default","navbar"]),wrap:readFallbackBool(
+Object.hasOwn(props,"wrap"),props.wrap,prevProp($prev,"wrap"),!1),puiTriggerParent:props.puiTriggerParent,$signal_click:readCallback(
+props.onClick,"DuostrapButton.onClick")})),$owner=useRetainedInputs($published),[focused,set_focused]=useCleanupState(()=>!1),focusedRef=useRef(
+focused),[focusVisible,set_focusVisible]=useCleanupState(()=>!1),focusVisibleRef=useRef(focusVisible),[disabled,set_disabled]=useCleanupState(
+()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useCleanupState(()=>!1),hoveredRef=useRef(hovered),[pressed,
+set_pressed]=useCleanupState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
 ()=>createFocusTarget());useInputPublication({disabled:$published.disabled},($before,$after)=>observeCallback(dispatchAction($owner,
 ()=>{$before.disabled!==$after.disabled&&observeCallback(syncDisabled())})),[$published.disabled]);function clearTransientInteraction($dispatch=dispatchAction){
 return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.

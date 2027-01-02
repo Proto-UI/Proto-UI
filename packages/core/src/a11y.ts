@@ -45,6 +45,14 @@ export type A11yPartRelationTarget = {
   key: A11yPartKey;
 };
 
+/** A single ordered same-domain group; every key must resolve or none is projected. */
+export type A11yPartGroupRelationTarget = {
+  kind: 'partGroup';
+  family: AnatomyFamily;
+  role: string;
+  keys: readonly string[];
+};
+
 /** Runtime/host transport, completed from the current Anatomy and view bindings. */
 export type A11yPartRelationshipSnapshot = {
   family: AnatomyFamily;
@@ -57,6 +65,8 @@ export type A11yPartRelationshipSnapshot = {
   sourceEpoch: number;
   targetEpoch: number | null;
   target: A11ySemanticObjectRef | null;
+  /** Group entries must be validated together in the requested key order. */
+  group?: true;
 };
 
 export type A11yStateBinding<V = unknown> = {
@@ -85,7 +95,8 @@ export type A11yRelationTarget =
   | State<string | null | undefined>
   | A11ySemanticObjectRef
   | readonly A11ySemanticObjectRef[]
-  | A11yPartRelationTarget;
+  | A11yPartRelationTarget
+  | A11yPartGroupRelationTarget;
 export type A11yRelationSnapshotTarget =
   | string
   | null

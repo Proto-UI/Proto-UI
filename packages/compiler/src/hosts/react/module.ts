@@ -90,10 +90,14 @@ export function createReactModuleBinding(env: ReactHostEnv): Pick<LocalHost, 'mo
         setup.push(
           stable(bind.name, bind.initializer),
           f.createExpressionStatement(
-            call(react('useInsertionEffect'), [
-              arrow(cleanup),
-              f.createArrayLiteralExpression([id(bind.name)]),
-            ])
+            bind.cleanup
+              ? call(id(imports.add('@proto.ui/compiler/support/react', 'useViewCleanup')), [
+                  id(bind.name),
+                ])
+              : call(react('useInsertionEffect'), [
+                  arrow(cleanup),
+                  f.createArrayLiteralExpression([id(bind.name)]),
+                ])
           )
         );
       }

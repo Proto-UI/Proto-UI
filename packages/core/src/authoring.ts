@@ -5,7 +5,8 @@ import type {
   SemanticEventType,
 } from '@proto.ui/types';
 import type { ScrollAxis } from './scroll.ts';
-import type { A11yPartRelationTarget, AccessibleHandle } from './a11y';
+import { markAdapterWindowLeaf } from './adapter-window-leaf.ts';
+import type { A11yPartRelationTarget, A11yRelationSpec, AccessibleHandle } from './a11y';
 import type { AnatomyPartView } from './anatomy';
 import type { AxisInputHandle, AxisInputSample } from './axis-input';
 import type { AxisSample } from './authoring-types';
@@ -157,6 +158,7 @@ import type {
   ListOperations,
   ViewDefinition,
   WatchedHandle,
+  WindowSample,
 } from './authoring-types.ts';
 import { registerAuthoringPrototype } from './internal/authoring-host.ts';
 import { bindings } from './authoring-bindings.ts';
@@ -954,6 +956,8 @@ function createAuthoringOwner(
   let requestNames: Set<string> | undefined;
   const declaredCaps = new Set<string>();
   const declaredAccessibleStates = new Set<AuthoringAccessibleStateKey>();
+  const groupRelations = new Set<string>();
+  const declaredRelations = new Set<string>();
   let declaredAccessibleRole = false;
   let declaredAccessibleTree = false;
   let declaredControlLabel = false;
@@ -962,6 +966,8 @@ function createAuthoringOwner(
   let nativeControlKind: 'text-control' | 'image-view' | 'file-picker' | undefined;
   let textControlMultiline = false;
   let nativeControlHosted = false;
+  let adapterWindow: Parameters<Definition['view']['window']>[0] | undefined;
+  let adapterWindowAxis: ScrollAxis | undefined;
   let bridgeSeq = 0;
   const pendingObservers: Signal[] = [];
   let methodObservers: Signal[] | undefined;
@@ -1921,6 +1927,9 @@ function createAuthoringOwner(
   function installAccessible(): Accessible {
     ensureSetup('asAccessible');
     const a11y = facades.a11y as AccessibleHandle | undefined;
+    const relationPort = (activeContext?.ports as Record<string, unknown> | undefined)?.a11y as
+      | { setRelation(key: string, spec: A11yRelationSpec): void }
+      | undefined;
     const validateRole = (raw: unknown, allowEmpty: boolean): AuthoringAccessibleRoleValue => {
       if (
         typeof raw !== 'string' ||
@@ -2012,12 +2021,56 @@ function createAuthoringOwner(
             | (A11yPartRelationTarget & {
                 family: AnatomyFamily<R>;
                 key: string | ReadHandle<string>;
-              });
+              })
+            | {
+                kind: 'partGroup';
+                family: AnatomyFamily<R>;
+                role: string;
+                keys: ReadHandle<readonly string[]>;
+              };
           mode?: 'replace' | 'append';
         }
       ) {
         ensureSetup('asAccessible.relation');
         const target = spec.target;
+        if (
+          typeof target === 'object' &&
+          target !== null &&
+          'kind' in target &&
+          target.kind === 'partGroup'
+        ) {
+          if (declaredRelations.has(key))
+            throw new Error('[Authoring] an ordered part relation owns its complete group');
+          if (key !== 'labelledBy' && key !== 'describedBy' && key !== 'controls')
+            throw new Error('[Authoring] an ordered part group requires a list-valued relation');
+          if (spec.mode === 'replace')
+            throw new Error('[Authoring] part relationships append owned tokens');
+          if (!isOwnedReadHandle(target.keys))
+            throw new TypeError(
+              '[Authoring] ordered part keys require an owned text-list read handle'
+            );
+          declaredRelations.add(key);
+          groupRelations.add(key);
+          if (!a11y) return;
+          if (!relationPort)
+            throw new Error(
+              '[Authoring] ordered part relationships require the A11y relation port'
+            );
+          const group = { kind: 'partGroup' as const, family: target.family, role: target.role };
+          a11y.relation(key, { target: { ...group, keys: [] }, mode: 'append' });
+          addSync(
+            (read) => read.get(target.keys),
+            (keys) =>
+              relationPort.setRelation(key, {
+                target: { ...group, keys: keys as readonly string[] },
+                mode: 'append',
+              })
+          );
+          return;
+        }
+        if (groupRelations.has(key))
+          throw new Error('[Authoring] an ordered part relation owns its complete group');
+        declaredRelations.add(key);
         if (
           typeof target === 'object' &&
           target !== null &&
@@ -2558,6 +2611,13 @@ function createAuthoringOwner(
         if (!scroll) throw new Error('[Authoring] scroll unavailable');
         const facts = scroll.declare(options, fact, scrollbarsOf);
         if (options.mode === 'both') return facts;
+        if (
+          (options.mode === 'vertical' || options.mode === 'horizontal') &&
+          options.follow === undefined &&
+          (options.preserveAnchor === undefined || options.preserveAnchor === false) &&
+          (options.projection === undefined || options.projection === 'system')
+        )
+          adapterWindowAxis = options.mode;
         const { mode, preserveAnchor = false } = options as {
           mode: ScrollAxis | ReadHandle<ScrollAxis>;
           preserveAnchor?: boolean | ReadHandle<boolean>;
@@ -2609,6 +2669,7 @@ function createAuthoringOwner(
         if (!options || !isCoreHandle(options.keys) || options.itemExtent === undefined)
           throw new TypeError('[Authoring] view.window requires keys and itemExtent');
         if (options.onSample !== undefined) actions.get(options.onSample);
+        if (host?.target === 'web-components') adapterWindow = options;
       },
       presence(options) {
         claimSingletonCap('presence');
@@ -3608,6 +3669,52 @@ function createAuthoringOwner(
           },
         });
         if (result === null) return null;
+        if (adapterWindow) {
+          const options = adapterWindow;
+          if (
+            !adapterWindowAxis ||
+            [...declaredCaps].some((cap) => cap !== 'scroll' && cap !== 'window') ||
+            claimedRoles.size ||
+            nativeControlKind ||
+            !('type' in result) ||
+            result.type !== 'div' ||
+            result.style !== undefined ||
+            result.disabled !== undefined ||
+            result.tabIndex !== undefined ||
+            (result.children != null &&
+              (!Array.isArray(result.children) || result.children.length > 0))
+          )
+            throw new Error(
+              '[WC Adapter] window requires a standalone fixed scroll root with an empty authored template'
+            );
+          const generation = viewGeneration;
+          const current = () => alive && viewPhase === 'mounted' && generation === viewGeneration;
+          const read = readView(undefined, () => rendering && alive, { track: reads });
+          return markAdapterWindowLeaf(renderer.el('div'), {
+            owner: options,
+            generation,
+            axis: adapterWindowAxis,
+            current,
+            inputs: {
+              keys: read.get(options.keys),
+              itemExtent: Number(resolveInput(read, options.itemExtent)),
+              overscan: Number(resolveInput(read, options.overscan ?? 2)),
+              limit: Number(resolveInput(read, options.limit ?? 100)),
+            },
+            sample(value) {
+              const action = options.onSample;
+              if (!current() || !action) return;
+              fromHost(() => {
+                if (current())
+                  observeDelivery(
+                    dispatch(() =>
+                      runSegment<[WindowSample], void>(current, action, [value], generation)
+                    )
+                  );
+              });
+            },
+          });
+        }
         if (
           (nativeControlKind === 'image-view' || nativeControlKind === 'text-control') &&
           nativeControlHosted &&

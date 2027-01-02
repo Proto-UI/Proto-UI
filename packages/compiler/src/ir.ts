@@ -371,6 +371,11 @@ export const FOLLOW_FACTS = [
   ['atEnd', 'bool', true],
   ['following', 'bool', true],
 ] as const;
+/** Exact request receipts and follow state, available only on the explicit detailed profile. */
+export const FOLLOW_DETAIL_FACTS = [
+  ['endFollow.state', 'text', 'off'],
+  ['endFollow.requestStatus', 'text', 'idle'],
+] as const;
 /** The facts of a surface, in the order in which its host hands them over. */
 export const scrollFacts = (
   scroll: CapabilityUse<'scroll'>
@@ -378,7 +383,12 @@ export const scrollFacts = (
   key: string,
   type: 'text' | 'bool' | 'number',
   first: string | number | boolean,
-])[] => (scroll.meta?.follow ? [...SCROLL_FACTS, ...FOLLOW_FACTS] : SCROLL_FACTS);
+])[] =>
+  scroll.meta?.follow
+    ? scroll.meta.followFacts === 'detailed'
+      ? [...SCROLL_FACTS, ...FOLLOW_FACTS, ...FOLLOW_DETAIL_FACTS]
+      : [...SCROLL_FACTS, ...FOLLOW_FACTS]
+    : SCROLL_FACTS;
 /** What an action can ask of a surface with one axis, and with which arguments. */
 export const SCROLL_COMMANDS = {
   moveTo: ['number', 'bool'],
@@ -499,6 +509,13 @@ export interface CapabilityMetaByKind {
         | { kind: 'part'; family: string; role: string; key: string | { fn: string } };
       mode?: 'replace' | 'append';
     }[];
+    /** One ordered text-list reader. Every member resolves or none contributes an IDREF. */
+    relationGroups?: readonly {
+      key: 'labelledBy' | 'describedBy' | 'controls';
+      family: string;
+      role: string;
+      keys: { fn: string };
+    }[];
   };
   'control-label': {
     kind?: 'label';
@@ -510,6 +527,8 @@ export interface CapabilityMetaByKind {
     publish?: string;
     /** The surface stays at its end while its content grows. */
     follow?: 'end';
+    /** Requires the exact host-published follow state and request receipt, not derived booleans. */
+    followFacts?: 'detailed';
     chrome?: {
       scope: string;
       family: string;
@@ -844,6 +863,7 @@ export const accessibleKeys = (body: ComponentBody): string[] =>
       ...(cap.meta?.relations ?? []).map(({ target }) =>
         typeof target === 'object' && 'kind' in target ? target.key : target
       ),
+      ...(cap.meta?.relationGroups ?? []).map(({ keys }) => keys),
     ];
     return keys.flatMap((key) => (typeof key === 'string' ? [] : [key.fn]));
   });

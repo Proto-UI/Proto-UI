@@ -33,6 +33,7 @@ function createPartView(
 function createTestHarness(options?: {
   facades?: Record<string, unknown>;
   getParts?: (role: string) => readonly AnatomyPartView[];
+  getAllParts?: () => readonly AnatomyPartView[];
   getSelfIndex?: () => number;
 }) {
   const lifecycle = {
@@ -144,7 +145,7 @@ function createTestHarness(options?: {
       descendantsOf: () => [],
       order: {
         version: () => 1,
-        parts: () => [],
+        parts: () => options?.getAllParts?.() ?? [],
         partsOf: (_family: unknown, role: string) => options?.getParts?.(role) ?? [],
         indexOfSelf: () => options?.getSelfIndex?.() ?? 0,
         prevOfSelf: () => null,
@@ -421,6 +422,90 @@ describe('FR-4 portable collection & hit semantics (authoring runtime)', () => {
     rows = [row1];
     mounted.callAction('inspect', 2);
     expect(latestCoords!.valid).toBe(false);
+  });
+
+  it('queries mixed header and data cells in domain order while retaining the primary role index', () => {
+    const family = createAnatomyFamily('mixed-table', {
+      roles: {
+        root: {},
+        row: {},
+        cell: { states: { rowId: 'string', rowSpan: 'number', colSpan: 'number' } },
+        headerCell: { states: { rowId: 'string', rowSpan: 'number', colSpan: 'number' } },
+        wrong: { states: { rowId: 'string', rowSpan: 'string', colSpan: 'number' } },
+      },
+    });
+    const row1 = createPartView('row-1', 'row', {});
+    const row2 = createPartView('row-2', 'row', {});
+    let headerSpan = 2;
+    const cell = (id: string, role: string, rowId: string, span: () => number, colSpan: number) =>
+      createPartView(id, role, {
+        rowId: { get: () => rowId },
+        rowSpan: { get: span },
+        colSpan: { get: () => colSpan },
+      });
+    const header = cell('h', 'headerCell', 'row-1', () => headerSpan, 2);
+    const data1 = cell('d1', 'cell', 'row-1', () => 1, 1);
+    const data2 = cell('d2', 'cell', 'row-2', () => 1, 1);
+    let parts = [row1, header, data1, row2, data2];
+    let result: TableCoordinates | undefined;
+    const proto = definePrototype({
+      name: 'mixed-grid-probe',
+      setup(def) {
+        def.anatomy.claim(family, { role: 'root' });
+        const inspect = def.action<[string, number], void>('inspect', (run, role, index) => {
+          result = run.anatomy.order.tableCell(
+            family,
+            {
+              rowRole: 'row',
+              cellRole: 'cell',
+              rowIdState: 'rowId',
+              rowSpanState: 'rowSpan',
+              columnSpanState: 'colSpan',
+              ...(role === '' ? {} : { additionalCellRole: role as 'headerCell' }),
+            },
+            index
+          );
+        });
+        def.expose.action('inspect', inspect);
+        return (r) => r.el('div', {}, [r.slot()]);
+      },
+    });
+    const mounted = createTestHarness({
+      getParts: (role) => parts.filter((part) => part.role === role),
+      getAllParts: () => parts,
+    }).mount(proto);
+    // Header occupies columns 1 and 2 across both rows. Primary index 1 is the
+    // second data cell, not the second cell in the union.
+    mounted.callAction('inspect', '', 1);
+    expect(result).toMatchObject({ valid: true, columnCount: 1, columnIndex: 1 });
+    mounted.callAction('inspect', 'headerCell', 1);
+    expect(result).toEqual({
+      valid: true,
+      rowCount: 2,
+      columnCount: 3,
+      rowIndex: 2,
+      columnIndex: 3,
+      rowSpan: 1,
+      columnSpan: 1,
+    });
+
+    // Move the header after data1, without changing either role's order.
+    parts = [row1, data1, header, row2, data2];
+    mounted.callAction('inspect', 'headerCell', 1);
+    expect(result).toMatchObject({ valid: true, columnCount: 3, columnIndex: 1 });
+    mounted.callAction('inspect', 'headerCell', 0);
+    expect(result).toMatchObject({ valid: true, rowIndex: 1, columnIndex: 1 });
+
+    headerSpan = 3;
+    mounted.callAction('inspect', 'headerCell', 1);
+    expect(result?.valid).toBe(false);
+    headerSpan = 2;
+    for (const role of ['cell', 'row', 'missing', 'wrong']) {
+      expect(() => mounted.callAction('inspect', role, 1)).toThrow(TypeError);
+    }
+    for (const index of [-1, 0.5, 2]) {
+      expect(() => mounted.callAction('inspect', 'headerCell', index)).toThrow(RangeError);
+    }
   });
 
   it('wires def.view.hitParticipation to hit-participation facade and cleans up on update/unmount', () => {

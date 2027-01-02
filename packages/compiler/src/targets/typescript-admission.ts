@@ -28,7 +28,12 @@ function coreOwnsInstance(body: ComponentBody): boolean {
   return Boolean(
     body.capabilities.some((cap) =>
       cap.kind === 'accessible'
-        ? Boolean(cap.callback || cap.meta?.parts?.length || cap.meta?.relations?.length)
+        ? Boolean(
+            cap.callback ||
+            cap.meta?.parts?.length ||
+            cap.meta?.relations?.length ||
+            cap.meta?.relationGroups?.length
+          )
         : cap.kind === 'control-label'
           ? Boolean(cap.callback)
           : CAPABILITY_REGISTRY[cap.kind].category !== 'rule' &&

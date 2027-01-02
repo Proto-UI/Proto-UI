@@ -61,6 +61,10 @@ criteria:
     text:
       zh-CN: '当 adapter 在同一 view epoch 内替换 source 或 target 的 physical accessibility binding 时，必须在同一 host replacement transaction 内撤销旧 view 的 lease ownership 与 observer、绑定新 view、重新校验 target reservation 并使所有 dependent source 重新解析；有效关系必须在新 binding 对 accessibility surface 可见前完成投射，否则 fail closed。'
       en: 'When an adapter replaces a source or target physical accessibility binding within the same view epoch, it must revoke the old view lease ownership and observers, bind the new view, revalidate the target reservation, and re-resolve every dependent source within the same host replacement transaction; a valid relationship must be projected before the new binding becomes visible to the accessibility surface, otherwise it fails closed.'
+  - id: C-A11Y-PART-RELATIONSHIP-0001-L
+    text:
+      zh-CN: '有序同域关系组由 partGroup 引用同一 family/role 的有序文本键读句柄，适用于 labelledBy、describedBy、controls，且仅 append 自有 token。每个键必须唯一解析到当前有效目标及其绑定 epoch；空列表、重复请求键、重复目标键、缺失、离开当前域或不可用的任一成员均使整个组不贡献 IDREF，保留宿主自有 token。目标重入、源列表重排与旧 epoch 必须整体重解析，不得逐项发布部分关系。现有单键声明和快照不改；无已证实的原生组投射时必须产生明确目标诊断。'
+      en: 'An ordered same-domain partGroup reads an ordered text-key list for one family and role, appending owned tokens only for labelledBy, describedBy, and controls. Every key must name exactly one current available target and binding epoch; an empty list, duplicate requested key, ambiguous target key, missing or unavailable member, or departure from the domain contributes no IDREF from the entire group and preserves host-owned tokens. Reentrant target changes, list reorder, and old epochs require whole-group reconciliation, never a partial relation. Existing single-key declarations and snapshots are unchanged; a target without verified native group projection must issue a target diagnostic.'
 openQuestions:
   - id: C-A11Y-PART-RELATIONSHIP-0001-Q-IMPLEMENTATION
     question:

@@ -3,9 +3,10 @@ import type {
   ScrollAxis,
   ScrollProjectionPreference,
   ScrollSurfaceConfig,
+  ScrollSurfaceRequestOutcome,
   ScrollSurfaceSnapshot,
 } from '@proto.ui/core';
-import type { PartDomain } from '@proto.ui/module-anatomy/web';
+import type { PartDomain, PartParticipant } from '@proto.ui/module-anatomy/web';
 import { resolveScrollProjection } from '../projection';
 import type { ScrollSurfaceHostLease } from '../caps';
 import { createWebScrollSurfaceHost } from './create-web-scroll-host';
@@ -14,7 +15,12 @@ type Followed = readonly [axis: string, preserveAnchor: boolean];
 
 /** A surface with one axis, for as long as its component lives. */
 export class ScrollSurface {
-  #view?: { lease: ScrollSurfaceHostLease; now: Followed; follow(next: Followed): void };
+  #view?: {
+    root: HTMLElement;
+    lease: ScrollSurfaceHostLease;
+    now: Followed;
+    follow(next: Followed): void;
+  };
   #read: () => Followed;
   #follows: boolean;
   #projection: ScrollProjectionPreference;
@@ -59,6 +65,7 @@ export class ScrollSurface {
     const lease = host.attach(connect(now));
     if (signal.aborted) return lease.dispose();
     const view = {
+      root,
       lease,
       now,
       follow: (next: Followed) => {
@@ -104,6 +111,29 @@ export class ScrollSurface {
       this.sync();
       this.#go(move);
     }
+  }
+
+  /** Reveal a current descendant of this exact logical surface, never a raw
+   * host target. Unlike a position move, a reveal never waits for attachment. */
+  reveal<Roles, K extends keyof Roles>(
+    owner: PartParticipant<Roles, K>,
+    part: unknown
+  ): ScrollSurfaceRequestOutcome {
+    const view = this.#view;
+    if (!view || this.#retired) return { kind: 'rejected', reason: 'not-mounted' };
+    const rejected = { kind: 'rejected', reason: 'unavailable' } as const;
+    const currentView = () =>
+      this.#view === view && this.#read()[0] === 'vertical' && this.#view === view;
+    if (!currentView()) return rejected;
+    const member = owner.resolveOwnedTarget(part, view.root);
+    if (!member) return rejected;
+    const current = () => currentView() && member.current() && currentView();
+    if (!current()) return rejected;
+    this.sync();
+    if (!current()) return rejected;
+    return view.lease.reveal?.(member.target, 'vertical', current) && current()
+      ? { kind: 'dispatched' }
+      : rejected;
   }
 
   /** Before the surface is there it is about to go to its end, unless something else waits. */

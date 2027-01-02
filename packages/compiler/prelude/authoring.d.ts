@@ -316,6 +316,8 @@ export interface AnatomyOrder {
     options: {
       rowRole: RowRole;
       cellRole: CellRole;
+      /** Include a second cell role in domain order; cellIndex still indexes cellRole. */
+      additionalCellRole?: keyof R & string;
       rowIdState: RoleStateKeysOf<R[CellRole], 'string'>;
       rowSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
       columnSpanState?: RoleStateKeysOf<R[CellRole], 'number'>;
@@ -1098,6 +1100,8 @@ export interface ViewDefinition {
   presence(
     options: {
       present: BoolIn;
+      /** Retain logical overlay children while the closed view is hidden. */
+      content?: 'retain';
       mode?: 'immediate' | 'transition';
       duration?: NumIn;
       until?: 'motion';
@@ -1381,6 +1385,12 @@ export interface Accessible {
             family: AnatomyFamily<R>;
             role: StrIn;
             key: StrIn;
+          }
+        | {
+            kind: 'partGroup';
+            family: AnatomyFamily<R>;
+            role: string;
+            keys: ReadHandle<readonly string[]>;
           };
       mode?: 'replace' | 'append';
     }
