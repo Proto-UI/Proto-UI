@@ -151,3 +151,57 @@ it('rejects a stale field identity, an ambiguous choice, and exposes the real co
     });
   expect(editor.lastGood()).toBeUndefined();
 });
+
+it('issues only immutable, identity-bound preview leases and revokes them before a new intent', async () => {
+  const first = createCheckedStyleEditor(fixture(), 'web-components', field);
+  const other = createCheckedStyleEditor(fixture(), 'web-components', field);
+  const ready = await first.reset();
+  const unrelated = await other.reset();
+  if (ready.kind !== 'ready' || unrelated.kind !== 'ready')
+    throw new Error('both independently checked editors must compile');
+  const publication = ready.publication;
+  const output = publication.output;
+  const original = JSON.stringify(output);
+  expect(
+    [
+      publication,
+      output,
+      output.parts,
+      output.modules,
+      ...output.parts,
+      ...output.modules,
+      ...output.parts.map((part) => part.warnings),
+    ].every(Object.isFrozen)
+  ).toBe(true);
+  expect(Reflect.set(output.parts[0]!, 'code', 'replacement')).toBe(false);
+  expect(Reflect.set(output.modules[0]!, 'text', 'replacement')).toBe(false);
+  expect(Reflect.set(output.parts, 0, undefined)).toBe(false);
+  expect(JSON.stringify(output)).toBe(original);
+
+  const lease = first.preparePreview(publication)!;
+  expect(first.canPublishPreview(lease)).toBe(true);
+  expect(first.canPublishPreview({ ...lease })).toBe(false);
+  expect(other.canPublishPreview(lease)).toBe(false);
+  expect(other.preparePreview(publication)).toBeUndefined();
+  expect(first.preparePreview(unrelated.publication)).toBeUndefined();
+  expect(first.preparePreview({ ...publication })).toBeUndefined();
+  const replacement = first.preparePreview(publication)!;
+  expect(first.canPublishPreview(lease)).toBe(false);
+  expect(first.canPublishPreview(replacement)).toBe(true);
+
+  expect((await first.apply('invalid')).kind).toBe('rejected');
+  expect(first.canPublishPreview(replacement)).toBe(false);
+  expect(first.lastGood()).toBe(publication);
+  const fallback = first.preparePreview(publication)!;
+  const pending = first.apply('font-bold');
+  expect(first.canPublishPreview(fallback)).toBe(false);
+  const next = await pending;
+  if (next.kind !== 'ready') throw new Error('the allowed update should compile');
+  expect(first.preparePreview(publication)).toBeUndefined();
+  const current = first.preparePreview(next.publication)!;
+  expect(first.canPublishPreview(current)).toBe(true);
+  first.dispose();
+  expect(first.canPublishPreview(current)).toBe(false);
+  expect(first.preparePreview(next.publication)).toBeUndefined();
+  other.dispose();
+});

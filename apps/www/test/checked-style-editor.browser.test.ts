@@ -172,10 +172,54 @@ it('loads only the selected checked compiler on the first edit and publishes onl
       }
       const previous = original.publication.output;
       const next = changed.publication.output;
+      const lease = editor.preparePreview(changed.publication)!;
+      const unrelated = window.createCheckedStyleEditor(parts, 'web-components', field);
+      const other = await unrelated.reset();
+      const outputBeforeMutation = JSON.stringify(next);
+      const immutableOutput =
+        [
+          next,
+          next.parts,
+          next.modules,
+          ...next.parts,
+          ...next.modules,
+          ...next.parts.map((part) => part.warnings),
+        ].every(Object.isFrozen) &&
+        !Reflect.set(next.parts[0]!, 'code', 'replacement') &&
+        !Reflect.set(next.modules[0]!, 'text', 'replacement') &&
+        JSON.stringify(next) === outputBeforeMutation;
+      const identityBound =
+        other.kind === 'ready' &&
+        editor.canPublishPreview(lease) &&
+        !editor.canPublishPreview({ ...lease }) &&
+        !unrelated.canPublishPreview(lease) &&
+        unrelated.preparePreview(changed.publication) === undefined &&
+        editor.preparePreview(other.publication) === undefined;
       const invalid = await editor.apply('outside-list');
       const stillGood = editor.lastGood() === changed.publication;
-      const reset = await editor.reset();
-      const latest = await Promise.all([editor.apply('font-bold'), editor.reset()]);
+      const expired = !editor.canPublishPreview(lease);
+      const fallback = editor.preparePreview(changed.publication)!;
+      const nextIntent = editor.reset();
+      const revokedImmediately = !editor.canPublishPreview(fallback);
+      await nextIntent;
+      const oldRejected = editor.preparePreview(changed.publication) === undefined;
+      const latestGood = editor.lastGood()!;
+      const fresh = editor.preparePreview(latestGood)!;
+      const stillValid = editor.canPublishPreview(fresh);
+      // Do not execute generated code. This checks the publication boundary a
+      // future trusted renderer will need before committing its view.
+      editor.dispose();
+      const disposalRevoked =
+        !editor.canPublishPreview(fresh) && editor.preparePreview(latestGood) === undefined;
+      unrelated.dispose();
+      // Continue the independent edit/result assertions in a new session.
+      const session = window.createCheckedStyleEditor(parts, 'web-components', field);
+      await session.reset();
+      const sessionEdited = await session.apply('font-bold');
+      if (sessionEdited.kind !== 'ready') throw new Error('the second editor did not compile');
+      const reset = await session.reset();
+      const latest = await Promise.all([session.apply('font-bold'), session.reset()]);
+      session.dispose();
       const badInputs = [
         {
           ...parts[0]!,
@@ -195,6 +239,13 @@ it('loads only the selected checked compiler on the first edit and publishes onl
           next.parts[0]!.code.includes('text-foreground') &&
           JSON.stringify(previous.parts.slice(1)) === JSON.stringify(next.parts.slice(1)) &&
           JSON.stringify(previous.modules) === JSON.stringify(next.modules),
+        immutableOutput,
+        identityBound,
+        expired,
+        revokedImmediately,
+        oldRejected,
+        stillValid,
+        disposalRevoked,
         invalid: invalid.kind,
         stillGood,
         rolledBack: JSON.stringify(reset) === JSON.stringify(original),
@@ -213,6 +264,13 @@ it('loads only the selected checked compiler on the first edit and publishes onl
       parts: 3,
       modules: result.modules,
       changedOnly: true,
+      immutableOutput: true,
+      identityBound: true,
+      expired: true,
+      revokedImmediately: true,
+      oldRejected: true,
+      stillValid: true,
+      disposalRevoked: true,
       invalid: 'rejected',
       stillGood: true,
       rolledBack: true,
