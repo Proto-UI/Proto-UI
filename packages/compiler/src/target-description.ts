@@ -9,7 +9,6 @@ import { OVERLAY_LAYOUT_INPUTS, overlayLayoutNames } from './ir/overlay-layout.t
 import type { ProtoTarget } from './ir.ts';
 import { GPUI_ROLES } from './ir/gpui-roles.ts';
 import { FLUTTER_ROLES } from './ir/flutter-roles.ts';
-import type { ComponentIRDiagnosticIdentity } from './targets/validation/diagnostic.ts';
 
 type Missing = {
   readonly role: 'unsupported';
@@ -698,10 +697,7 @@ export interface TargetDescription {
 }
 
 /** The structured identity of an explicitly tracked Table operation gap in this host. */
-export function anatomyTableGap(
-  description: TargetDescription,
-  operation: string
-): ComponentIRDiagnosticIdentity | undefined {
+export function anatomyTableGap(description: TargetDescription, operation: string) {
   if (operation !== 'tableCell' && operation !== 'tableValidity') return;
   const anatomy = description.realizations.anatomy;
   if (anatomy.role === 'unsupported') return;
