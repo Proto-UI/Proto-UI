@@ -300,6 +300,7 @@
       "default": "./dist/context-menu/index.js"
     },
     "./slider": {
+      "proto": "./src/slider/index.ts",
       "types": "./dist/slider/index.d.ts",
       "import": "./dist/slider/index.js",
       "default": "./dist/slider/index.js"
@@ -404,6 +405,20 @@
     "src/checkbox-group/indicator-paint.ts",
     "src/checkbox-group/item.proto.ts",
     "src/resizable/resizable.proto.ts",
+    "src/slider/field-thumb.proto.ts",
+    "src/slider/index.ts",
+    "src/slider/indicator.proto.ts",
+    "src/slider/label.proto.ts",
+    "src/slider/root.proto.ts",
+    "src/slider/thumb.proto.ts",
+    "src/slider/track.proto.ts",
+    "src/slider/value.proto.ts",
+    "src/slider/values-indicator.proto.ts",
+    "src/slider/values-label.proto.ts",
+    "src/slider/values-root.proto.ts",
+    "src/slider/values-thumb.proto.ts",
+    "src/slider/values-track.proto.ts",
+    "src/slider/values-value.proto.ts",
     "src/style.ts",
     "src/tabs/content.proto.ts",
     "src/tabs/list.proto.ts",
