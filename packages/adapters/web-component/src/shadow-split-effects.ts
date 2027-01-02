@@ -801,6 +801,21 @@ export function createShadowSplitEffectsPort({
   const assertActive = () => {
     if (disposed) throw invalid('disposed');
   };
+  const restoreInitialTransition = (
+    initialTransition: { value: string; priority: string } | undefined
+  ) => {
+    const style = surface.style;
+    if (
+      !initialTransition ||
+      style.getPropertyValue('transition-property') !== 'none' ||
+      style.getPropertyPriority('transition-property') !== 'important'
+    )
+      return;
+    // Restore only our temporary write; a synchronous caller change wins.
+    if (initialTransition.value)
+      style.setProperty('transition-property', initialTransition.value, initialTransition.priority);
+    else style.removeProperty('transition-property');
+  };
   const flush = () => {
     assertActive();
     if (!latest) return;
@@ -818,11 +833,17 @@ export function createShadowSplitEffectsPort({
     }
     flushing = true;
     const suppressInitialTransition = !previous;
+    let initialTransition: { value: string; priority: string } | undefined;
     try {
       // The surface is already connected, so the first opacity publication
       // would otherwise transition from the unpainted value. Settle it first.
-      if (suppressInitialTransition)
+      if (suppressInitialTransition) {
+        initialTransition = {
+          value: surface.style.getPropertyValue('transition-property'),
+          priority: surface.style.getPropertyPriority('transition-property'),
+        };
         surface.style.setProperty('transition-property', 'none', 'important');
+      }
       // Removing the final owned opacity token also transitions to default 1.
       // Capture only the native transition created by this owned write.
       // Subsequent equal projections must not acquire a different animation.
@@ -842,7 +863,7 @@ export function createShadowSplitEffectsPort({
       applied = next;
       if (suppressInitialTransition) {
         void surface.ownerDocument.defaultView?.getComputedStyle(surface).opacity;
-        surface.style.removeProperty('transition-property');
+        restoreInitialTransition(initialTransition);
       }
       if (before) zeroOpacityTransition = captureZeroOpacityTransition(eligible, before);
       else if (zeroOpacityTransition && !isCurrentOpacityTarget(zeroOpacityTransition.target))
@@ -866,7 +887,7 @@ export function createShadowSplitEffectsPort({
       flushRequested = false;
       if (suppressInitialTransition) {
         try {
-          surface.style.removeProperty('transition-property');
+          restoreInitialTransition(initialTransition);
         } catch {}
       }
       throw error;
