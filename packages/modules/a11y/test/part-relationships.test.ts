@@ -422,3 +422,66 @@ it('publishes one ordered lease per key and withdraws every group member togethe
   f.source.dispose();
   f.target.dispose();
 });
+
+it('appends the actual source view once, only after all ordered labels resolve', () => {
+  const f = fixture();
+  const group = {
+    family: f.anatomy,
+    scope: f.scope,
+    role: 'target',
+    relation: 'labelledBy',
+    targetRole: 'target',
+    keys: ['a+b'],
+    includeSelf: true as const,
+  };
+  const current = { ...f.sourceInput, relationships: [group] };
+  f.source.update(current);
+  expect(f.source.getRelationships().map((x) => x.target)).toEqual([f.targetRef, f.sourceRef]);
+  expect(f.source.getRelationships()[1]).toMatchObject({
+    self: true,
+    group: true,
+    key: null,
+    sourceEpoch: 1,
+    targetEpoch: 1,
+    source: f.sourceRef,
+    target: f.sourceRef,
+    sourceRole: 'target',
+    targetRole: 'target',
+  });
+  const values = () => f.source.getRelationships().map((x) => x.target);
+  f.source.update({ ...current, relationships: [{ ...group, keys: [] }] });
+  expect(values()).toEqual([null]);
+  f.source.update({ ...current, relationships: [{ ...group, keys: ['a+b', 'missing'] }] });
+  expect(values()).toEqual([null, null]);
+  f.source.update({ ...current, relationships: [{ ...group, keys: ['a+b', 'a+b'] }] });
+  expect(values()).toEqual([null, null]);
+  f.source.update(current);
+  expect(values()).toEqual([f.targetRef, f.sourceRef]);
+  f.target.update({ ...f.targetInput, available: false });
+  expect(values()).toEqual([null]);
+  f.target.update({ ...f.targetInput, epoch: 2 });
+  expect(values()).toEqual([f.targetRef, f.sourceRef]);
+  f.source.update({ ...current, available: false });
+  expect(values()).toEqual([null]);
+  f.source.update({ ...current, epoch: 2 });
+  expect(f.source.getRelationships()[1]).toMatchObject({
+    sourceEpoch: 2,
+    targetEpoch: 2,
+    target: f.sourceRef,
+  });
+  const registered = {
+    ...current,
+    epoch: 2,
+    parts: [{ family: f.anatomy, scope: f.scope, role: 'target', key: 'self' }],
+  };
+  f.source.update({ ...registered, relationships: [{ ...group, keys: ['a+b', 'self'] }] });
+  expect(values()).toEqual([null, null]);
+  expect(f.source.getDiagnostics()).toContainEqual({
+    relation: 'labelledBy',
+    code: 'duplicate-key',
+  });
+  f.source.update(registered);
+  expect(values()).toEqual([f.targetRef, f.sourceRef]);
+  f.source.dispose();
+  expect(values()).toEqual([]);
+});

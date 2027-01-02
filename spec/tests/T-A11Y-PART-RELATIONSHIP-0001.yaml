@@ -63,7 +63,8 @@ cases:
     title: Ordered same-domain keys publish all current target leases or none across reorder, ambiguity, epoch retirement and synchronous host reentry
     covers:
       - C-A11Y-PART-RELATIONSHIP-0001-L
-    expectation: ordered-atomic-part-group-with-native-admission
+      - C-A11Y-PART-RELATIONSHIP-0001-M
+    expectation: ordered-atomic-part-group-with-native-admission-and-optional-current-source
 implementations:
   - id: ordered-part-group-runtime-leases
     kind: module-test
@@ -193,6 +194,8 @@ verifies:
         - C-A11Y-PART-RELATIONSHIP-0001-I
         - C-A11Y-PART-RELATIONSHIP-0001-J
         - C-A11Y-PART-RELATIONSHIP-0001-K
+        - C-A11Y-PART-RELATIONSHIP-0001-L
+        - C-A11Y-PART-RELATIONSHIP-0001-M
 exercises:
   prototypes:
     - P-BASE-TABS

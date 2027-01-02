@@ -2027,6 +2027,7 @@ function createAuthoringOwner(
                 family: AnatomyFamily<R>;
                 role: string;
                 keys: ReadHandle<readonly string[]>;
+                includeSelf?: true;
               };
           mode?: 'replace' | 'append';
         }
@@ -2045,6 +2046,13 @@ function createAuthoringOwner(
             throw new Error('[Authoring] an ordered part group requires a list-valued relation');
           if (spec.mode === 'replace')
             throw new Error('[Authoring] part relationships append owned tokens');
+          if (
+            target.includeSelf !== undefined &&
+            (target.includeSelf !== true ||
+              key !== 'labelledBy' ||
+              !claimedRoles.has(target.family))
+          )
+            throw new Error('[Authoring] an ordered label group may append its claimed source');
           if (!isOwnedReadHandle(target.keys))
             throw new TypeError(
               '[Authoring] ordered part keys require an owned text-list read handle'
@@ -2056,7 +2064,12 @@ function createAuthoringOwner(
             throw new Error(
               '[Authoring] ordered part relationships require the A11y relation port'
             );
-          const group = { kind: 'partGroup' as const, family: target.family, role: target.role };
+          const group = {
+            kind: 'partGroup' as const,
+            family: target.family,
+            role: target.role,
+            ...(target.includeSelf === true ? { includeSelf: true as const } : {}),
+          };
           a11y.relation(key, { target: { ...group, keys: [] }, mode: 'append' });
           addSync(
             (read) => read.get(target.keys),

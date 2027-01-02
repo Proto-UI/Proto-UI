@@ -465,6 +465,17 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
             host.at(target, 'role', s),
             'An ordered part target requires a declared anatomy role.'
           );
+        const includeSelf = pick(target, 'includeSelf');
+        if (
+          includeSelf !== undefined &&
+          (includeSelf !== true ||
+            relationKey !== 'labelledBy' ||
+            !comp.capabilities.some((c) => c.kind === 'anatomy' && c.meta?.family === family.id))
+        )
+          badRelation(
+            host.at(target, 'includeSelf', s),
+            'An ordered label group may append its claimed source.'
+          );
         const at = host.at(target, 'keys', s);
         const keys = host.asHandle(pick(target, 'keys'));
         const list = host.internTextList(host.spanOf(at));
@@ -479,6 +490,7 @@ function traitAccessible(ctx: TraitHelpers, cap: IR.CapabilityUse<'accessible'>)
               family: family.id,
               role: role as string,
               keys: { fn: host.readOf(comp, 'acc_relation_keys', keys, list, at) },
+              ...(includeSelf === true ? { includeSelf: true as const } : {}),
             },
           ],
         };

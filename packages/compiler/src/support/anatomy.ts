@@ -184,6 +184,13 @@ class RelationSlot {
     this.groupId = groupId;
     for (const follower of [...this.#followers]) follower();
   }
+  /** A group may revalidate after a synchronous source-ID reaction, without writing IDs. */
+  currentGroupId(): string | undefined {
+    if (this.#owners.size !== 1) return undefined;
+    const target = this.#connectedOwner();
+    const id = target?.element.id;
+    return id && id === this.groupId ? id : undefined;
+  }
   #connectedOwner(): RelationTarget | undefined {
     let target: RelationTarget | undefined;
     for (const owner of this.#owners) {
@@ -273,6 +280,7 @@ export type AccessiblePartRelationFact =
       readonly attribute: string;
       readonly role: string;
       readonly targetKeys: readonly string[];
+      readonly includeSelf?: true;
       readonly mode: 'append';
     }
   | {
@@ -347,11 +355,31 @@ export function createAccessiblePartRelations() {
     }
     const slots = groupSlots(fact);
     const ids = slots.map((slot) => slot.groupId);
-    return slots.length === fact.targetKeys.length &&
-      ids.every((id): id is string => Boolean(id)) &&
-      new Set(ids).size === ids.length
-      ? ids
-      : [];
+    if (
+      slots.length !== fact.targetKeys.length ||
+      !ids.every((id): id is string => Boolean(id)) ||
+      new Set(ids).size !== ids.length
+    )
+      return [];
+    if (!fact.includeSelf) return ids;
+    // The label group's self-reference is the source's existing view, not
+    // a second relation owner or an author-supplied logical key.
+    const bound = target,
+      domain = domains.get(fact.family);
+    if (!ids.length || !bound?.element.isConnected || !domain) return [];
+    if (!bound.element.id) bound.element.id = bound.generatedId;
+    const self = bound.element.id;
+    if (
+      target !== bound ||
+      domains.get(fact.family) !== domain ||
+      !bound.element.isConnected ||
+      !self ||
+      /\s/.test(self) ||
+      ids.includes(self) ||
+      slots.some((slot, index) => slot.currentGroupId() !== ids[index])
+    )
+      return [];
+    return [...ids, self];
   };
 
   const update = () => {
@@ -367,6 +395,7 @@ export function createAccessiblePartRelations() {
       for (const fact of facts) {
         if (fact.attribute !== attribute) continue;
         const tokens = tokensOf(fact);
+        if (revision !== updateRevision || target !== bound) return;
         if (fact.mode === 'replace') {
           replace = true;
           owned = tokens;
@@ -380,7 +409,10 @@ export function createAccessiblePartRelations() {
   /** The author can change the id of the element, or an attribute that a relation writes. */
   const observe = () => {
     if (!target) return;
-    const names = [...new Set([...(own ? ['id'] : []), ...facts.map((fact) => fact.attribute)])];
+    const needsOwnId = own || facts.some((fact) => fact.kind === 'partGroup' && fact.includeSelf);
+    const names = [
+      ...new Set([...(needsOwnId ? ['id'] : []), ...facts.map((fact) => fact.attribute)]),
+    ];
     if (names.join(' ') === observed) return;
     observed = names.join(' ');
     const Observer = target.element.ownerDocument.defaultView?.MutationObserver ?? MutationObserver;
