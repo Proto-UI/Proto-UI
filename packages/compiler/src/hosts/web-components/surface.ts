@@ -83,7 +83,7 @@ export function validateWebComponentsSurface(
     body.behaviors.find((b) => b.binding.id === fn)?.binding.source ?? body.source;
   const hostReserved = [
     ...reserved,
-    ...(styleAttribute ? ['surfaceClass'] : []),
+    ...(styleAttribute ? ['surfaceClass', 'surfaceStyle'] : []),
     ...(body.projections.length > 0 ? ['styleProjection'] : []),
   ];
   const inputs = new Set(body.props.map((p) => p.name)),

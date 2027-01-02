@@ -418,6 +418,10 @@
   ],
   "fullOnly": [
     {
+      "file": "packages/compiler/test/wc-surface-style-browser.node-test.mjs",
+      "reason": "Real Chromium split-root and retained portaled WC surface styles, including caller/author projection order, CSS variables and priority, node identity, focus and retirement."
+    },
+    {
       "file": "packages/compiler/test/official-liquid-glass-resizable.node-test.mjs",
       "reason": "Real offline Chromium exercises the authored Liquid Glass Resizable demo with three linked compiled parts in the full compiler suite."
     },

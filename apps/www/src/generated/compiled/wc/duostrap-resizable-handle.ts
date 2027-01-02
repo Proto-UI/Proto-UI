@@ -5,7 +5,7 @@ import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, d
 import { type Lease, PartParticipant, type PartScope } from "@proto.ui/compiler/support/anatomy";
 import { bindAxis } from "@proto.ui/compiler/support/axis-gesture";
 import { missingProvider } from "@proto.ui/compiler/support/context";
-import { ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, ContextSlot, ElementProvider, bindContentSlot, bindViewEpoch, createElementContext, keyFacts, requestContext, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createFocusTarget } from "@proto.ui/compiler/support/traits";
 import { checkConstrainedNumber, listAt, ownMember, prevProp, readBool, readCallback, readFallbackBool, readFallbackFinite, readNumber, readObject, readText, retainInputs } from "@proto.ui/compiler/support/values";
 import { ViewGeometry } from "@proto.ui/compiler/support/view-geometry";
@@ -189,7 +189,7 @@ class DuostrapResizableHandle extends HTMLElement {
                 this.#open();
             return this.#anatomyProvide0!();
         });
-        upgradeProperties(this, ["index", "withHandle", "styleProjection", "surfaceClass"]);
+        upgradeProperties(this, ["index", "withHandle", "styleProjection", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #in_index: number | undefined;
@@ -232,11 +232,20 @@ class DuostrapResizableHandle extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         index: number | undefined;
         withHandle: boolean | undefined;
         styleProjection: ((projection: DuostrapResizableHandleProjection) => Partial<CSSStyleDeclaration>) | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "index"))
             this.index = $nextProps["index"] as number | undefined;
@@ -266,6 +275,12 @@ class DuostrapResizableHandle extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -567,6 +582,7 @@ class DuostrapResizableHandle extends HTMLElement {
         let $created = false;
         let $unslot: (() => void) | undefined;
         const _root = this.ownerDocument.createElement("div");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         let $styleKeys: string[] = [];
         _root.setAttribute("role", "separator");
         const node = this.ownerDocument.createElement("span");
@@ -588,6 +604,7 @@ class DuostrapResizableHandle extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             const $renderInputs = $owner.read();
             const $s = disabled($renderInputs.index, context_base_resizable());
             const $t: number[] = [];
@@ -611,6 +628,7 @@ class DuostrapResizableHandle extends HTMLElement {
             _root.className = this.#in_surfaceClass ?? "";
             if ($styleKeys.length)
                 Object.assign(_root.style, Object.fromEntries($styleKeys.map($k => [$k, ""])));
+            $surfaceStyles.write(this.#in_surfaceStyle);
             const $style = readCallback(this.#in_styleProjection, "DuostrapResizableHandle.styleProjection")?.(Object.freeze({
                 value: value,
                 focusVisible: focusVisible,
@@ -732,6 +750,7 @@ class DuostrapResizableHandle extends HTMLElement {
             retire: () => {
                 $owner.release();
                 $part_fam_0.bind(undefined);
+                $surfaceStyles.clear();
             },
             publishView: () => {
                 if (!this.#root)

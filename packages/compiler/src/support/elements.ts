@@ -713,3 +713,5 @@ export class ContextSlot<T> {
     off?.();
   }
 }
+
+export { CallerSurfaceStyles } from './caller-surface-styles.ts';

@@ -4,7 +4,7 @@
 import { type ActionDispatch, LiveInputs, dispatchAction, dispatchViewCleanup, disposed, observeCallback, observeNativeAction, sendSignals } from "@proto.ui/compiler/support/actions";
 import { createAccessiblePartRelations } from "@proto.ui/compiler/support/anatomy";
 import { type InstanceAssociations, createLabelParticipant } from "@proto.ui/compiler/support/control-label";
-import { bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
+import { CallerSurfaceStyles, bindViewEpoch, upgradeProperties } from "@proto.ui/compiler/support/elements";
 import { createTextControl } from "@proto.ui/compiler/support/native-controls";
 import { type WebPreferenceSource, colorSchemeObserver } from "@proto.ui/compiler/support/preferences";
 import { type FocusRequestOptions, createFocusTarget, mergeTwTokensV0 } from "@proto.ui/compiler/support/traits";
@@ -136,7 +136,7 @@ type BrutalistTextareaRootView = {
 class BrutalistTextareaRoot extends HTMLElement {
     constructor() {
         super();
-        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass"]);
+        upgradeProperties(this, ["rows", "wrap", "value", "defaultValue", "placeholder", "name", "autoComplete", "disabled", "readOnly", "required", "minLength", "maxLength", "labelledBy", "describedBy", "preferenceSource", "styleProjection", "instanceAssociations", "surfaceClass", "surfaceStyle"]);
     }
     #invalidate: (() => void) | undefined;
     #sync: (() => void) | undefined;
@@ -317,6 +317,14 @@ class BrutalistTextareaRoot extends HTMLElement {
         this.#in_surfaceClass = value;
         this.#invalidate?.();
     }
+    #in_surfaceStyle: Readonly<Record<string, string>> | undefined;
+    get surfaceStyle(): Readonly<Record<string, string>> | undefined {
+        return this.#in_surfaceStyle;
+    }
+    set surfaceStyle(value: Readonly<Record<string, string>> | undefined) {
+        this.#in_surfaceStyle = value;
+        this.#invalidate?.();
+    }
     setProps($nextProps: Partial<{
         rows: number | undefined;
         wrap: BrutalistTextareaRootWrap | undefined;
@@ -337,6 +345,7 @@ class BrutalistTextareaRoot extends HTMLElement {
         styleProjection: ((projection: BrutalistTextareaRootProjection) => Partial<CSSStyleDeclaration>) | undefined;
         instanceAssociations: InstanceAssociations | undefined;
         surfaceClass: string | undefined;
+        surfaceStyle: Readonly<Record<string, string>> | undefined;
     }>): void {
         if (Object.hasOwn($nextProps, "rows"))
             this.rows = $nextProps["rows"] as number | undefined;
@@ -483,6 +492,12 @@ class BrutalistTextareaRoot extends HTMLElement {
             this.surfaceClass = $nextProps["surfaceClass"] as string | undefined;
         else if (this.#in_surfaceClass !== undefined) {
             this.#in_surfaceClass = undefined;
+            this.#invalidate?.();
+        }
+        if (Object.hasOwn($nextProps, "surfaceStyle"))
+            this.surfaceStyle = $nextProps["surfaceStyle"] as Readonly<Record<string, string>> | undefined;
+        else if (this.#in_surfaceStyle !== undefined) {
+            this.#in_surfaceStyle = undefined;
             this.#invalidate?.();
         }
     }
@@ -799,6 +814,7 @@ class BrutalistTextareaRoot extends HTMLElement {
         }, () => observeCallback(retireComposition(dispatchViewCleanup)));
         let $created = false;
         const _root = this.ownerDocument.createElement("textarea");
+        const $surfaceStyles = new CallerSurfaceStyles(_root);
         _root.setAttribute("role", "textbox");
         let $stale = false;
         const $invalidate = () => {
@@ -813,11 +829,13 @@ class BrutalistTextareaRoot extends HTMLElement {
         };
         this.#invalidate = $invalidate;
         const $render = () => {
+            $surfaceStyles.clear();
             $renderInputs = $owner.read();
             this.#sync?.();
             _root.setAttribute("data-pui-style", String(mergeTwTokensV0(["flex", "min-h-[80px]", "w-full", "resize-y", "rounded-base", "border-2", "border-border", "bg-secondary-background", "px-3", "py-2", "font-sans", "font-medium", "text-sm", "text-foreground", "placeholder:text-muted-foreground", "outline-none", "selection:bg-main", "selection:text-main-foreground", ...(preference_colorScheme === "dark" ? ["border-foreground"] : []), ...(focusVisible ? ["outline-none", "ring-2", "ring-ring", "ring-offset-2", "ring-offset-background"] : []), ...(disabled ? ["cursor-not-allowed", "opacity-50"] : [])]).tokens.join(" ")));
             _root.className = this.#in_surfaceClass ?? "";
             _root.removeAttribute("style");
+            $surfaceStyles.write(this.#in_surfaceStyle);
             Object.assign(_root.style, readCallback(this.#in_styleProjection, "BrutalistTextareaRoot.styleProjection")?.(Object.freeze({
                 value: value,
                 disabled: disabled,
@@ -852,6 +870,7 @@ class BrutalistTextareaRoot extends HTMLElement {
             bind: $bindView,
             retire: () => {
                 $owner.release();
+                $surfaceStyles.clear();
             },
             observe: $observeInputs,
             handle: Object.freeze({

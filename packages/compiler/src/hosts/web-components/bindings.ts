@@ -102,6 +102,16 @@ export function bindSurfaceClass(state: WcHostState): ts.Expression {
     optional: true,
     type: f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
   });
+  state.callerSurfaceStyle = registerInput(state, {
+    name: 'surfaceStyle',
+    optional: true,
+    type: typeRef('Readonly', [
+      typeRef('Record', [
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+        f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
+      ]),
+    ]),
+  });
   return f.createBinaryExpression(
     raw,
     ts.SyntaxKind.QuestionQuestionToken,
