@@ -27,6 +27,8 @@ export function setupSelectContent(
     position: 'popper' | 'item-aligned' | 'auto';
     overAnchor: boolean;
     sideOffset?: number;
+    // Explicit authoring-time content policy; defaults and unsupported targets remain unchanged.
+    content?: 'retain';
     enterDuration: number;
     leaveDuration: number;
   }
@@ -401,6 +403,7 @@ export function setupSelectContent(
     mode: 'transition',
     duration,
     interrupt: props.interrupt,
+    content: defaults.content,
     onSample: sample,
   });
   def.expose.action(
