@@ -202,6 +202,9 @@ const both = [
     (library) => `${library}/select/value`
   ),
 ];
+const brutalistSelectParts = ['root', 'trigger', 'content', 'item'].map(
+  (part) => `brutalist/select/${part}`
+);
 const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
   ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
     (part) => `${library}/slider/values-${part}`
@@ -430,6 +433,9 @@ const gpuiRelationWarnings = libraries
     ...calendarCurrent,
     ...['base/field/select-trigger controls', 'base/select/trigger controls'],
     ...['base/select/content id', 'base/select/content target'],
+    'brutalist/select/trigger controls',
+    'brutalist/select/content id',
+    'brutalist/select/content target',
     'base/context-menu/trigger controls',
     ...menus.flatMap((menu) => [
       `${menu}/sub-trigger controls`,
@@ -507,6 +513,7 @@ const targets = {
       ...resizableParts,
       'liquid-glass/resizable/handle',
       ...carouselParts,
+      ...brutalistSelectParts,
       ...shadcnLayoutParts,
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
@@ -636,6 +643,7 @@ const targets = {
       ...sliderValuesParts,
       ...resizableParts,
       ...carouselParts,
+      ...brutalistSelectParts,
       ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
@@ -844,6 +852,14 @@ const targets = {
         (fact) => `base/select/content ${fact}`
       ),
       'base/select/trigger combobox',
+      'brutalist/select/trigger combobox',
+      'brutalist/select/trigger hasPopup',
+      'brutalist/select/content id',
+      'brutalist/select/content orientation',
+      'brutalist/select/content listbox',
+      'brutalist/select/content portal',
+      'brutalist/select/content target',
+      'brutalist/select/item option',
       'base/field/select-trigger combobox',
       ...libraries5.map((library) => `${library}/tooltip/content tooltip`),
       'base/date-picker/date-picker#datePickerTrigger hasPopup',
@@ -1064,9 +1080,8 @@ function shadowedPlatformMembers(code) {
   return members;
 }
 // Every IR-producing part needs explicit admission even when it cannot compile for shared GPUI.
-// Today shared GPUI covers every produced part; add a new ID here only if it intentionally
-// produces IR without supporting that target (for example, a Web-only part).
-const sourceOnlyParts = [];
+// The explicit retained Select entry is Web-only; its default remains in shared GPUI.
+const sourceOnlyParts = ['brutalist/select/content#webRetainedSelectContent'];
 
 const isAuthoringSource = (source) => source.includes('@proto.ui/core/authoring');
 
