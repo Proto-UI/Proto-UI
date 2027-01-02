@@ -205,7 +205,7 @@ const both = [
 const brutalistSelectParts = ['root', 'trigger', 'content', 'item'].map(
   (part) => `brutalist/select/${part}`
 );
-const sliderValuesParts = ['base', 'brutalist'].flatMap((library) =>
+const sliderValuesParts = ['base', 'brutalist', 'duostrap'].flatMap((library) =>
   ['root', 'track', 'thumb', 'indicator', 'label', 'value'].map(
     (part) => `${library}/slider/values-${part}`
   )
@@ -517,6 +517,7 @@ const targets = {
       ...shadcnLayoutParts,
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
+      'duostrap/slider/field-thumb',
       ...menuParts,
       ...calendarOwners,
       ...radioParts,
@@ -647,6 +648,7 @@ const targets = {
       ...shadcnLayoutParts.filter((part) => !shadcnFlutterDecoratedSliders.has(part)),
       'base/slider/field-thumb',
       'brutalist/slider/field-thumb',
+      'duostrap/slider/field-thumb',
       ...libraries.map((library) => `${library}/drawer/handle`),
       ...['base', 'brutalist', 'duostrap', 'liquid-glass'].map(
         (library) => `${library}/drawer/content`
@@ -909,10 +911,11 @@ const targets = {
         ...codeFamilies.map((family) => `${family}/control`),
         'base/slider/field-thumb',
         'brutalist/slider/field-thumb',
+        'duostrap/slider/field-thumb',
       ].flatMap((part) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map((fact) => `${part} ${fact}`)
       ),
-      ...['base', 'brutalist'].flatMap((library) =>
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) =>
         ['busy', 'describedBy', 'errorMessage', 'labelledBy'].map(
           (fact) => `${library}/slider/values-root ${fact}`
         )
@@ -933,7 +936,7 @@ const targets = {
       'brutalist/resizable/resizable#resizableHandle separator',
       'liquid-glass/resizable/handle orientation',
       'liquid-glass/resizable/handle separator',
-      ...['base', 'brutalist'].flatMap((library) => [
+      ...['base', 'brutalist', 'duostrap'].flatMap((library) => [
         `${library}/slider/field-thumb orientation`,
         `${library}/slider/values-thumb labelledBy`,
         `${library}/slider/values-thumb orientation`,

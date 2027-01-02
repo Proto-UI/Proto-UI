@@ -1,25 +1,21 @@
-import { definePrototype, tw } from '@proto.ui/core';
-import {
-  asSliderValuesRoot,
-  type SliderValuesRootProps,
-  type SliderValuesRootExposes,
-} from '@proto.ui/prototypes-base/slider';
+import { definePrototype, tw } from '@proto.ui/core/authoring';
+import { asSliderValuesRoot } from '@proto.ui/prototypes-base/slider/values-root/proto';
 
-// Duostrap has no multi-thumb Slider. This is a Proto extension using
-// its forms/buttons palette, 14px/20px type and 4px corner vocabulary.
-export default definePrototype<SliderValuesRootProps, SliderValuesRootExposes>({
+// Duostrap has no upstream multi-thumb Slider; these parts project its forms palette.
+export default definePrototype({
   name: 'duostrap-slider-values-root',
   setup(def) {
-    const inherited = asSliderValuesRoot();
-    def.feedback.style.use(
-      tw(
-        'flex w-full min-w-0 flex-wrap items-center gap-[10px] text-foreground text-[14px] leading-[20px]'
-      )
-    );
+    const { orientation } = asSliderValuesRoot();
     def.rule({
-      when: (w) => w.prop('orientation').eq('vertical'),
-      intent: (i) => i.feedback.style.use(tw('h-full w-auto flex-col flex-nowrap')),
+      when: () => true,
+      style: tw(
+        'flex w-full min-w-0 flex-wrap items-center gap-[10px] text-foreground text-[14px] leading-[20px]'
+      ),
     });
-    return inherited.render;
+    def.rule({
+      when: (read) => read.get(orientation) === 'vertical',
+      style: tw('h-full w-auto flex-col flex-nowrap'),
+    });
+    return (r) => r.el('div', {}, [r.slot()]);
   },
 });
