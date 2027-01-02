@@ -4,7 +4,7 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{omittedInput,presentInput,readBool,readCallback}from"@proto.ui/compiler/support/values";
 import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(runtime,dom),{useLayoutEffect:previewLayout}=runtime,
-{useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,forwardRef,useInsertionEffect,useLayoutEffect,
+{useCleanupState,useInputPublication,useViewCleanup}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,{createElement,forwardRef,useLayoutEffect,
 useRef,useState}=runtime;function sameData0(a,b){return a.kind==="omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}
 function init_active(active_3,defaultActive_2){const controlled=active_3;return controlled.kind==="present"?controlled.value:defaultActive_2}
 function preventDefault(focused_2,disabled_3,event){return!disabled_3&&focused_2&&event.key===" "}return forwardRef((props,ref)=>{previewLayout(
@@ -20,15 +20,15 @@ _root.addEventListener("pointerdown",()=>{observeNativeAction(onPointerDown())},
 ()=>{observeNativeAction(clearTransient())}],commit:[()=>{observeNativeAction(activate())}]},()=>!disabledRef.current),$labelParticipant.
 attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
 "pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},
-()=>observeCallback(clearTransient(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const active_2=props.
-active===void 0?omittedInput:presentInput(readBool(props.active,"BaseToggle.active")),defaultActive=Object.hasOwn(props,"defaultActi\
-ve")?readBool(props.defaultActive,"BaseToggle.defaultActive"):!1,disabled_2=Object.hasOwn(props,"disabled")?readBool(props.disabled,
-"BaseToggle.disabled"):!1,puiTriggerParent=props.puiTriggerParent,$owner=useRetainedInputs({active:active_2,defaultActive,disabled:disabled_2,
-puiTriggerParent,$signal_activeChange:readCallback(props.onActiveChange,"BaseToggle.onActiveChange")}),[focused,set_focused]=useState(
-()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),[active,set_active]=useState(
-()=>init_active(active_2,defaultActive)),activeRef=useRef(active),[disabled,set_disabled]=useState(()=>disabled_2),disabledRef=useRef(
-disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(()=>!1),pressedRef=useRef(
-pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication({active:active_2,
+()=>observeCallback(clearTransient(dispatchViewCleanup))));useViewCleanup($bindView);const active_2=props.active===void 0?omittedInput:
+presentInput(readBool(props.active,"BaseToggle.active")),defaultActive=Object.hasOwn(props,"defaultActive")?readBool(props.defaultActive,
+"BaseToggle.defaultActive"):!1,disabled_2=Object.hasOwn(props,"disabled")?readBool(props.disabled,"BaseToggle.disabled"):!1,puiTriggerParent=props.
+puiTriggerParent,$owner=useRetainedInputs({active:active_2,defaultActive,disabled:disabled_2,puiTriggerParent,$signal_activeChange:readCallback(
+props.onActiveChange,"BaseToggle.onActiveChange")}),[focused,set_focused]=useCleanupState(()=>!1),focusedRef=useRef(focused),[focusVisible,
+set_focusVisible]=useCleanupState(()=>!1),focusVisibleRef=useRef(focusVisible),[active,set_active]=useCleanupState(()=>init_active(active_2,
+defaultActive)),activeRef=useRef(active),[disabled,set_disabled]=useCleanupState(()=>disabled_2),disabledRef=useRef(disabled),[hovered,
+set_hovered]=useCleanupState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useCleanupState(()=>!1),pressedRef=useRef(pressed),
+[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication({active:active_2,
 disabled:disabled_2},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.disabled,
 changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(syncActive()),changed_2&&
 observeCallback(syncDisabled())})),[active_2.kind==="present"?active_2.value:void 0,disabled_2]);function clearTransient($dispatch=dispatchAction){

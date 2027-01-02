@@ -102,6 +102,8 @@ export interface LocalHostContext extends DeclarationContext {
   hasEvents: boolean;
   hasOwner: boolean;
   needsRetentionMarker: boolean;
+  /** Authored teardown may synchronously write retained data during host retirement. */
+  hasAuthoredRetirement: boolean;
   projectsInputs: boolean;
   providesInputs?: boolean;
   readonly hasFallback: boolean;

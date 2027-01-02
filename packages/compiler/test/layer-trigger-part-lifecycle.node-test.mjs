@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Window } from 'happy-dom';
-import React, { act, createElement } from 'react';
+import React, { act, createElement, useInsertionEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { renderToString } from 'react-dom/server';
 import { createRoot } from 'react-dom/client';
 import { OverlaySurface } from '@proto.ui/compiler/support/overlay';
 import { ViewGeometry } from '@proto.ui/compiler/support/view-geometry';
@@ -12,7 +14,12 @@ import {
   dispatchAction,
   observeNativeActions,
 } from '@proto.ui/compiler/support/actions';
-import { useInputPublication } from '../src/support/react/index.ts';
+import {
+  useInputPublication,
+  useCleanupState,
+  useViewCleanup,
+  withDeferredReactRender,
+} from '../src/support/react/index.ts';
 import { HostValueError, acceptedInputs, presentInput } from '@proto.ui/compiler/support/values';
 
 function installDom(t) {
@@ -522,4 +529,153 @@ test('acceptedInputs retains last accepted snapshot when post-mount read() throw
     () => {}
   );
   assert.throws(() => badInitial(), HostValueError);
+});
+
+test('React retirement keeps data cleanup synchronous while later live writes supersede deferred renders', async (t) => {
+  const win = installDom(t);
+  const priorAct = Object.getOwnPropertyDescriptor(globalThis, 'IS_REACT_ACT_ENVIRONMENT');
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  t.after(() => {
+    if (priorAct) Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', priorAct);
+    else delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+  });
+  const div = win.document.body.appendChild(win.document.createElement('div'));
+  const warnings = [];
+  const error = console.error;
+  console.error = (...args) => {
+    warnings.push(args.map(String).join(' '));
+    error(...args);
+  };
+  t.after(() => {
+    console.error = error;
+  });
+  // Same real insertion effect cleanup and state mutation; only scheduling differs.
+  async function exercise(legacy) {
+    const state = legacy ? useState : useCleanupState;
+    const cleanup = legacy
+      ? (bind) => useInsertionEffect(() => () => bind(null), [bind])
+      : useViewCleanup;
+    let parent,
+      retireCalls = 0,
+      terminalData;
+    function Child() {
+      const [rendered, set] = state(() => 0);
+      const data = useRef(rendered);
+      const [bind] = useState(() => () => {
+        retireCalls++;
+        terminalData = data.current = 1;
+        set(data.current);
+        parent.write(1);
+      });
+      cleanup(bind);
+      return createElement('i', null, rendered);
+    }
+    function Parent({ child }) {
+      const [rendered, set] = state(() => 0);
+      const data = useRef(rendered);
+      parent = {
+        read: () => data.current,
+        write(value) {
+          set((data.current = value));
+        },
+      };
+      return createElement(
+        'div',
+        null,
+        createElement('span', null, rendered),
+        child ? createElement(Child) : null
+      );
+    }
+    const root = createRoot(div);
+    const draw = (child) =>
+      flushSync(() =>
+        root.render(createElement(React.StrictMode, null, createElement(Parent, { child })))
+      );
+    const start = warnings.length;
+    await act(async () => {
+      draw(true);
+    });
+    assert.equal(
+      retireCalls,
+      0,
+      'StrictMode must not retire insertion hook on simulated layout replay'
+    );
+    await act(async () => {
+      draw(false);
+      assert.equal(retireCalls, 1);
+      assert.equal(terminalData, 1);
+      assert.equal(parent.read(), 1, 'authored ref data visible synchronously during retirement');
+      // This later publication precedes pending microtasks, so 1 cannot overwrite 2.
+      flushSync(() => parent.write(2));
+      assert.equal(parent.read(), 2);
+    });
+    assert.equal(div.querySelector('span').textContent, '2');
+    await act(async () => {
+      draw(true);
+    });
+    assert.equal(
+      div.querySelector('i').textContent,
+      '0',
+      'fresh child generation cannot see retired state'
+    );
+    await act(async () => {
+      draw(false);
+    });
+    assert.equal(
+      div.querySelector('span').textContent,
+      '1',
+      'a surviving receiver must get deferred 1 when there is no newer write'
+    );
+    assert.equal(retireCalls, 2);
+    await act(async () => {
+      root.unmount();
+    });
+    return warnings
+      .slice(start)
+      .filter((text) => text.includes('useInsertionEffect must not schedule updates.'));
+  }
+  const legacy = await exercise(true);
+  assert.ok(legacy.length > 0, 'positive control must reproduce actual React diagnostic');
+  const patched = await exercise(false);
+  assert.deepEqual(
+    patched,
+    [],
+    'fixed cleanup must schedule no React updates inside insertion effect'
+  );
+  assert.equal(
+    warnings.filter((text) => !text.includes('useInsertionEffect must not schedule updates.'))
+      .length,
+    0
+  );
+  console.log(
+    'actual React',
+    React.version,
+    'legacy warnings',
+    legacy.length,
+    'fixed warnings',
+    patched.length
+  );
+});
+
+test('SSR initial state and thrown teardown errors preserve their original behavior', () => {
+  let cleanupCalls = 0;
+  function Server() {
+    const [value] = useCleanupState(() => 4);
+    useViewCleanup(() => {
+      cleanupCalls++;
+    });
+    return createElement('span', null, value);
+  }
+  assert.equal(renderToString(createElement(Server)), '<span>4</span>');
+  assert.equal(cleanupCalls, 0);
+  const exact = new Error('retirement sentinel');
+  assert.throws(
+    () =>
+      withDeferredReactRender(() =>
+        withDeferredReactRender(() => {
+          throw exact;
+        })
+      ),
+    (e) => e === exact
+  );
 });

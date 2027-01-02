@@ -194,6 +194,7 @@ export function lowerLocalModule(
       hasEvents: Boolean(click || hasElementActivate(body)),
       hasOwner: hasOwnerLease,
       needsRetentionMarker: hasHandle || body.tasks.length > 0,
+      hasAuthoredRetirement: Boolean(body.unmounted?.length || body.beforeDispose?.length),
       hasFallback,
       providesInputs: body.provides.some(({ fn }) => info.behaviors.get(fn)!.readsInputs),
       projectsInputs: !inputCell(info) && projectsInputs(component, info),

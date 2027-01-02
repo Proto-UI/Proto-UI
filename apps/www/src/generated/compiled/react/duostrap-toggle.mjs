@@ -4,9 +4,9 @@ import{dispatchAction,dispatchViewCleanup,disposed,observeCallback,observeNative
 import{createLabelParticipant}from"@proto.ui/compiler/support/control-label";import{bindReattachableViewEpoch,keyFacts}from"@proto.ui/compiler/support/elements";
 import{TriggerRoute,createFocusTarget}from"@proto.ui/compiler/support/traits";import{omittedInput,presentInput,prevProp,readBool,readCallback,
 readFallbackEnum}from"@proto.ui/compiler/support/values";import bindHooks from"./hooks.mjs";function bind(runtime,dom){const hooks=bindHooks(
-runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useFallbackInputs,useInputPublication}=hooks,{useRetainedHandle,useRetainedInputs}=hooks,
-{createElement,forwardRef,useInsertionEffect,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){return a.kind==="omitt\
-ed"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function init_active(active_3,defaultActive_2){const controlled=active_3;
+runtime,dom),{useLayoutEffect:previewLayout}=runtime,{useCleanupState,useFallbackInputs,useInputPublication,useViewCleanup}=hooks,{useRetainedHandle,
+useRetainedInputs}=hooks,{createElement,forwardRef,useLayoutEffect,useRef,useState}=runtime;function sameData0(a,b){return a.kind===
+"omitted"?b.kind==="omitted":b.kind==="present"&&a.value===b.value}function init_active(active_3,defaultActive_2){const controlled=active_3;
 return controlled.kind==="present"?controlled.value:defaultActive_2}function preventDefault(focused_2,disabled_3,event){return!disabled_3&&
 focused_2&&event.key===" "}const $tw=new Map([["default",[16,17,18,19]],["large",[20,21,22,23]],["small",[24,25,26,27]],["mini",[28,
 29,30,27]]]),$tokens=["inline-flex","shrink-0","items-center","justify-center","gap-1","border","font-sans","font-normal","leading-[\
@@ -41,33 +41,34 @@ _root.addEventListener("pointerdown",()=>{observeNativeAction(onPointerDown())},
 ()=>{observeNativeAction(clearTransient())}],commit:[()=>{observeNativeAction(activate())}]},()=>!disabledRef.current),$labelParticipant.
 attach(_root,$signal,{naming:!1,activation:!1},(cur,src)=>{!cur()||!$owner.active()||disabledRef.current||($focusTarget.focusSelf({reason:src===
 "pointer"?"pointer":"programmatic"}),!(!cur()||!$owner.active())&&(disabledRef.current||observeNativeAction(activate())))},$triggerRoute)},
-()=>observeCallback(clearTransient(dispatchViewCleanup))));useInsertionEffect(()=>()=>$bindView(null),[$bindView]);const $published=useFallbackInputs(
-$prev=>({active:props.active===void 0?omittedInput:presentInput(readBool(props.active,"DuostrapToggle.active")),defaultActive:Object.
-hasOwn(props,"defaultActive")?readBool(props.defaultActive,"DuostrapToggle.defaultActive"):!1,disabled:Object.hasOwn(props,"disabled")?
-readBool(props.disabled,"DuostrapToggle.disabled"):!1,variant:readFallbackEnum(Object.hasOwn(props,"variant"),props.variant,prevProp(
-$prev,"variant"),"default",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(Object.hasOwn(
-props,"size"),props.size,prevProp($prev,"size"),"default",["default","large","small","mini"]),puiTriggerParent:props.puiTriggerParent,
-$signal_activeChange:readCallback(props.onActiveChange,"DuostrapToggle.onActiveChange")})),$owner=useRetainedInputs($published),[focused,
-set_focused]=useState(()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useState(()=>!1),focusVisibleRef=useRef(focusVisible),
-[active,set_active]=useState(()=>init_active($published.active,$published.defaultActive)),activeRef=useRef(active),[disabled,set_disabled]=useState(
-()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useState(()=>!1),hoveredRef=useRef(hovered),[pressed,set_pressed]=useState(
-()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(()=>createFocusTarget());useInputPublication(
-{active:$published.active,disabled:$published.disabled},($before,$after)=>observeCallback(dispatchAction($owner,()=>{const previous=$before.
-active,previous_2=$before.disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==$after.disabled;changed&&observeCallback(
-syncActive()),changed_2&&observeCallback(syncDisabled())})),[$published.active.kind==="present"?$published.active.value:void 0,$published.
-disabled]);function clearTransient($dispatch=dispatchAction){return $dispatch($owner,()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.
-current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function syncActive(){
-return dispatchAction($owner,$inputs=>{let active_3=activeRef.current;const controlled=$inputs.active;controlled.kind==="present"&&(active_3=
-controlled.value),set_active(activeRef.current=active_3)})}function syncDisabled(){return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.
-current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;const next=$inputs.disabled;disabled_3=next,next&&(hovered_2=!1,pressed_2=
-!1),set_disabled(disabledRef.current=disabled_3),set_hovered(hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}
-function activate(){return dispatchAction($owner,$inputs=>{let pressed_2=pressedRef.current,active_3=activeRef.current;if(disabledRef.
-current)return;pressed_2=!1;const next=!active_3;$inputs.active.kind==="omitted"&&(active_3=next);const operand=Object.freeze({active:next});
-return set_pressed(pressedRef.current=pressed_2),set_active(activeRef.current=active_3),sendSignals($owner,$inputs2=>{$inputs2.$signal_activeChange?.(
-operand)})})}function onKeyDown(){return dispatchAction($owner,()=>{})}function onPointerEnter(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.
-current;disabledRef.current||(hovered_2=!0,set_hovered(hoveredRef.current=hovered_2))})}function onPointerDown(){return dispatchAction(
-$owner,()=>{let pressed_2=pressedRef.current;disabledRef.current||(pressed_2=!0,set_pressed(pressedRef.current=pressed_2))})}function onPointerUp(){
-return dispatchAction($owner,()=>{let pressed_2=pressedRef.current;pressed_2=!1,set_pressed(pressedRef.current=pressed_2)})}function publishFocus(value0,value1){
+()=>observeCallback(clearTransient(dispatchViewCleanup))));useViewCleanup($bindView);const $published=useFallbackInputs($prev=>({active:props.
+active===void 0?omittedInput:presentInput(readBool(props.active,"DuostrapToggle.active")),defaultActive:Object.hasOwn(props,"default\
+Active")?readBool(props.defaultActive,"DuostrapToggle.defaultActive"):!1,disabled:Object.hasOwn(props,"disabled")?readBool(props.disabled,
+"DuostrapToggle.disabled"):!1,variant:readFallbackEnum(Object.hasOwn(props,"variant"),props.variant,prevProp($prev,"variant"),"defau\
+lt",["default","primary","warning","danger","success","info","inverse"]),size:readFallbackEnum(Object.hasOwn(props,"size"),props.size,
+prevProp($prev,"size"),"default",["default","large","small","mini"]),puiTriggerParent:props.puiTriggerParent,$signal_activeChange:readCallback(
+props.onActiveChange,"DuostrapToggle.onActiveChange")})),$owner=useRetainedInputs($published),[focused,set_focused]=useCleanupState(
+()=>!1),focusedRef=useRef(focused),[focusVisible,set_focusVisible]=useCleanupState(()=>!1),focusVisibleRef=useRef(focusVisible),[active,
+set_active]=useCleanupState(()=>init_active($published.active,$published.defaultActive)),activeRef=useRef(active),[disabled,set_disabled]=useCleanupState(
+()=>$published.disabled),disabledRef=useRef(disabled),[hovered,set_hovered]=useCleanupState(()=>!1),hoveredRef=useRef(hovered),[pressed,
+set_pressed]=useCleanupState(()=>!1),pressedRef=useRef(pressed),[$triggerRoute]=useState(()=>new TriggerRoute),[$focusTarget]=useState(
+()=>createFocusTarget());useInputPublication({active:$published.active,disabled:$published.disabled},($before,$after)=>observeCallback(
+dispatchAction($owner,()=>{const previous=$before.active,previous_2=$before.disabled,changed=!sameData0(previous,$after.active),changed_2=previous_2!==
+$after.disabled;changed&&observeCallback(syncActive()),changed_2&&observeCallback(syncDisabled())})),[$published.active.kind==="pres\
+ent"?$published.active.value:void 0,$published.disabled]);function clearTransient($dispatch=dispatchAction){return $dispatch($owner,
+()=>{let hovered_2=hoveredRef.current,pressed_2=pressedRef.current;hovered_2=!1,pressed_2=!1,set_hovered(hoveredRef.current=hovered_2),
+set_pressed(pressedRef.current=pressed_2)})}function syncActive(){return dispatchAction($owner,$inputs=>{let active_3=activeRef.current;
+const controlled=$inputs.active;controlled.kind==="present"&&(active_3=controlled.value),set_active(activeRef.current=active_3)})}function syncDisabled(){
+return dispatchAction($owner,$inputs=>{let disabled_3=disabledRef.current,hovered_2=hoveredRef.current,pressed_2=pressedRef.current;
+const next=$inputs.disabled;disabled_3=next,next&&(hovered_2=!1,pressed_2=!1),set_disabled(disabledRef.current=disabled_3),set_hovered(
+hoveredRef.current=hovered_2),set_pressed(pressedRef.current=pressed_2)})}function activate(){return dispatchAction($owner,$inputs=>{
+let pressed_2=pressedRef.current,active_3=activeRef.current;if(disabledRef.current)return;pressed_2=!1;const next=!active_3;$inputs.
+active.kind==="omitted"&&(active_3=next);const operand=Object.freeze({active:next});return set_pressed(pressedRef.current=pressed_2),
+set_active(activeRef.current=active_3),sendSignals($owner,$inputs2=>{$inputs2.$signal_activeChange?.(operand)})})}function onKeyDown(){
+return dispatchAction($owner,()=>{})}function onPointerEnter(){return dispatchAction($owner,()=>{let hovered_2=hoveredRef.current;disabledRef.
+current||(hovered_2=!0,set_hovered(hoveredRef.current=hovered_2))})}function onPointerDown(){return dispatchAction($owner,()=>{let pressed_2=pressedRef.
+current;disabledRef.current||(pressed_2=!0,set_pressed(pressedRef.current=pressed_2))})}function onPointerUp(){return dispatchAction(
+$owner,()=>{let pressed_2=pressedRef.current;pressed_2=!1,set_pressed(pressedRef.current=pressed_2)})}function publishFocus(value0,value1){
 return $owner.active()?(readBool(value0,"DuostrapToggle.publishFocus.value0"),readBool(value1,"DuostrapToggle.publishFocus.value1"),
 dispatchAction($owner,()=>{let focused_2=focusedRef.current,focusVisible_2=focusVisibleRef.current;focused_2=value0,focusVisible_2=value1,
 set_focused(focusedRef.current=focused_2),set_focusVisible(focusVisibleRef.current=focusVisible_2)})):disposed}const[$labelParticipant]=useState(

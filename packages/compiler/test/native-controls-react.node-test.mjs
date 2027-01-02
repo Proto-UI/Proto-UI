@@ -549,10 +549,7 @@ test('native React file-picker and text-control lowering', async (t) => {
         'picker mutant must change generated output'
       );
 
-      const lifecycleMutant = lifecyclePickerReact.replace(
-        'useInsertionEffect(() => () => $bindView(null), [$bindView]);',
-        ''
-      );
+      const lifecycleMutant = lifecyclePickerReact.replace('useViewCleanup($bindView);', '');
       assert.notEqual(
         lifecycleMutant,
         lifecyclePickerReact,
