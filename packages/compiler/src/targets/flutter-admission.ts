@@ -44,6 +44,7 @@ import {
   type FlutterExternBindings,
 } from './extern-bindings.ts';
 import { admitNativeControlLabel } from './native-control-label.ts';
+import { anatomyTableGap } from '../target-description.ts';
 import { textChoices } from '../semantic/text-choices.ts';
 import { FLUTTER_SEMANTICS_ROLES } from '../ir/flutter-roles.ts';
 import { namesRole } from '../ir/plain-roles.ts';
@@ -263,7 +264,9 @@ export function admitFlutter(
           'host-lowering',
           site.source ?? body.source,
           `Unsupported Flutter capability operation ${site.cap}.${site.op}.`,
-          [body.id]
+          [body.id],
+          'backend-missing',
+          site.cap === 'anatomy' ? anatomyTableGap(unit.description, site.op) : undefined
         );
       }
       walkStmts(fn.body, (stmt) => {

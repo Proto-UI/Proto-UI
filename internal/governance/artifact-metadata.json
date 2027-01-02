@@ -907,6 +907,7 @@
         "packages/compiler/test/fixtures/load-generated.mjs",
         "packages/compiler/test/fixtures/mixed-table-grid.mjs",
         "packages/compiler/test/fixtures/mixed-table-grid.proto.ts",
+        "packages/compiler/test/fixtures/native-gap.mjs",
         "packages/compiler/test/fixtures/native-inputs.mjs",
         "packages/compiler/test/fixtures/native-lifecycle.mjs",
         "packages/compiler/test/fixtures/native-observers.mjs",

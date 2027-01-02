@@ -9,6 +9,7 @@ import { dynamicPairs, type DynamicPair } from './middle/controlled-pairs.ts';
 import { planComponentPasses, type CheckedComponent, type PassTrace } from './passes.ts';
 import {
   TARGET_DESCRIPTIONS,
+  anatomyTableGap,
   type CapabilityImplementation,
   type ReservedHostProp,
   type TargetDescription,
@@ -1415,28 +1416,46 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
   // Validate before cache lookup, matching the initial plan boundary, so invalid IR
   // (including prototype-visible, BigInt, and cyclic mutations) reaches its located diagnostic.
   validateComponent(ir);
-  if (target === 'flutter' || target === 'gpui') {
+  const description = TARGET_DESCRIPTIONS[target];
+  const missingValidity = anatomyTableGap(description, 'tableValidity');
+  const accessibleBinding = description.realizations.accessible;
+  const missingGroups =
+    accessibleBinding.role === 'unsupported' ||
+    (accessibleBinding.metadata !== undefined &&
+      !accessibleBinding.metadata.includes('relationGroups'));
+  // These facts are indivisible. Refuse them before host trimming can drop
+  // related inputs or individual relations and silently change the result.
+  if (missingValidity || missingGroups) {
     for (const body of componentBodies(ir)) {
-      for (const fn of body.behaviors)
-        walkStmts(fn.body, (stmt) => {
-          for (const value of stmtExprs(stmt))
-            walkExpr(value, (expr) => {
-              if (expr.kind === 'capOp' && expr.cap === 'anatomy' && expr.op === 'tableValidity')
-                reject(
-                  'host-lowering',
-                  expr.source,
-                  target + ': Table domain validity is not supported.',
-                  [body.id]
-                );
-            });
-        });
+      if (missingValidity)
+        for (const fn of body.behaviors)
+          walkStmts(fn.body, (stmt) => {
+            for (const value of stmtExprs(stmt))
+              walkExpr(value, (expr) => {
+                if (expr.kind === 'capOp' && expr.cap === 'anatomy' && expr.op === 'tableValidity')
+                  reject(
+                    'host-lowering',
+                    expr.source,
+                    target + ': Table domain validity is not supported.',
+                    [body.id],
+                    'backend-missing',
+                    missingValidity
+                  );
+              });
+          });
       const accessible = capabilityOf(body.capabilities, 'accessible');
-      if (accessible?.meta?.relationGroups?.length)
+      if (missingGroups && accessible?.meta?.relationGroups?.length)
         reject(
           'host-lowering',
           accessible.source,
           `${target}: ordered accessible part relationship groups are not supported.`,
-          [body.id]
+          [body.id],
+          'backend-missing',
+          {
+            criterion: ['capability-lowering'],
+            capabilityKey: 'accessible.partGroup',
+            trackingRef: 'github:Proto-UI/Proto-UI#3899',
+          }
         );
     }
   }
@@ -1451,7 +1470,6 @@ function lowerUnit(ir: ComponentIR, target: ProtoTarget): LoweredUnit {
     // retain the replacement itself. Only share snapshots for the same object graph.
     shape = match === 'same' ? prior!.shape : inputShape(ir);
   }
-  const description = TARGET_DESCRIPTIONS[target];
   const bodies = new Map<string, BodyAnalysis>();
   const warnings: ComponentIRDiagnostic[] = [];
   const trimmed = dropUnusedFacts(ir, description, warnings);
